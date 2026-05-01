@@ -350,6 +350,9 @@ function Arena({
   const [cursor, setCursor] = useState<{ x: number; y: number } | null>({ x: 3, y: 3 });
   const [gamepadName, setGamepadName] = useState<string | null>(null);
   const [cpuThinking, setCpuThinking] = useState(false);
+  const [menuOpen, setMenuOpen] = useState(false);
+  const [muted, setMutedState] = useState<boolean>(() => isMuted());
+  const [volume, setVolumeState] = useState<number>(() => getVolume());
 
   const playerName = (p: 1 | 2) => (p === 1 ? p1Name : p2Name);
   const playerColor = state.current === 1 ? "var(--player1)" : "var(--player2)";
