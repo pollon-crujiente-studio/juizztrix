@@ -10,6 +10,7 @@ import SmoothieCup from "@/components/SmoothieCup";
 import LiquidSplash from "@/components/LiquidSplash";
 import { getBestMove, thinkDelayMs, DIFFICULTY_LABELS, DIFFICULTY_DESC, type Difficulty } from "@/game/enemyEngine";
 import {
+  playApplause,
   playBubble,
   playDrop,
   playError,
