@@ -7,6 +7,7 @@ import FruitSlice, { fruitColor, fruitLabel } from "@/components/FruitSlice";
 import BoardView from "@/components/Board";
 import RecipeCard from "@/components/RecipeCard";
 import SmoothieCup from "@/components/SmoothieCup";
+import { getBestMove, thinkDelayMs, DIFFICULTY_LABELS, DIFFICULTY_DESC, type Difficulty } from "@/game/enemyEngine";
 
 export const Route = createFileRoute("/")({
   component: Index,
@@ -20,6 +21,8 @@ function Index() {
   const [p2Fruit, setP2Fruit] = useState<FruitId>("kiwi");
   const [p1Name, setP1Name] = useState("Jugador 1");
   const [p2Name, setP2Name] = useState("Jugador 2");
+  const [vsCpu, setVsCpu] = useState(false);
+  const [difficulty, setDifficulty] = useState<Difficulty>(2);
 
   return (
     <main className="min-h-screen relative">
@@ -34,6 +37,10 @@ function Index() {
           p2Name={p2Name}
           setP1Name={setP1Name}
           setP2Name={setP2Name}
+          vsCpu={vsCpu}
+          setVsCpu={setVsCpu}
+          difficulty={difficulty}
+          setDifficulty={setDifficulty}
           onStart={() => setScreen("game")}
           onRules={() => setScreen("rules")}
         />
@@ -44,7 +51,9 @@ function Index() {
           p1Fruit={p1Fruit}
           p2Fruit={p2Fruit}
           p1Name={p1Name}
-          p2Name={p2Name}
+          p2Name={vsCpu ? `CPU · ${DIFFICULTY_LABELS[difficulty]}` : p2Name}
+          cpuPlayer={vsCpu ? 2 : null}
+          difficulty={difficulty}
           onExit={() => setScreen("home")}
         />
       )}
@@ -84,6 +93,10 @@ function Home(props: {
   p2Name: string;
   setP1Name: (s: string) => void;
   setP2Name: (s: string) => void;
+  vsCpu: boolean;
+  setVsCpu: (v: boolean) => void;
+  difficulty: Difficulty;
+  setDifficulty: (d: Difficulty) => void;
   onStart: () => void;
   onRules: () => void;
 }) {
@@ -103,6 +116,52 @@ function Home(props: {
         </p>
       </header>
 
+      {/* Mode + difficulty */}
+      <div className="glass-board rounded-3xl p-4 mb-6 w-full max-w-3xl">
+        <div className="flex flex-wrap items-center justify-center gap-2 mb-3">
+          <button
+            onClick={() => props.setVsCpu(false)}
+            className={`text-display px-5 py-2 rounded-full transition-transform ${
+              !props.vsCpu ? "bg-primary text-primary-foreground scale-105 shadow" : "bg-white/70 hover:bg-white"
+            }`}
+          >
+            👥 2 Jugadores
+          </button>
+          <button
+            onClick={() => props.setVsCpu(true)}
+            className={`text-display px-5 py-2 rounded-full transition-transform ${
+              props.vsCpu ? "bg-primary text-primary-foreground scale-105 shadow" : "bg-white/70 hover:bg-white"
+            }`}
+          >
+            🤖 vs CPU
+          </button>
+        </div>
+        {props.vsCpu && (
+          <div>
+            <div className="text-display text-sm text-foreground/70 text-center mb-2">
+              Dificultad
+            </div>
+            <div className="grid grid-cols-2 md:grid-cols-5 gap-2">
+              {([0, 1, 2, 3, 4] as Difficulty[]).map((d) => (
+                <button
+                  key={d}
+                  onClick={() => props.setDifficulty(d)}
+                  className={`text-display px-3 py-2 rounded-2xl text-left transition-all ${
+                    props.difficulty === d
+                      ? "bg-accent ring-2 ring-foreground/30 scale-[1.03] shadow"
+                      : "bg-white/70 hover:bg-white"
+                  }`}
+                >
+                  <div className="text-xs opacity-60">Nivel {d}</div>
+                  <div className="text-sm leading-tight">{DIFFICULTY_LABELS[d]}</div>
+                  <div className="text-[10px] opacity-60 leading-tight mt-0.5">{DIFFICULTY_DESC[d]}</div>
+                </button>
+              ))}
+            </div>
+          </div>
+        )}
+      </div>
+
       <div className="grid md:grid-cols-2 gap-6 w-full max-w-3xl">
         <FruitPicker
           title="Jugador 1"
@@ -114,7 +173,7 @@ function Home(props: {
           onChange={props.setP1Fruit}
         />
         <FruitPicker
-          title="Jugador 2"
+          title={props.vsCpu ? `CPU · ${DIFFICULTY_LABELS[props.difficulty]}` : "Jugador 2"}
           color="var(--player2)"
           name={props.p2Name}
           setName={props.setP2Name}
@@ -232,12 +291,16 @@ function Arena({
   p2Fruit,
   p1Name,
   p2Name,
+  cpuPlayer,
+  difficulty,
   onExit,
 }: {
   p1Fruit: FruitId;
   p2Fruit: FruitId;
   p1Name: string;
   p2Name: string;
+  cpuPlayer: 1 | 2 | null;
+  difficulty: Difficulty;
   onExit: () => void;
 }) {
   const [state, setState] = useState<GameState>(() => createInitialState(p1Fruit, p2Fruit));
@@ -249,6 +312,7 @@ function Arena({
   const [error, setError] = useState<string | null>(null);
   const [cursor, setCursor] = useState<{ x: number; y: number } | null>({ x: 3, y: 3 });
   const [gamepadName, setGamepadName] = useState<string | null>(null);
+  const [cpuThinking, setCpuThinking] = useState(false);
 
   const playerName = (p: 1 | 2) => (p === 1 ? p1Name : p2Name);
   const playerColor = state.current === 1 ? "var(--player1)" : "var(--player2)";
@@ -267,6 +331,7 @@ function Arena({
 
   const handlePlace = (x: number, y: number) => {
     if (state.winner) return;
+    if (cpuPlayer && state.current === cpuPlayer) return; // lock human input on CPU turn
     if (selectedIdx === null || !selectedShape) return;
     const check = canPlace(state, selectedShape, x, y);
     if (!check.ok) {
@@ -310,6 +375,39 @@ function Arena({
     setCursor({ x: 3, y: 3 });
   };
 
+  /** Place a specific shape at (x,y) using a hand index — used by AI / EnemyEngine. */
+  const placeShape = (shape: TetroShape, handIndex: number, x: number, y: number) => {
+    if (state.winner) return;
+
+    const flipped = new Set<string>();
+    if (state.phase === "night") {
+      for (const c of shape.map((s) => ({ x: s.x + x, y: s.y + y }))) {
+        const ex = state.board[c.y]?.[c.x];
+        if (ex && ex.owner !== state.current) flipped.add(`${c.x},${c.y}`);
+      }
+    }
+    const result = place(state, shape, x, y, handIndex);
+    if (!result) return;
+    if (flipped.size) {
+      setFlipping(flipped);
+      setTimeout(() => setFlipping(new Set()), 600);
+    }
+    if (result.clearedCells.length) {
+      const keys = new Set(result.clearedCells.map((c) => `${c.x},${c.y}`));
+      setClearing(keys);
+      setTimeout(() => setClearing(new Set()), 500);
+    }
+    const wasTwilight = state.phase === "twilight";
+    if (wasTwilight && result.state.phase === "night") {
+      setPhaseFlash(true);
+      setTimeout(() => setPhaseFlash(false), 1600);
+    }
+    setState(result.state);
+    setShapeOverride({});
+    setSelectedIdx(0);
+    setCursor({ x: 3, y: 3 });
+  };
+
   const reset = () => {
     setState(createInitialState(p1Fruit, p2Fruit));
     setShapeOverride({});
@@ -320,8 +418,9 @@ function Arena({
   };
 
   // Keep latest values in refs for keyboard/gamepad handlers
-  const refs = useRef({ cursor, selectedIdx, currentHandLen: currentHand.length, winner: state.winner });
-  refs.current = { cursor, selectedIdx, currentHandLen: currentHand.length, winner: state.winner };
+  const isCpuTurn = !!cpuPlayer && state.current === cpuPlayer && !state.winner;
+  const refs = useRef({ cursor, selectedIdx, currentHandLen: currentHand.length, winner: state.winner, locked: isCpuTurn });
+  refs.current = { cursor, selectedIdx, currentHandLen: currentHand.length, winner: state.winner, locked: isCpuTurn };
 
   const moveCursor = (dx: number, dy: number) => {
     setCursor((c) => {
@@ -345,7 +444,7 @@ function Arena({
   // ---------- Keyboard ----------
   useEffect(() => {
     const onKey = (e: KeyboardEvent) => {
-      if (refs.current.winner) return;
+      if (refs.current.winner || refs.current.locked) return;
       // Avoid hijacking input fields
       const t = e.target as HTMLElement | null;
       if (t && (t.tagName === "INPUT" || t.tagName === "TEXTAREA")) return;
@@ -391,7 +490,7 @@ function Arena({
     const poll = () => {
       const pads = navigator.getGamepads ? navigator.getGamepads() : [];
       const gp = pads && Array.from(pads).find((p) => p);
-      if (gp) {
+      if (gp && !refs.current.locked) {
         if (gp.id !== gamepadName) setGamepadName(gp.id);
 
         // D-pad (buttons 12-15) + left stick (axes 0,1)
@@ -453,6 +552,46 @@ function Arena({
     // eslint-disable-next-line react-hooks/exhaustive-deps
   }, [selectedShape, selectedIdx, shapeOverride, state]);
 
+  // ---------- CPU / EnemyEngine turn ----------
+  useEffect(() => {
+    if (!cpuPlayer) return;
+    if (state.winner) return;
+    if (state.current !== cpuPlayer) return;
+
+    setCpuThinking(true);
+    const delay = thinkDelayMs(difficulty);
+    let cancelled = false;
+
+    const t = setTimeout(() => {
+      if (cancelled) return;
+      try {
+        const move = getBestMove(state, difficulty, cpuPlayer);
+        if (move) {
+          // Highlight the AI's target before placing
+          setSelectedIdx(move.handIndex);
+          setShapeOverride({ [move.handIndex]: move.shape });
+          setCursor({ x: move.x, y: move.y });
+          setTimeout(() => {
+            if (cancelled) return;
+            placeShape(move.shape, move.handIndex, move.x, move.y);
+            setCpuThinking(false);
+          }, 280);
+        } else {
+          setCpuThinking(false);
+        }
+      } catch (err) {
+        console.error("EnemyEngine error", err);
+        setCpuThinking(false);
+      }
+    }, delay);
+
+    return () => {
+      cancelled = true;
+      clearTimeout(t);
+    };
+    // eslint-disable-next-line react-hooks/exhaustive-deps
+  }, [state.current, state.winner, cpuPlayer, difficulty]);
+
   return (
     <div className="min-h-screen px-3 py-4 md:py-6 flex flex-col items-center">
       {/* Top bar */}
@@ -497,6 +636,11 @@ function Arena({
           >
             Turno de <b>{playerName(state.current)}</b> ·{" "}
             <FruitSliceInline fruit={state.players[state.current].fruit} />
+            {isCpuTurn && (
+              <span className="ml-2 text-sm opacity-80">
+                {cpuThinking ? "🤖 pensando…" : "🤖"}
+              </span>
+            )}
           </div>
 
           <BoardView
