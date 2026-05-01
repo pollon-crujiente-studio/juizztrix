@@ -19,6 +19,8 @@ import {
   playSplash,
   playTick,
 } from "@/lib/sounds";
+import { setMuted, isMuted, setVolume, getVolume } from "@/lib/sounds";
+import { Settings, X, RotateCcw, LogOut, Volume2, VolumeX } from "lucide-react";
 
 export const Route = createFileRoute("/")({
   component: Index,
