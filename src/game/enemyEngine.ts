@@ -158,7 +158,7 @@ function heuristic(state: GameState, move: AIMove, ai: Player): number {
 }
 
 function getAllValidMoves(state: GameState, ai: Player): AIMove[] {
-  const hand = state.players[ai].hand;
+  const hand = state.sharedHand;
   const moves: AIMove[] = [];
   const ctxState = { ...state, current: ai };
   // Only the first card in the queue is playable; the rest are previews.
