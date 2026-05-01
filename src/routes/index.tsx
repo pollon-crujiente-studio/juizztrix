@@ -418,8 +418,9 @@ function Arena({
   };
 
   // Keep latest values in refs for keyboard/gamepad handlers
-  const refs = useRef({ cursor, selectedIdx, currentHandLen: currentHand.length, winner: state.winner });
-  refs.current = { cursor, selectedIdx, currentHandLen: currentHand.length, winner: state.winner };
+  const isCpuTurn = !!cpuPlayer && state.current === cpuPlayer && !state.winner;
+  const refs = useRef({ cursor, selectedIdx, currentHandLen: currentHand.length, winner: state.winner, locked: isCpuTurn });
+  refs.current = { cursor, selectedIdx, currentHandLen: currentHand.length, winner: state.winner, locked: isCpuTurn };
 
   const moveCursor = (dx: number, dy: number) => {
     setCursor((c) => {
@@ -443,7 +444,7 @@ function Arena({
   // ---------- Keyboard ----------
   useEffect(() => {
     const onKey = (e: KeyboardEvent) => {
-      if (refs.current.winner) return;
+      if (refs.current.winner || refs.current.locked) return;
       // Avoid hijacking input fields
       const t = e.target as HTMLElement | null;
       if (t && (t.tagName === "INPUT" || t.tagName === "TEXTAREA")) return;
