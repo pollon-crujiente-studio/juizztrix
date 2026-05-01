@@ -106,6 +106,8 @@ export interface PlaceResult {
   state: GameState;
   clearedCells: { x: number; y: number }[];
   scoringPlayer: Player | null;
+  /** Number of full lines completed by this placement (rows + columns). */
+  linesCleared: number;
   /** Board snapshot AFTER the piece is placed but BEFORE any line is cleared.
    *  Useful to show the placement animation before the splash. */
   preClearBoard: Board;
@@ -212,6 +214,7 @@ export function place(
     state: { ...draft, phase, message, winner },
     clearedCells: cleared,
     scoringPlayer,
+    linesCleared: lines.length,
     preClearBoard,
   };
 }
