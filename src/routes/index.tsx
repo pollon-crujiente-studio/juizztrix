@@ -508,7 +508,56 @@ function Arena({
       }, DROP_MS);
       setTimeout(() => playJingle(), DROP_MS + 200);
       setTimeout(() => setClearing(new Map()), DROP_MS + 1200);
-      postDropDelay = 1300; // give splash + jingle time to shine
+
+      // After the splash, send each cleared fruit flying to its owner's cup.
+      const FLY_START = DROP_MS + 600; // splash has been visible ~600ms
+      const FLY_MS = 850;              // matches CSS animate-fly-to-cup
+      setTimeout(() => {
+        const arena = arenaRef.current;
+        if (!arena) return;
+        const arenaRect = arena.getBoundingClientRect();
+        const cup1Rect = cup1Ref.current?.getBoundingClientRect();
+        const cup2Rect = cup2Ref.current?.getBoundingClientRect();
+        const fliers: FlyingFruit[] = [];
+        let nextId = Date.now();
+        for (const c of result.clearedCells) {
+          const cell = result.preClearBoard[c.y]?.[c.x];
+          if (!cell) continue;
+          const owner = cell.owner;
+          const cupRect = owner === 1 ? cup1Rect : cup2Rect;
+          if (!cupRect) continue;
+          const cellEl = arena.querySelector<HTMLElement>(
+            `[data-cell="${c.x},${c.y}"]`,
+          );
+          if (!cellEl) continue;
+          const cellRect = cellEl.getBoundingClientRect();
+          const size = Math.min(48, cellRect.width * 0.85);
+          const startX = cellRect.left + cellRect.width / 2 - size / 2 - arenaRect.left;
+          const startY = cellRect.top + cellRect.height / 2 - size / 2 - arenaRect.top;
+          const endX = cupRect.left + cupRect.width / 2 - arenaRect.left;
+          const endY = cupRect.top + cupRect.height * 0.7 - arenaRect.top;
+          fliers.push({
+            id: nextId++,
+            fruit: cell.fruit,
+            owner,
+            left: startX,
+            top: startY,
+            size,
+            dx: endX - (startX + size / 2),
+            dy: endY - (startY + size / 2),
+          });
+        }
+        if (fliers.length) {
+          setFlying((prev) => [...prev, ...fliers]);
+          // Clean up after the animation ends.
+          const ids = new Set(fliers.map((f) => f.id));
+          setTimeout(() => {
+            setFlying((prev) => prev.filter((f) => !ids.has(f.id)));
+          }, FLY_MS + 50);
+        }
+      }, FLY_START);
+
+      postDropDelay = 600 + FLY_MS + 100; // splash + flight time before commit
     } else if (flipped.size) {
       // Let the squeeze flip play out before turn change.
       postDropDelay = Math.max(postDropDelay, 400);
