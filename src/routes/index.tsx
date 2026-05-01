@@ -329,6 +329,16 @@ function Arena({
     setShapeOverride({ ...shapeOverride, [selectedIdx]: rotateCW(cur) });
   };
 
+  /** Convert a board cell (where the cursor/finger is) into the shape origin
+   *  (top-left), so the piece is centered on the cursor. */
+  const cursorToOrigin = (shape: TetroShape, x: number, y: number) => {
+    const xs = shape.map((c) => c.x);
+    const ys = shape.map((c) => c.y);
+    const cx = Math.round((Math.min(...xs) + Math.max(...xs)) / 2);
+    const cy = Math.round((Math.min(...ys) + Math.max(...ys)) / 2);
+    return { ox: x - cx, oy: y - cy };
+  };
+
   const handlePlace = (x: number, y: number) => {
     if (state.winner) return;
     if (cpuPlayer && state.current === cpuPlayer) return; // lock human input on CPU turn
@@ -458,7 +468,10 @@ function Arena({
           e.preventDefault(); handleRotate(); break;
         case "x": case "X": case "Enter": case " ":
           e.preventDefault();
-          if (refs.current.cursor) handlePlace(refs.current.cursor.x, refs.current.cursor.y);
+          if (refs.current.cursor && selectedShape) {
+            const { ox, oy } = cursorToOrigin(selectedShape, refs.current.cursor.x, refs.current.cursor.y);
+            handlePlace(ox, oy);
+          }
           break;
         case "Tab":
           e.preventDefault();
@@ -528,7 +541,10 @@ function Arena({
         // A (0) -> place, B (1) -> rotate, X (2) -> rotate, Y (3) -> place
         // LB (4) prev card, RB (5) next card, Start (9) reset cursor
         if (justPressed(0) || justPressed(3)) {
-          if (refs.current.cursor && !refs.current.winner) handlePlace(refs.current.cursor.x, refs.current.cursor.y);
+          if (refs.current.cursor && !refs.current.winner && selectedShape) {
+            const { ox, oy } = cursorToOrigin(selectedShape, refs.current.cursor.x, refs.current.cursor.y);
+            handlePlace(ox, oy);
+          }
         }
         if (justPressed(1) || justPressed(2)) handleRotate();
         if (justPressed(4)) cycleCard(-1);

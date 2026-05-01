@@ -24,10 +24,34 @@ export default function BoardView({ state, selectedShape, clearing, flipping, on
   const gridRef = useRef<HTMLDivElement | null>(null);
   const board: Board = state.board;
 
+  // Compute the geometric center of the selected shape so that the cursor/finger
+  // sits at the middle of the piece instead of its top-left corner.
+  const shapeCenter = (() => {
+    if (!selectedShape || selectedShape.length === 0) return { cx: 0, cy: 0 };
+    const xs = selectedShape.map((c) => c.x);
+    const ys = selectedShape.map((c) => c.y);
+    const minX = Math.min(...xs);
+    const maxX = Math.max(...xs);
+    const minY = Math.min(...ys);
+    const maxY = Math.max(...ys);
+    return {
+      cx: Math.round((minX + maxX) / 2),
+      cy: Math.round((minY + maxY) / 2),
+    };
+  })();
+
+  // Translate a hovered cell into the shape's origin (top-left) so the piece is
+  // centered on the cursor.
+  const originFromHover = (h: { x: number; y: number }) => ({
+    ox: h.x - shapeCenter.cx,
+    oy: h.y - shapeCenter.cy,
+  });
+
   const previewCells = (() => {
     if (!selectedShape || !hover) return null;
-    const cells = getPlacementCells(selectedShape, hover.x, hover.y);
-    const check = canPlace(state, selectedShape, hover.x, hover.y);
+    const { ox, oy } = originFromHover(hover);
+    const cells = getPlacementCells(selectedShape, ox, oy);
+    const check = canPlace(state, selectedShape, ox, oy);
     return { cells, ok: check.ok, reason: check.reason };
   })();
 
@@ -81,7 +105,14 @@ export default function BoardView({ state, selectedShape, clearing, flipping, on
                 key={key}
                 type="button"
                 onMouseEnter={() => setHover({ x, y })}
-                onClick={() => onPlace(x, y)}
+                onClick={() => {
+                  if (selectedShape) {
+                    const { ox, oy } = originFromHover({ x, y });
+                    onPlace(ox, oy);
+                  } else {
+                    onPlace(x, y);
+                  }
+                }}
                 onContextMenu={(e) => {
                   e.preventDefault();
                   setHover({ x, y });
