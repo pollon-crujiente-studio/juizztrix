@@ -636,6 +636,11 @@ function Arena({
           >
             Turno de <b>{playerName(state.current)}</b> ·{" "}
             <FruitSliceInline fruit={state.players[state.current].fruit} />
+            {isCpuTurn && (
+              <span className="ml-2 text-sm opacity-80">
+                {cpuThinking ? "🤖 pensando…" : "🤖"}
+              </span>
+            )}
           </div>
 
           <BoardView
