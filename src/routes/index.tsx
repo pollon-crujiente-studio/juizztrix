@@ -23,6 +23,7 @@ import {
 import { setMuted, isMuted, setVolume, getVolume } from "@/lib/sounds";
 import { Settings, X, RotateCcw, LogOut, Volume2, VolumeX } from "lucide-react";
 import introMusicUrl from "@/assets/Fruitrix_Welcome_Splash.mp3";
+import fruitrixLogo from "@/assets/fruitrix-logo.png";
 
 export const Route = createFileRoute("/")({
   component: Index,
@@ -31,7 +32,7 @@ export const Route = createFileRoute("/")({
 const ALL_FRUITS: FruitId[] = ["orange", "kiwi", "watermelon", "lemon", "melon", "grapefruit"];
 
 function Index() {
-  const [screen, setScreen] = useState<"home" | "game" | "rules">("home");
+  const [screen, setScreen] = useState<"splash" | "home" | "game" | "rules">("splash");
   const [p1Fruit, setP1Fruit] = useState<FruitId>("watermelon");
   const [p2Fruit, setP2Fruit] = useState<FruitId>("kiwi");
   const [p1Name, setP1Name] = useState("Jugador 1");
@@ -81,6 +82,7 @@ function Index() {
   return (
     <main className="min-h-screen relative">
       <BackgroundBubbles />
+      {screen === "splash" && <Splash onDone={() => setScreen("home")} />}
       {screen === "home" && (
         <Home
           p1Fruit={p1Fruit}
@@ -136,6 +138,29 @@ function BackgroundBubbles() {
   );
 }
 
+/* ---------------- SPLASH ---------------- */
+
+function Splash({ onDone }: { onDone: () => void }) {
+  useEffect(() => {
+    const t = setTimeout(onDone, 2800);
+    return () => clearTimeout(t);
+  }, [onDone]);
+  return (
+    <div
+      className="min-h-screen flex items-center justify-center px-4 cursor-pointer"
+      onClick={onDone}
+      style={{ animation: "splash-fade 2.8s ease forwards" }}
+    >
+      <img
+        src={fruitrixLogo}
+        alt="Fruitrix"
+        className="max-w-[90vw] max-h-[80vh] w-auto h-auto drop-shadow-2xl"
+        style={{ animation: "splash-pop 0.9s cubic-bezier(.2,.9,.3,1.4) both" }}
+      />
+    </div>
+  );
+}
+
 /* ---------------- HOME ---------------- */
 
 function Home(props: {
@@ -167,14 +192,12 @@ function Home(props: {
   return (
     <div className="min-h-screen flex flex-col items-center justify-center px-4 py-10">
       <header className="text-center mb-8">
-        <h1 className="text-display text-6xl md:text-8xl tracking-tight" style={{
-          background: "var(--gradient-juice)",
-          WebkitBackgroundClip: "text",
-          WebkitTextFillColor: "transparent",
-          filter: "drop-shadow(0 4px 0 oklch(1 0 0 / 0.6))",
-        }}>
-          Fruitrix!
-        </h1>
+        <h1 className="sr-only">Fruitrix!</h1>
+        <img
+          src={fruitrixLogo}
+          alt="Fruitrix!"
+          className="mx-auto w-auto max-w-[90vw] h-auto max-h-[260px] drop-shadow-xl"
+        />
         <p className="text-display text-lg text-foreground/70 mt-2">
           Smoothie Edition · Estrategia jugosa para 2
         </p>

@@ -291,3 +291,13 @@
     animation: fly-to-cup 0.85s cubic-bezier(.45, -0.2, .55, 1) both;
   }
 }
+
+@keyframes splash-pop {
+  0% { transform: scale(0.6) rotate(-4deg); opacity: 0; }
+  60% { transform: scale(1.06) rotate(2deg); opacity: 1; }
+  100% { transform: scale(1) rotate(0deg); opacity: 1; }
+}
+@keyframes splash-fade {
+  0%, 80% { opacity: 1; }
+  100% { opacity: 0; }
+}
