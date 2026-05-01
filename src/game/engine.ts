@@ -10,14 +10,19 @@ export function emptyBoard(): Board {
   return Array.from({ length: SIZE }, () => Array<null>(SIZE).fill(null));
 }
 
-export function createInitialState(p1Fruit: FruitId, p2Fruit: FruitId): GameState {
+export function createInitialState(
+  p1Fruit: FruitId,
+  p2Fruit: FruitId,
+  starter?: Player,
+): GameState {
+  const first: Player = starter ?? (Math.random() < 0.5 ? 1 : 2);
   return {
     board: emptyBoard(),
-    current: 1,
+    current: first,
     phase: "twilight",
     winner: null,
     flipsThisTurn: 0,
-    message: "Fase Crepúsculo: coloca tu receta sin solapar",
+    message: `Empieza J${first} · Fase Crepúsculo: coloca tu receta sin solapar`,
     players: {
       1: { fruit: p1Fruit, score: 0 },
       2: { fruit: p2Fruit, score: 0 },
