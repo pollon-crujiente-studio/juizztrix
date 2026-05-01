@@ -132,6 +132,7 @@ export default function BoardView({ state, selectedShape, clearing, flipping, on
               <button
                 key={key}
                 type="button"
+                data-cell={`${x},${y}`}
                 onMouseEnter={() => setHover({ x, y })}
                 onClick={() => {
                   if (selectedShape) {
