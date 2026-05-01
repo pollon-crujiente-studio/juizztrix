@@ -270,3 +270,24 @@
   }
   .animate-squish-out { animation: squish-out 0.9s ease-in both; }
 }
+
+@layer utilities {
+  /* Flying fruit travels from a board cell to its owner's smoothie cup. */
+  @keyframes fly-to-cup {
+    0% {
+      transform: translate(0, 0) scale(1) rotate(0deg);
+      opacity: 1;
+    }
+    20% {
+      transform: translate(calc(var(--dx) * 0.15), calc(var(--dy) * -0.25)) scale(1.15) rotate(40deg);
+      opacity: 1;
+    }
+    100% {
+      transform: translate(var(--dx), var(--dy)) scale(0.35) rotate(360deg);
+      opacity: 0.2;
+    }
+  }
+  .animate-fly-to-cup {
+    animation: fly-to-cup 0.85s cubic-bezier(.45, -0.2, .55, 1) both;
+  }
+}
