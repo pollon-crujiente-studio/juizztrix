@@ -781,11 +781,6 @@ function Arena({
           Fruitrix!
         </div>
         <div className="flex items-center gap-2">
-          <div className={`text-display px-4 py-1.5 rounded-full text-sm shadow ${
-            state.phase === "twilight" ? "bg-secondary text-secondary-foreground" : "bg-primary text-primary-foreground"
-          }`}>
-            {state.phase === "twilight" ? "🌅 Fase Crepúsculo" : "🌙 Fase Noche"}
-          </div>
           <SettingsMenu
             open={menuOpen}
             onToggle={() => { setMenuOpen((v) => !v); playTick(); }}
@@ -822,6 +817,12 @@ function Arena({
 
         {/* Center column — turn indicator + board + controls */}
         <div className="flex flex-col items-center">
+          {/* Phase badge — sits right above the turn indicator */}
+          <div className={`text-display px-4 py-1.5 rounded-full text-sm shadow mb-2 ${
+            state.phase === "twilight" ? "bg-secondary text-secondary-foreground" : "bg-primary text-primary-foreground"
+          }`}>
+            {state.phase === "twilight" ? "🌅 Fase Crepúsculo" : "🌙 Fase Noche"}
+          </div>
           {/* Turn indicator */}
           <div
             className="text-display text-lg md:text-xl mb-2 px-5 py-2 rounded-full shadow-md"
