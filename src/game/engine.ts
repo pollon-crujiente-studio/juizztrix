@@ -1,0 +1,205 @@
+import type { Board, GameState, Player, TetroShape, FruitId } from "./types";
+import { randomShape } from "./tetrominoes";
+
+export const SIZE = 7;
+export const LINE_LEN = 5; // align 5
+export const WIN_SCORE = 5;
+export const FLIP_LIMIT = 3;
+
+export function emptyBoard(): Board {
+  return Array.from({ length: SIZE }, () => Array<null>(SIZE).fill(null));
+}
+
+export function createInitialState(p1Fruit: FruitId, p2Fruit: FruitId): GameState {
+  return {
+    board: emptyBoard(),
+    current: 1,
+    phase: "twilight",
+    winner: null,
+    flipsThisTurn: 0,
+    message: "Fase Crepúsculo: coloca tu receta sin solapar",
+    players: {
+      1: { fruit: p1Fruit, score: 0, hand: [randomShape(), randomShape(), randomShape()] },
+      2: { fruit: p2Fruit, score: 0, hand: [randomShape(), randomShape(), randomShape()] },
+    },
+  };
+}
+
+export function inBounds(x: number, y: number) {
+  return x >= 0 && y >= 0 && x < SIZE && y < SIZE;
+}
+
+export function getPlacementCells(shape: TetroShape, ox: number, oy: number) {
+  return shape.map((c) => ({ x: c.x + ox, y: c.y + oy }));
+}
+
+export function canPlace(
+  state: GameState,
+  shape: TetroShape,
+  ox: number,
+  oy: number,
+): { ok: boolean; reason?: string; flipsOpponent: number } {
+  const cells = getPlacementCells(shape, ox, oy);
+  for (const c of cells) {
+    if (!inBounds(c.x, c.y)) return { ok: false, reason: "Fuera de la tabla", flipsOpponent: 0 };
+  }
+  if (state.phase === "twilight") {
+    for (const c of cells) {
+      if (state.board[c.y][c.x]) return { ok: false, reason: "No se puede solapar en Crepúsculo", flipsOpponent: 0 };
+    }
+    return { ok: true, flipsOpponent: 0 };
+  }
+  // Night: count opponent overlaps
+  let flipsOpp = 0;
+  for (const c of cells) {
+    const cell = state.board[c.y][c.x];
+    if (cell && cell.owner !== state.current) flipsOpp++;
+  }
+  if (flipsOpp > FLIP_LIMIT) {
+    return { ok: false, reason: `Solo puedes exprimir hasta ${FLIP_LIMIT} rodajas rivales por turno`, flipsOpponent: flipsOpp };
+  }
+  return { ok: true, flipsOpponent: flipsOpp };
+}
+
+export function canPlayerPlaceAnywhere(state: GameState, player: Player): boolean {
+  const hand = state.players[player].hand;
+  for (const shape of hand) {
+    for (let y = 0; y < SIZE; y++) {
+      for (let x = 0; x < SIZE; x++) {
+        if (canPlace({ ...state, current: player }, shape, x, y).ok) return true;
+      }
+    }
+  }
+  return false;
+}
+
+function scanLines(board: Board): { fruit: FruitId; cells: { x: number; y: number }[] }[] {
+  const found: { fruit: FruitId; cells: { x: number; y: number }[] }[] = [];
+  // rows
+  for (let y = 0; y < SIZE; y++) {
+    for (let x = 0; x <= SIZE - LINE_LEN; x++) {
+      const first = board[y][x];
+      if (!first) continue;
+      let ok = true;
+      for (let k = 1; k < LINE_LEN; k++) {
+        const c = board[y][x + k];
+        if (!c || c.fruit !== first.fruit) { ok = false; break; }
+      }
+      if (ok) found.push({ fruit: first.fruit, cells: Array.from({ length: LINE_LEN }, (_, k) => ({ x: x + k, y })) });
+    }
+  }
+  // cols
+  for (let x = 0; x < SIZE; x++) {
+    for (let y = 0; y <= SIZE - LINE_LEN; y++) {
+      const first = board[y][x];
+      if (!first) continue;
+      let ok = true;
+      for (let k = 1; k < LINE_LEN; k++) {
+        const c = board[y + k][x];
+        if (!c || c.fruit !== first.fruit) { ok = false; break; }
+      }
+      if (ok) found.push({ fruit: first.fruit, cells: Array.from({ length: LINE_LEN }, (_, k) => ({ x, y: y + k })) });
+    }
+  }
+  return found;
+}
+
+export interface PlaceResult {
+  state: GameState;
+  clearedCells: { x: number; y: number }[];
+  scoringPlayer: Player | null;
+}
+
+export function place(
+  state: GameState,
+  shape: TetroShape,
+  ox: number,
+  oy: number,
+  handIndex: number,
+): PlaceResult | null {
+  const check = canPlace(state, shape, ox, oy);
+  if (!check.ok) return null;
+
+  const board: Board = state.board.map((row) => row.slice());
+  const player = state.current;
+  const fruit = state.players[player].fruit;
+  const cells = getPlacementCells(shape, ox, oy);
+
+  for (const c of cells) {
+    // night allows overlap; place owns the cell now under current player's fruit
+    board[c.y][c.x] = { owner: player, fruit };
+  }
+
+  // Find scoring lines (any color). Owner of cleared line owns the score:
+  // Per rules, the line is "your" line if it's of your fruit.
+  // We score the player matching the fruit (in this 2-player setup current player's fruit).
+  const lines = scanLines(board);
+  const cleared: { x: number; y: number }[] = [];
+  let scoringPlayer: Player | null = null;
+
+  if (lines.length > 0) {
+    for (const ln of lines) {
+      // Find which player owns this fruit
+      const owner: Player | null =
+        state.players[1].fruit === ln.fruit ? 1 : state.players[2].fruit === ln.fruit ? 2 : null;
+      if (owner) scoringPlayer = owner;
+      for (const c of ln.cells) {
+        board[c.y][c.x] = null;
+        cleared.push(c);
+      }
+    }
+  }
+
+  // Replace card in hand
+  const newHand = state.players[player].hand.slice();
+  newHand[handIndex] = randomShape();
+
+  const players = {
+    ...state.players,
+    [player]: {
+      ...state.players[player],
+      hand: newHand,
+      score: state.players[player].score + (scoringPlayer === player ? 1 : 0),
+    },
+    ...(scoringPlayer && scoringPlayer !== player
+      ? {
+          [scoringPlayer]: {
+            ...state.players[scoringPlayer],
+            score: state.players[scoringPlayer].score + 1,
+          },
+        }
+      : {}),
+  } as GameState["players"];
+
+  // Determine phase transition: if next player can't place in twilight, switch to night
+  const next: Player = player === 1 ? 2 : 1;
+  let phase = state.phase;
+  let message = state.phase === "twilight" ? "Fase Crepúsculo: sin solapar" : "Fase Noche: solapa con cuidado";
+
+  const draft: GameState = {
+    ...state,
+    board,
+    players,
+    current: next,
+    flipsThisTurn: 0,
+    phase,
+    message,
+    winner: null,
+  };
+
+  if (phase === "twilight" && !canPlayerPlaceAnywhere(draft, next)) {
+    phase = "night";
+    message = "¡La barra se descontrola! Fase NOCHE: ahora puedes solapar (máx 3 rodajas rivales).";
+  }
+
+  // Win check
+  let winner: Player | null = null;
+  if (players[1].score >= WIN_SCORE) winner = 1;
+  else if (players[2].score >= WIN_SCORE) winner = 2;
+
+  return {
+    state: { ...draft, phase, message, winner },
+    clearedCells: cleared,
+    scoringPlayer,
+  };
+}
