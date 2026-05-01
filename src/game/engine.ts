@@ -53,12 +53,7 @@ export function canPlace(
   let flipsOpp = 0;
   for (const c of cells) {
     const cell = state.board[c.y][c.x];
-    if (cell) {
-      if (cell.owner === state.current) {
-        return { ok: false, reason: "No puedes solapar tus propias rodajas", flipsOpponent: 0 };
-      }
-      flipsOpp++;
-    }
+    if (cell && cell.owner !== state.current) flipsOpp++;
   }
   if (flipsOpp > FLIP_LIMIT) {
     return { ok: false, reason: `Solo puedes exprimir hasta ${FLIP_LIMIT} rodajas rivales por turno`, flipsOpponent: flipsOpp };
@@ -123,12 +118,20 @@ export function place(
 
   const board: Board = state.board.map((row) => row.slice());
   const player = state.current;
-  const fruit = state.players[player].fruit;
+  const myFruit = state.players[player].fruit;
+  const opponent: Player = player === 1 ? 2 : 1;
+  const oppFruit = state.players[opponent].fruit;
   const cells = getPlacementCells(shape, ox, oy);
 
   for (const c of cells) {
-    // night allows overlap; place owns the cell now under current player's fruit
-    board[c.y][c.x] = { owner: player, fruit };
+    const existing = board[c.y][c.x];
+    if (state.phase === "night" && existing && existing.owner === player) {
+      // Overlapping your OWN slice in Night: it gets turned into the rival's slice
+      board[c.y][c.x] = { owner: opponent, fruit: oppFruit };
+    } else {
+      // Empty cell, or overlapping rival slice (squeezed): becomes yours
+      board[c.y][c.x] = { owner: player, fruit: myFruit };
+    }
   }
 
   // Find scoring lines (any color). Owner of cleared line owns the score:
