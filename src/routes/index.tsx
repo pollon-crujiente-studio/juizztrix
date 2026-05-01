@@ -960,6 +960,27 @@ function Arena({
         </div>
       )}
 
+      {/* Multi-line announcement banner */}
+      {multiBanner && (
+        <div className="fixed inset-0 z-40 flex items-start justify-center pointer-events-none pt-[20vh]">
+          <div
+            className={`text-display rounded-3xl shadow-2xl animate-pop-in ${
+              multiBanner.count >= 3
+                ? "px-12 py-8 text-6xl md:text-8xl"
+                : "px-8 py-5 text-3xl md:text-5xl"
+            }`}
+            style={{
+              background: "var(--gradient-juice)",
+              color: "white",
+              textShadow: "0 4px 0 oklch(0 0 0 / 0.25)",
+              border: "4px solid oklch(1 0 0 / 0.7)",
+            }}
+          >
+            ✨ Multi-line x {multiBanner.count} ✨
+          </div>
+        </div>
+      )}
+
       {/* Win overlay */}
       {state.winner && (
         <div className="fixed inset-0 z-50 bg-black/40 backdrop-blur-sm flex items-center justify-center px-4">
