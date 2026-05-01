@@ -331,6 +331,7 @@ function Arena({
 
   const handlePlace = (x: number, y: number) => {
     if (state.winner) return;
+    if (cpuPlayer && state.current === cpuPlayer) return; // lock human input on CPU turn
     if (selectedIdx === null || !selectedShape) return;
     const check = canPlace(state, selectedShape, x, y);
     if (!check.ok) {
@@ -368,6 +369,39 @@ function Arena({
       setTimeout(() => setPhaseFlash(false), 1600);
     }
 
+    setState(result.state);
+    setShapeOverride({});
+    setSelectedIdx(0);
+    setCursor({ x: 3, y: 3 });
+  };
+
+  /** Place a specific shape at (x,y) using a hand index — used by AI / EnemyEngine. */
+  const placeShape = (shape: TetroShape, handIndex: number, x: number, y: number) => {
+    if (state.winner) return;
+
+    const flipped = new Set<string>();
+    if (state.phase === "night") {
+      for (const c of shape.map((s) => ({ x: s.x + x, y: s.y + y }))) {
+        const ex = state.board[c.y]?.[c.x];
+        if (ex && ex.owner !== state.current) flipped.add(`${c.x},${c.y}`);
+      }
+    }
+    const result = place(state, shape, x, y, handIndex);
+    if (!result) return;
+    if (flipped.size) {
+      setFlipping(flipped);
+      setTimeout(() => setFlipping(new Set()), 600);
+    }
+    if (result.clearedCells.length) {
+      const keys = new Set(result.clearedCells.map((c) => `${c.x},${c.y}`));
+      setClearing(keys);
+      setTimeout(() => setClearing(new Set()), 500);
+    }
+    const wasTwilight = state.phase === "twilight";
+    if (wasTwilight && result.state.phase === "night") {
+      setPhaseFlash(true);
+      setTimeout(() => setPhaseFlash(false), 1600);
+    }
     setState(result.state);
     setShapeOverride({});
     setSelectedIdx(0);
