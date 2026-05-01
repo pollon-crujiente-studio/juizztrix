@@ -513,6 +513,16 @@ function Arena({
       setTimeout(() => playJingle(), DROP_MS + 200);
       setTimeout(() => setClearing(new Map()), DROP_MS + 1200);
 
+      // Multi-line announcement: 2 lines = applause; 3+ lines = cheers.
+      if (result.linesCleared >= 2) {
+        const count = result.linesCleared;
+        setTimeout(() => {
+          setMultiBanner({ count });
+          playApplause(count >= 3 ? 2 : 1);
+        }, DROP_MS + 250);
+        setTimeout(() => setMultiBanner(null), DROP_MS + 250 + 1800);
+      }
+
       // After the splash, send each cleared fruit flying to its owner's cup.
       const FLY_START = DROP_MS + 600; // splash has been visible ~600ms
       const FLY_MS = 850;              // matches CSS animate-fly-to-cup
