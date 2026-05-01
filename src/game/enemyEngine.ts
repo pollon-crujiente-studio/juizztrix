@@ -50,8 +50,16 @@ function cloneBoard(b: Board): Board {
 
 function applyMoveOnBoard(state: GameState, shape: TetroShape, ox: number, oy: number, fruit: FruitId, owner: Player): Board {
   const b = cloneBoard(state.board);
+  const opponent: Player = owner === 1 ? 2 : 1;
+  const oppFruit = state.players[opponent].fruit;
   for (const c of getPlacementCells(shape, ox, oy)) {
-    b[c.y][c.x] = { owner, fruit };
+    const existing = b[c.y][c.x];
+    if (state.phase === "night" && existing && existing.owner === owner) {
+      // Overlapping own slice in Night → becomes rival's
+      b[c.y][c.x] = { owner: opponent, fruit: oppFruit };
+    } else {
+      b[c.y][c.x] = { owner, fruit };
+    }
   }
   return b;
 }
@@ -135,12 +143,16 @@ function heuristic(state: GameState, move: AIMove, ai: Player): number {
 
   if (state.phase === "night") {
     let flips = 0;
+    let selfOverlaps = 0;
     for (const c of cells) {
       const ex = state.board[c.y][c.x];
       if (ex && ex.owner !== ai) flips++;
+      else if (ex && ex.owner === ai) selfOverlaps++;
     }
     if (flips === FLIP_LIMIT) score += 50;
     else score += flips * 15;
+    // Strongly avoid overlapping own slices: each one is donated to the rival.
+    score -= selfOverlaps * 200;
   }
   return score;
 }
