@@ -198,9 +198,6 @@ function Home(props: {
           alt="Fruitrix!"
           className="mx-auto w-auto max-w-[90vw] h-auto max-h-[260px] drop-shadow-xl"
         />
-        <p className="text-display text-lg text-foreground/70 mt-2">
-          Smoothie Edition · Estrategia jugosa para 2
-        </p>
       </header>
 
       {/* Mode + difficulty */}
