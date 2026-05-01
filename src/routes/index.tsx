@@ -373,6 +373,9 @@ function Arena({
   };
   const [flying, setFlying] = useState<FlyingFruit[]>([]);
 
+  // Multi-line announcement banner ("Multi-line x N").
+  const [multiBanner, setMultiBanner] = useState<{ count: number } | null>(null);
+
   const playerName = (p: 1 | 2) => (p === 1 ? p1Name : p2Name);
   const playerColor = state.current === 1 ? "var(--player1)" : "var(--player2)";
 
