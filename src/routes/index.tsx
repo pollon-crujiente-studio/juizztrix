@@ -7,6 +7,7 @@ import FruitSlice, { fruitColor, fruitLabel } from "@/components/FruitSlice";
 import BoardView from "@/components/Board";
 import RecipeCard from "@/components/RecipeCard";
 import SmoothieCup from "@/components/SmoothieCup";
+import LiquidSplash from "@/components/LiquidSplash";
 import { getBestMove, thinkDelayMs, DIFFICULTY_LABELS, DIFFICULTY_DESC, type Difficulty } from "@/game/enemyEngine";
 import {
   playBubble,
@@ -110,6 +111,16 @@ function Home(props: {
   onStart: () => void;
   onRules: () => void;
 }) {
+  const [licuando, setLicuando] = useState(false);
+  const handleStart = () => {
+    if (licuando) return;
+    setLicuando(true);
+    playSplash();
+    setTimeout(() => playSplash(), 120);
+    setTimeout(() => {
+      props.onStart();
+    }, 850);
+  };
   return (
     <div className="min-h-screen flex flex-col items-center justify-center px-4 py-10">
       <header className="text-center mb-8">
@@ -181,6 +192,7 @@ function Home(props: {
           value={props.p1Fruit}
           other={props.p2Fruit}
           onChange={props.setP1Fruit}
+          bursting={licuando}
         />
         <FruitPicker
           title={props.vsCpu ? `CPU · ${DIFFICULTY_LABELS[props.difficulty]}` : "Jugador 2"}
@@ -190,12 +202,14 @@ function Home(props: {
           value={props.p2Fruit}
           other={props.p1Fruit}
           onChange={props.setP2Fruit}
+          bursting={licuando}
         />
       </div>
 
       <div className="flex flex-wrap gap-3 mt-8 justify-center">
         <button
-          onClick={props.onStart}
+          onClick={handleStart}
+          disabled={licuando}
           className="text-display text-xl px-8 py-4 rounded-full text-primary-foreground shadow-lg hover:scale-105 active:scale-95 transition-transform"
           style={{ background: "var(--gradient-juice)" }}
         >
@@ -220,6 +234,7 @@ function FruitPicker({
   value,
   other,
   onChange,
+  bursting,
 }: {
   title: string;
   color: string;
@@ -228,6 +243,7 @@ function FruitPicker({
   value: FruitId;
   other: FruitId;
   onChange: (f: FruitId) => void;
+  bursting?: boolean;
 }) {
   return (
     <div className="glass-board rounded-3xl p-5">
@@ -240,7 +256,16 @@ function FruitPicker({
         />
       </div>
       <div className="flex flex-col items-center mb-4">
-        <FruitSlice fruit={value} size={96} />
+        <div className="relative" style={{ width: 96, height: 96 }}>
+          <div className={bursting ? "animate-squish-out" : ""}>
+            <FruitSlice fruit={value} size={96} />
+          </div>
+          {bursting && (
+            <div className="absolute inset-0 flex items-center justify-center">
+              <LiquidSplash color={fruitColor(value)} size={120} />
+            </div>
+          )}
+        </div>
         <div className="text-display text-base mt-2">{fruitLabel(value)}</div>
       </div>
       <div className="grid grid-cols-6 gap-2">
