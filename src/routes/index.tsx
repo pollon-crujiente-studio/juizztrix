@@ -993,6 +993,7 @@ function SettingsMenu({
   onToggle,
   muted,
   volume,
+  gamepadName,
   onMuteToggle,
   onVolumeChange,
   onReset,
@@ -1002,11 +1003,13 @@ function SettingsMenu({
   onToggle: () => void;
   muted: boolean;
   volume: number;
+  gamepadName: string | null;
   onMuteToggle: () => void;
   onVolumeChange: (v: number) => void;
   onReset: () => void;
   onExit: () => void;
 }) {
+  const [tab, setTab] = useState<"opciones" | "controles">("opciones");
   return (
     <div className="relative">
       <button
@@ -1028,7 +1031,7 @@ function SettingsMenu({
       </button>
       {open && (
         <div
-          className="absolute right-0 mt-2 w-64 rounded-2xl p-4 shadow-2xl z-50 animate-pop-in"
+          className="absolute right-0 mt-2 w-72 rounded-2xl p-4 shadow-2xl z-50 animate-pop-in"
           style={{
             background: "oklch(1 0 0 / 0.92)",
             backdropFilter: "blur(10px)",
@@ -1046,43 +1049,96 @@ function SettingsMenu({
             </button>
           </div>
 
-          <div className="mb-4">
-            <div className="flex items-center justify-between mb-2">
-              <span className="text-display text-sm text-foreground/70">Volumen</span>
-              <button
-                onClick={onMuteToggle}
-                className="w-8 h-8 rounded-full bg-white/70 hover:bg-white flex items-center justify-center"
-                aria-label={muted ? "Activar sonido" : "Silenciar"}
-              >
-                {muted ? <VolumeX size={16} /> : <Volume2 size={16} />}
-              </button>
-            </div>
-            <input
-              type="range"
-              min={0}
-              max={1}
-              step={0.01}
-              value={muted ? 0 : volume}
-              onChange={(e) => onVolumeChange(parseFloat(e.target.value))}
-              className="w-full accent-primary"
-              disabled={muted}
-            />
+          {/* Tabs */}
+          <div className="flex gap-1 mb-3 p-1 rounded-xl bg-white/60">
+            <button
+              onClick={() => setTab("opciones")}
+              className={`flex-1 text-display text-xs px-2 py-1.5 rounded-lg transition-all ${
+                tab === "opciones" ? "bg-primary text-primary-foreground shadow" : "text-foreground/70 hover:bg-white"
+              }`}
+            >
+              Opciones
+            </button>
+            <button
+              onClick={() => setTab("controles")}
+              className={`flex-1 text-display text-xs px-2 py-1.5 rounded-lg transition-all ${
+                tab === "controles" ? "bg-primary text-primary-foreground shadow" : "text-foreground/70 hover:bg-white"
+              }`}
+            >
+              Controles
+            </button>
           </div>
 
-          <div className="flex flex-col gap-2">
-            <button
-              onClick={onReset}
-              className="text-display text-sm px-3 py-2 rounded-xl bg-secondary hover:bg-secondary/80 text-secondary-foreground flex items-center gap-2 justify-center"
-            >
-              <RotateCcw size={16} /> Reiniciar partida
-            </button>
-            <button
-              onClick={onExit}
-              className="text-display text-sm px-3 py-2 rounded-xl bg-white/70 hover:bg-white border border-border flex items-center gap-2 justify-center"
-            >
-              <LogOut size={16} /> Salir al inicio
-            </button>
-          </div>
+          {tab === "opciones" && (
+            <>
+              <div className="mb-4">
+                <div className="flex items-center justify-between mb-2">
+                  <span className="text-display text-sm text-foreground/70">Volumen</span>
+                  <button
+                    onClick={onMuteToggle}
+                    className="w-8 h-8 rounded-full bg-white/70 hover:bg-white flex items-center justify-center"
+                    aria-label={muted ? "Activar sonido" : "Silenciar"}
+                  >
+                    {muted ? <VolumeX size={16} /> : <Volume2 size={16} />}
+                  </button>
+                </div>
+                <input
+                  type="range"
+                  min={0}
+                  max={1}
+                  step={0.01}
+                  value={muted ? 0 : volume}
+                  onChange={(e) => onVolumeChange(parseFloat(e.target.value))}
+                  className="w-full accent-primary"
+                  disabled={muted}
+                />
+              </div>
+
+              <div className="flex flex-col gap-2">
+                <button
+                  onClick={onReset}
+                  className="text-display text-sm px-3 py-2 rounded-xl bg-secondary hover:bg-secondary/80 text-secondary-foreground flex items-center gap-2 justify-center"
+                >
+                  <RotateCcw size={16} /> Reiniciar partida
+                </button>
+                <button
+                  onClick={onExit}
+                  className="text-display text-sm px-3 py-2 rounded-xl bg-white/70 hover:bg-white border border-border flex items-center gap-2 justify-center"
+                >
+                  <LogOut size={16} /> Salir al inicio
+                </button>
+              </div>
+            </>
+          )}
+
+          {tab === "controles" && (
+            <div className="text-display text-xs text-foreground/80 space-y-2">
+              <div className="flex items-start gap-2">
+                <span>⌨️</span>
+                <div>
+                  <b>Flechas</b>: mover · <b>Z</b>: rotar · <b>X</b>/Enter: colocar
+                </div>
+              </div>
+              <div className="flex items-start gap-2">
+                <span>🖱️</span>
+                <div>
+                  <b>Click izq.</b>: colocar · <b>Click der.</b>: rotar
+                </div>
+              </div>
+              <div className="flex items-start gap-2">
+                <span>🎮</span>
+                <div>
+                  {gamepadName ? (
+                    <>
+                      <b>{gamepadName.split("(")[0].trim()}</b>: A/Y colocar · B/X rotar
+                    </>
+                  ) : (
+                    <>Conecta un mando para jugar con gamepad</>
+                  )}
+                </div>
+              </div>
+            </div>
+          )}
         </div>
       )}
     </div>
