@@ -266,6 +266,10 @@ function simulateMove(state: GameState, move: AIMove, mover: Player): GameState 
     board,
     players: newPlayers,
     current: mover === 1 ? 2 : 1,
+    // Advance the shared hand: drop the played card; reuse the next preview as
+    // the new "current" card. We don't draw a fresh random card here because
+    // randomness inside minimax would make evaluation non-deterministic.
+    sharedHand: state.sharedHand.slice(1),
   };
 }
 

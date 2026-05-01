@@ -154,6 +154,7 @@ export function place(
   // We score the player matching the fruit (in this 2-player setup current player's fruit).
   const lines = scanLines(board);
   const cleared: { x: number; y: number }[] = [];
+  const clearedKeys = new Set<string>();
   let scoringPlayer: Player | null = null;
   // Count points per player so a single placement that completes multiple
   // lines awards a smoothie for EACH line.
@@ -172,7 +173,11 @@ export function place(
       }
       for (const c of ln.cells) {
         board[c.y][c.x] = null;
-        cleared.push(c);
+        const k = `${c.x},${c.y}`;
+        if (!clearedKeys.has(k)) {
+          clearedKeys.add(k);
+          cleared.push(c);
+        }
       }
     }
   }
