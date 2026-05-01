@@ -22,6 +22,7 @@ import {
 } from "@/lib/sounds";
 import { setMuted, isMuted, setVolume, getVolume } from "@/lib/sounds";
 import { Settings, X, RotateCcw, LogOut, Volume2, VolumeX } from "lucide-react";
+import introMusicUrl from "@/assets/Fruitrix_Welcome_Splash.mp3";
 
 export const Route = createFileRoute("/")({
   component: Index,
@@ -37,6 +38,45 @@ function Index() {
   const [p2Name, setP2Name] = useState("Jugador 2");
   const [vsCpu, setVsCpu] = useState(false);
   const [difficulty, setDifficulty] = useState<Difficulty>(2);
+
+  // Intro music: plays while on the home/rules screens, stops when the game starts.
+  const introAudioRef = useRef<HTMLAudioElement | null>(null);
+  useEffect(() => {
+    if (typeof window === "undefined") return;
+    if (!introAudioRef.current) {
+      const a = new Audio(introMusicUrl);
+      a.loop = true;
+      a.volume = 0.5;
+      introAudioRef.current = a;
+    }
+    const audio = introAudioRef.current;
+    const onIntro = screen !== "game";
+    if (onIntro && !isMuted()) {
+      audio.play().catch(() => {
+        // Autoplay blocked: resume on first user interaction.
+        const resume = () => {
+          audio.play().catch(() => {});
+          window.removeEventListener("pointerdown", resume);
+          window.removeEventListener("keydown", resume);
+        };
+        window.addEventListener("pointerdown", resume, { once: true });
+        window.addEventListener("keydown", resume, { once: true });
+      });
+    } else {
+      audio.pause();
+      audio.currentTime = 0;
+    }
+    return () => {
+      // On unmount, stop music.
+      if (screen === "game") return;
+    };
+  }, [screen]);
+  useEffect(() => {
+    return () => {
+      introAudioRef.current?.pause();
+      introAudioRef.current = null;
+    };
+  }, []);
 
   return (
     <main className="min-h-screen relative">
