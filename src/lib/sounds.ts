@@ -64,24 +64,40 @@ export function playTick() {
   osc.stop(t + 0.1);
 }
 
-/** Rotate — short whoosh. */
+/** Rotate — airy whoosh, like something flying through the wind. */
 export function playRotate() {
   if (muted) return;
   const c = getCtx();
   if (!c) return;
   const t = c.currentTime;
-  const osc = c.createOscillator();
-  osc.type = "sawtooth";
-  osc.frequency.setValueAtTime(420, t);
-  osc.frequency.exponentialRampToValueAtTime(700, t + 0.12);
-  const filt = c.createBiquadFilter();
-  filt.type = "lowpass";
-  filt.frequency.setValueAtTime(900, t);
-  filt.frequency.exponentialRampToValueAtTime(2200, t + 0.12);
-  const g = envGain(c, 0.16, 0.18);
-  osc.connect(filt).connect(g).connect(c.destination);
-  osc.start(t);
-  osc.stop(t + 0.18);
+  const dur = 0.32;
+
+  // Filtered white noise sweeping upward = wind whoosh.
+  const bufferSize = Math.floor(c.sampleRate * dur);
+  const buffer = c.createBuffer(1, bufferSize, c.sampleRate);
+  const data = buffer.getChannelData(0);
+  for (let i = 0; i < bufferSize; i++) {
+    data[i] = Math.random() * 2 - 1;
+  }
+  const noise = c.createBufferSource();
+  noise.buffer = buffer;
+
+  const bp = c.createBiquadFilter();
+  bp.type = "bandpass";
+  bp.Q.value = 4;
+  bp.frequency.setValueAtTime(500, t);
+  bp.frequency.exponentialRampToValueAtTime(2600, t + dur * 0.6);
+  bp.frequency.exponentialRampToValueAtTime(900, t + dur);
+
+  const g = c.createGain();
+  g.gain.setValueAtTime(0, t);
+  g.gain.linearRampToValueAtTime(0.35, t + 0.05);
+  g.gain.linearRampToValueAtTime(0.25, t + dur * 0.6);
+  g.gain.exponentialRampToValueAtTime(0.0001, t + dur);
+
+  noise.connect(bp).connect(g).connect(c.destination);
+  noise.start(t);
+  noise.stop(t + dur + 0.02);
 }
 
 /** Buzzer for invalid moves. */
