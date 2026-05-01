@@ -63,11 +63,12 @@ export function canPlace(
 
 export function canPlayerPlaceAnywhere(state: GameState, player: Player): boolean {
   const hand = state.players[player].hand;
-  for (const shape of hand) {
-    for (let y = 0; y < SIZE; y++) {
-      for (let x = 0; x < SIZE; x++) {
-        if (canPlace({ ...state, current: player }, shape, x, y).ok) return true;
-      }
+  if (hand.length === 0) return false;
+  // Only the first card in the queue is playable.
+  const shape = hand[0];
+  for (let y = 0; y < SIZE; y++) {
+    for (let x = 0; x < SIZE; x++) {
+      if (canPlace({ ...state, current: player }, shape, x, y).ok) return true;
     }
   }
   return false;
