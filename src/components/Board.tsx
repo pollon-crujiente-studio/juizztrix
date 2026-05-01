@@ -1,5 +1,5 @@
 import { useEffect, useRef, useState } from "react";
-import type { Board, GameState, TetroShape } from "@/game/types";
+import type { Board, FruitId, GameState, TetroShape } from "@/game/types";
 import { SIZE, canPlace, getPlacementCells } from "@/game/engine";
 import FruitSlice, { fruitColor } from "./FruitSlice";
 import LiquidSplash from "./LiquidSplash";
@@ -7,7 +7,7 @@ import LiquidSplash from "./LiquidSplash";
 interface Props {
   state: GameState;
   selectedShape: TetroShape | null;
-  clearing: Set<string>;
+  clearing: Map<string, FruitId>;
   flipping: Set<string>;
   onPlace: (x: number, y: number) => void;
   cursor?: { x: number; y: number } | null;
@@ -124,7 +124,8 @@ export default function BoardView({ state, selectedShape, clearing, flipping, on
             const key = `${x},${y}`;
             const isPreview = previewCells?.cells.some((c) => c.x === x && c.y === y);
             const previewOk = previewCells?.ok;
-            const isClearing = clearing.has(key);
+            const clearingFruit = clearing.get(key);
+            const isClearing = !!clearingFruit;
             const isFlipping = flipping.has(key);
 
             return (
@@ -161,9 +162,7 @@ export default function BoardView({ state, selectedShape, clearing, flipping, on
                 {cell && (
                   <div
                     className={`relative ${
-                      isClearing
-                        ? "animate-squish-out"
-                        : dropping.has(key)
+                      dropping.has(key)
                         ? "animate-fruit-drop"
                         : "animate-pop-in"
                     }`}
@@ -189,9 +188,11 @@ export default function BoardView({ state, selectedShape, clearing, flipping, on
                         }}
                       />
                     )}
-                    {isClearing && (
-                      <LiquidSplash color={fruitColor(cell.fruit)} size={70} />
-                    )}
+                  </div>
+                )}
+                {isClearing && (
+                  <div className="pointer-events-none absolute inset-0 flex items-center justify-center">
+                    <LiquidSplash color={fruitColor(clearingFruit!)} size={70} />
                   </div>
                 )}
               </button>
