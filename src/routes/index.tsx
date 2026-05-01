@@ -1,5 +1,5 @@
 import { createFileRoute } from "@tanstack/react-router";
-import { useState } from "react";
+import { useEffect, useRef, useState } from "react";
 import type { FruitId, GameState, TetroShape } from "@/game/types";
 import { createInitialState, place, SIZE, WIN_SCORE, canPlace } from "@/game/engine";
 import { rotateCW } from "@/game/tetrominoes";
@@ -247,6 +247,8 @@ function Arena({
   const [flipping, setFlipping] = useState<Set<string>>(new Set());
   const [phaseFlash, setPhaseFlash] = useState(false);
   const [error, setError] = useState<string | null>(null);
+  const [cursor, setCursor] = useState<{ x: number; y: number } | null>({ x: 3, y: 3 });
+  const [gamepadName, setGamepadName] = useState<string | null>(null);
 
   const playerName = (p: 1 | 2) => (p === 1 ? p1Name : p2Name);
   const playerColor = state.current === 1 ? "var(--player1)" : "var(--player2)";
@@ -305,6 +307,7 @@ function Arena({
     setState(result.state);
     setShapeOverride({});
     setSelectedIdx(0);
+    setCursor({ x: 3, y: 3 });
   };
 
   const reset = () => {
@@ -313,7 +316,142 @@ function Arena({
     setSelectedIdx(0);
     setClearing(new Set());
     setFlipping(new Set());
+    setCursor({ x: 3, y: 3 });
   };
+
+  // Keep latest values in refs for keyboard/gamepad handlers
+  const refs = useRef({ cursor, selectedIdx, currentHandLen: currentHand.length, winner: state.winner });
+  refs.current = { cursor, selectedIdx, currentHandLen: currentHand.length, winner: state.winner };
+
+  const moveCursor = (dx: number, dy: number) => {
+    setCursor((c) => {
+      const cur = c ?? { x: 3, y: 3 };
+      return {
+        x: Math.max(0, Math.min(SIZE - 1, cur.x + dx)),
+        y: Math.max(0, Math.min(SIZE - 1, cur.y + dy)),
+      };
+    });
+  };
+
+  const cycleCard = (dir: 1 | -1) => {
+    const len = refs.current.currentHandLen;
+    if (len === 0) return;
+    setSelectedIdx((i) => {
+      const cur = i ?? 0;
+      return (cur + dir + len) % len;
+    });
+  };
+
+  // ---------- Keyboard ----------
+  useEffect(() => {
+    const onKey = (e: KeyboardEvent) => {
+      if (refs.current.winner) return;
+      // Avoid hijacking input fields
+      const t = e.target as HTMLElement | null;
+      if (t && (t.tagName === "INPUT" || t.tagName === "TEXTAREA")) return;
+
+      switch (e.key) {
+        case "ArrowUp": e.preventDefault(); moveCursor(0, -1); break;
+        case "ArrowDown": e.preventDefault(); moveCursor(0, 1); break;
+        case "ArrowLeft": e.preventDefault(); moveCursor(-1, 0); break;
+        case "ArrowRight": e.preventDefault(); moveCursor(1, 0); break;
+        case "z": case "Z":
+          e.preventDefault(); handleRotate(); break;
+        case "x": case "X": case "Enter": case " ":
+          e.preventDefault();
+          if (refs.current.cursor) handlePlace(refs.current.cursor.x, refs.current.cursor.y);
+          break;
+        case "Tab":
+          e.preventDefault();
+          cycleCard(e.shiftKey ? -1 : 1);
+          break;
+        case "1": case "2": case "3": {
+          const idx = parseInt(e.key, 10) - 1;
+          if (idx < refs.current.currentHandLen) setSelectedIdx(idx);
+          break;
+        }
+      }
+    };
+    window.addEventListener("keydown", onKey);
+    return () => window.removeEventListener("keydown", onKey);
+    // eslint-disable-next-line react-hooks/exhaustive-deps
+  }, [selectedShape, selectedIdx, shapeOverride, state]);
+
+  // ---------- Gamepad (XInput / generic) ----------
+  useEffect(() => {
+    let raf = 0;
+    const prev = {
+      buttons: [] as boolean[],
+      axisDir: { x: 0, y: 0 },
+      axisTimer: 0,
+    };
+    const DEAD = 0.4;
+    const REPEAT_MS = 140;
+
+    const poll = () => {
+      const pads = navigator.getGamepads ? navigator.getGamepads() : [];
+      const gp = pads && Array.from(pads).find((p) => p);
+      if (gp) {
+        if (gp.id !== gamepadName) setGamepadName(gp.id);
+
+        // D-pad (buttons 12-15) + left stick (axes 0,1)
+        const ax = gp.axes[0] ?? 0;
+        const ay = gp.axes[1] ?? 0;
+        const dpadUp = gp.buttons[12]?.pressed;
+        const dpadDown = gp.buttons[13]?.pressed;
+        const dpadLeft = gp.buttons[14]?.pressed;
+        const dpadRight = gp.buttons[15]?.pressed;
+
+        let dx = 0, dy = 0;
+        if (dpadLeft || ax < -DEAD) dx = -1;
+        else if (dpadRight || ax > DEAD) dx = 1;
+        if (dpadUp || ay < -DEAD) dy = -1;
+        else if (dpadDown || ay > DEAD) dy = 1;
+
+        const now = performance.now();
+        const sameDir = dx === prev.axisDir.x && dy === prev.axisDir.y;
+        if ((dx !== 0 || dy !== 0) && (!sameDir || now - prev.axisTimer > REPEAT_MS)) {
+          if (dx !== 0) moveCursor(dx, 0);
+          if (dy !== 0) moveCursor(0, dy);
+          prev.axisTimer = now;
+        }
+        if (dx === 0 && dy === 0) prev.axisTimer = 0;
+        prev.axisDir = { x: dx, y: dy };
+
+        // Edge-triggered buttons
+        const pressed = (i: number) => !!gp.buttons[i]?.pressed;
+        const justPressed = (i: number) => {
+          const now = pressed(i);
+          const was = prev.buttons[i] ?? false;
+          prev.buttons[i] = now;
+          return now && !was;
+        };
+        // A (0) -> place, B (1) -> rotate, X (2) -> rotate, Y (3) -> place
+        // LB (4) prev card, RB (5) next card, Start (9) reset cursor
+        if (justPressed(0) || justPressed(3)) {
+          if (refs.current.cursor && !refs.current.winner) handlePlace(refs.current.cursor.x, refs.current.cursor.y);
+        }
+        if (justPressed(1) || justPressed(2)) handleRotate();
+        if (justPressed(4)) cycleCard(-1);
+        if (justPressed(5)) cycleCard(1);
+        // Sync remaining button state (so first-press detection works for others too)
+        for (let i = 6; i < gp.buttons.length; i++) prev.buttons[i] = pressed(i);
+      }
+      raf = requestAnimationFrame(poll);
+    };
+    raf = requestAnimationFrame(poll);
+
+    const onConnect = (e: GamepadEvent) => setGamepadName(e.gamepad.id);
+    const onDisconnect = () => setGamepadName(null);
+    window.addEventListener("gamepadconnected", onConnect);
+    window.addEventListener("gamepaddisconnected", onDisconnect);
+    return () => {
+      cancelAnimationFrame(raf);
+      window.removeEventListener("gamepadconnected", onConnect);
+      window.removeEventListener("gamepaddisconnected", onDisconnect);
+    };
+    // eslint-disable-next-line react-hooks/exhaustive-deps
+  }, [selectedShape, selectedIdx, shapeOverride, state]);
 
   return (
     <div className="min-h-screen px-3 py-4 md:py-6 flex flex-col items-center">
@@ -367,6 +505,9 @@ function Arena({
             clearing={clearing}
             flipping={flipping}
             onPlace={handlePlace}
+            cursor={cursor}
+            onCursorChange={setCursor}
+            onRotate={handleRotate}
           />
 
           {error && (
@@ -374,6 +515,17 @@ function Arena({
               {error}
             </div>
           )}
+
+          {/* Controls hint */}
+          <div className="mt-3 text-display text-xs text-foreground/60 text-center max-w-md">
+            <div>
+              ⌨️ Flechas: mover · <b>Z</b>: rotar · <b>X</b>/Enter: colocar · <b>Tab</b>/1-3: cambiar carta
+            </div>
+            <div>
+              🖱️ Click izq: colocar · Click der: rotar
+              {gamepadName ? <> · 🎮 <b>{gamepadName.split("(")[0].trim()}</b>: D-pad/stick mover · A/Y colocar · B/X rotar · LB/RB cambiar carta</> : <> · 🎮 Conecta un mando</>}
+            </div>
+          </div>
 
           {/* Hand */}
           <div className="mt-5 flex flex-col items-center">
