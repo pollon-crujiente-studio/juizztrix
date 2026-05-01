@@ -10,6 +10,7 @@ import SmoothieCup from "@/components/SmoothieCup";
 import LiquidSplash from "@/components/LiquidSplash";
 import { getBestMove, thinkDelayMs, DIFFICULTY_LABELS, DIFFICULTY_DESC, type Difficulty } from "@/game/enemyEngine";
 import {
+  playApplause,
   playBubble,
   playDrop,
   playError,
@@ -372,6 +373,9 @@ function Arena({
   };
   const [flying, setFlying] = useState<FlyingFruit[]>([]);
 
+  // Multi-line announcement banner ("Multi-line x N").
+  const [multiBanner, setMultiBanner] = useState<{ count: number } | null>(null);
+
   const playerName = (p: 1 | 2) => (p === 1 ? p1Name : p2Name);
   const playerColor = state.current === 1 ? "var(--player1)" : "var(--player2)";
 
@@ -508,6 +512,16 @@ function Arena({
       }, DROP_MS);
       setTimeout(() => playJingle(), DROP_MS + 200);
       setTimeout(() => setClearing(new Map()), DROP_MS + 1200);
+
+      // Multi-line announcement: 2 lines = applause; 3+ lines = cheers.
+      if (result.linesCleared >= 2) {
+        const count = result.linesCleared;
+        setTimeout(() => {
+          setMultiBanner({ count });
+          playApplause(count >= 3 ? 2 : 1);
+        }, DROP_MS + 250);
+        setTimeout(() => setMultiBanner(null), DROP_MS + 250 + 1800);
+      }
 
       // After the splash, send each cleared fruit flying to its owner's cup.
       const FLY_START = DROP_MS + 600; // splash has been visible ~600ms
@@ -942,6 +956,27 @@ function Arena({
             }}
           >
             🌙 ¡FASE NOCHE!
+          </div>
+        </div>
+      )}
+
+      {/* Multi-line announcement banner */}
+      {multiBanner && (
+        <div className="fixed inset-0 z-40 flex items-start justify-center pointer-events-none pt-[20vh]">
+          <div
+            className={`text-display rounded-3xl shadow-2xl animate-pop-in ${
+              multiBanner.count >= 3
+                ? "px-12 py-8 text-6xl md:text-8xl"
+                : "px-8 py-5 text-3xl md:text-5xl"
+            }`}
+            style={{
+              background: "var(--gradient-juice)",
+              color: "white",
+              textShadow: "0 4px 0 oklch(0 0 0 / 0.25)",
+              border: "4px solid oklch(1 0 0 / 0.7)",
+            }}
+          >
+            ✨ Multi-line x {multiBanner.count} ✨
           </div>
         </div>
       )}
