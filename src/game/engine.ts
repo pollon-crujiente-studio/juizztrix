@@ -19,9 +19,10 @@ export function createInitialState(p1Fruit: FruitId, p2Fruit: FruitId): GameStat
     flipsThisTurn: 0,
     message: "Fase Crepúsculo: coloca tu receta sin solapar",
     players: {
-      1: { fruit: p1Fruit, score: 0, hand: [randomShape(), randomShape(), randomShape()] },
-      2: { fruit: p2Fruit, score: 0, hand: [randomShape(), randomShape(), randomShape()] },
+      1: { fruit: p1Fruit, score: 0 },
+      2: { fruit: p2Fruit, score: 0 },
     },
+    sharedHand: [randomShape(), randomShape(), randomShape()],
   };
 }
 
@@ -62,7 +63,7 @@ export function canPlace(
 }
 
 export function canPlayerPlaceAnywhere(state: GameState, player: Player): boolean {
-  const hand = state.players[player].hand;
+  const hand = state.sharedHand;
   if (hand.length === 0) return false;
   // Only the first card in the queue is playable.
   const shape = hand[0];
@@ -161,17 +162,16 @@ export function place(
     }
   }
 
-  // Queue the hand: remove the played card and push a fresh one at the end
-  // so the player always plays hand[0] and previews hand[1], hand[2].
-  const newHand = state.players[player].hand.slice();
-  newHand.splice(handIndex, 1);
-  newHand.push(randomShape());
+  // Queue the SHARED hand: remove the played card and push a fresh one at
+  // the end. Both players draw from the same recipe queue.
+  const newSharedHand = state.sharedHand.slice();
+  newSharedHand.splice(handIndex, 1);
+  newSharedHand.push(randomShape());
 
   const players = {
     ...state.players,
     [player]: {
       ...state.players[player],
-      hand: newHand,
       score: state.players[player].score + (scoringPlayer === player ? 1 : 0),
     },
     ...(scoringPlayer && scoringPlayer !== player
@@ -193,6 +193,7 @@ export function place(
     ...state,
     board,
     players,
+    sharedHand: newSharedHand,
     current: next,
     flipsThisTurn: 0,
     phase,
