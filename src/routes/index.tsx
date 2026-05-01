@@ -384,7 +384,7 @@ function Arena({
     };
   }, [state.phase]);
 
-  const currentHand = state.players[state.current].hand;
+  const currentHand = state.sharedHand;
   const selectedShape =
     selectedIdx !== null
       ? shapeOverride[selectedIdx] ?? currentHand[selectedIdx]
