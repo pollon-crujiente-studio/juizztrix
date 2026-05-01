@@ -732,7 +732,7 @@ function Arena({
                     key={i}
                     shape={display}
                     selected={selectedIdx === i}
-                    onClick={() => setSelectedIdx(i)}
+                    onClick={() => { setSelectedIdx(i); playTick(); }}
                     onRotate={handleRotate}
                     color={fruitColor(state.players[state.current].fruit)}
                   />
