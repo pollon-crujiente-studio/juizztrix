@@ -210,25 +210,62 @@ export function playDrop() {
   setTimeout(() => playBubble(1.4), 90);
 }
 
-/** Triumphant short jingle for line clears. */
+/** Big bubble shower + sparkly arpeggio for line clears. */
 export function playJingle() {
   if (muted) return;
   const c = getCtx();
   if (!c) return;
-  const notes = [523.25, 659.25, 783.99, 1046.5];
+  const t0 = c.currentTime;
+
+  // 1) A FLOOD of bubble pops over ~0.6s.
+  const popCount = 22;
+  for (let i = 0; i < popCount; i++) {
+    const when = t0 + Math.random() * 0.6;
+    const pitch = 0.6 + Math.random() * 1.6;
+    popBubble(c, when, pitch, 0.14 + Math.random() * 0.08);
+  }
+
+  // 2) Sparkly excitement arpeggio (pentatonic up + octave kicker).
+  const notes = [523.25, 659.25, 783.99, 987.77, 1174.66, 1567.98, 2093.0];
   notes.forEach((f, i) => {
-    const t = c.currentTime + i * 0.07;
+    const t = t0 + 0.05 + i * 0.06;
+    // Triangle layer for body
     const osc = c.createOscillator();
     osc.type = "triangle";
     osc.frequency.setValueAtTime(f, t);
     const g = c.createGain();
     g.gain.setValueAtTime(0, t);
-    g.gain.linearRampToValueAtTime(0.22, t + 0.01);
-    g.gain.exponentialRampToValueAtTime(0.0001, t + 0.22);
+    g.gain.linearRampToValueAtTime(0.18, t + 0.01);
+    g.gain.exponentialRampToValueAtTime(0.0001, t + 0.32);
     osc.connect(g).connect(getMaster(c));
     osc.start(t);
-    osc.stop(t + 0.25);
+    osc.stop(t + 0.34);
+
+    // Sine layer one octave up for shimmer/brightness
+    const shimmer = c.createOscillator();
+    shimmer.type = "sine";
+    shimmer.frequency.setValueAtTime(f * 2, t);
+    const sg = c.createGain();
+    sg.gain.setValueAtTime(0, t);
+    sg.gain.linearRampToValueAtTime(0.09, t + 0.008);
+    sg.gain.exponentialRampToValueAtTime(0.0001, t + 0.22);
+    shimmer.connect(sg).connect(getMaster(c));
+    shimmer.start(t);
+    shimmer.stop(t + 0.24);
   });
+
+  // 3) Final bright "ting" — high sine with quick decay for that excited finish.
+  const tingT = t0 + 0.05 + notes.length * 0.06;
+  const ting = c.createOscillator();
+  ting.type = "sine";
+  ting.frequency.setValueAtTime(2637, tingT); // E7
+  const tg = c.createGain();
+  tg.gain.setValueAtTime(0, tingT);
+  tg.gain.linearRampToValueAtTime(0.16, tingT + 0.005);
+  tg.gain.exponentialRampToValueAtTime(0.0001, tingT + 0.6);
+  ting.connect(tg).connect(getMaster(c));
+  ting.start(tingT);
+  ting.stop(tingT + 0.62);
 }
 
 /** Phase shift — slow swell. */
