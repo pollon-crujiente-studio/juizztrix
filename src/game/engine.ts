@@ -154,9 +154,11 @@ export function place(
     }
   }
 
-  // Replace card in hand
+  // Queue the hand: remove the played card and push a fresh one at the end
+  // so the player always plays hand[0] and previews hand[1], hand[2].
   const newHand = state.players[player].hand.slice();
-  newHand[handIndex] = randomShape();
+  newHand.splice(handIndex, 1);
+  newHand.push(randomShape());
 
   const players = {
     ...state.players,
