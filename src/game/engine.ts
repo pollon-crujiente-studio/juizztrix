@@ -1,5 +1,5 @@
 import type { Board, GameState, Player, TetroShape, FruitId } from "./types";
-import { randomShape } from "./tetrominoes";
+import { randomShape, rotateCW } from "./tetrominoes";
 
 export const SIZE = 7;
 export const LINE_LEN = 7; // full row/column from edge to edge
@@ -66,11 +66,16 @@ export function canPlayerPlaceAnywhere(state: GameState, player: Player): boolea
   const hand = state.sharedHand;
   if (hand.length === 0) return false;
   // Only the first card in the queue is playable.
-  const shape = hand[0];
-  for (let y = 0; y < SIZE; y++) {
-    for (let x = 0; x < SIZE; x++) {
-      if (canPlace({ ...state, current: player }, shape, x, y).ok) return true;
+  // Try all 4 rotations since the player can rotate before placing.
+  let shape = hand[0];
+  const testState = { ...state, current: player };
+  for (let r = 0; r < 4; r++) {
+    for (let y = 0; y < SIZE; y++) {
+      for (let x = 0; x < SIZE; x++) {
+        if (canPlace(testState, shape, x, y).ok) return true;
+      }
     }
+    shape = rotateCW(shape);
   }
   return false;
 }
