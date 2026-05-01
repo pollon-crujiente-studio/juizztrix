@@ -1,4 +1,4 @@
-import { useState } from "react";
+import { useEffect, useRef, useState } from "react";
 import type { Board, GameState, TetroShape } from "@/game/types";
 import { SIZE, canPlace, getPlacementCells } from "@/game/engine";
 import FruitSlice from "./FruitSlice";
@@ -9,10 +9,19 @@ interface Props {
   clearing: Set<string>;
   flipping: Set<string>;
   onPlace: (x: number, y: number) => void;
+  cursor?: { x: number; y: number } | null;
+  onCursorChange?: (c: { x: number; y: number } | null) => void;
+  onRotate?: () => void;
 }
 
-export default function BoardView({ state, selectedShape, clearing, flipping, onPlace }: Props) {
-  const [hover, setHover] = useState<{ x: number; y: number } | null>(null);
+export default function BoardView({ state, selectedShape, clearing, flipping, onPlace, cursor, onCursorChange, onRotate }: Props) {
+  const [hoverInternal, setHoverInternal] = useState<{ x: number; y: number } | null>(null);
+  const hover = cursor !== undefined ? cursor : hoverInternal;
+  const setHover = (c: { x: number; y: number } | null) => {
+    if (onCursorChange) onCursorChange(c);
+    else setHoverInternal(c);
+  };
+  const gridRef = useRef<HTMLDivElement | null>(null);
   const board: Board = state.board;
 
   const previewCells = (() => {
@@ -45,12 +54,17 @@ export default function BoardView({ state, selectedShape, clearing, flipping, on
 
       <div className="glass-board rounded-3xl p-3 md:p-4 relative">
         <div
+          ref={gridRef}
           className="grid gap-1.5 mx-auto"
           style={{
             gridTemplateColumns: `repeat(${SIZE}, minmax(0,1fr))`,
             width: "min(86vw, 540px)",
           }}
           onMouseLeave={() => setHover(null)}
+          onContextMenu={(e) => {
+            e.preventDefault();
+            onRotate?.();
+          }}
         >
           {Array.from({ length: SIZE * SIZE }).map((_, i) => {
             const x = i % SIZE;
@@ -68,6 +82,11 @@ export default function BoardView({ state, selectedShape, clearing, flipping, on
                 type="button"
                 onMouseEnter={() => setHover({ x, y })}
                 onClick={() => onPlace(x, y)}
+                onContextMenu={(e) => {
+                  e.preventDefault();
+                  setHover({ x, y });
+                  onRotate?.();
+                }}
                 className="aspect-square rounded-lg relative transition-colors flex items-center justify-center"
                 style={{
                   background: isPreview
