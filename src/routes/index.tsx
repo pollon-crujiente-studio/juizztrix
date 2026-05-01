@@ -291,12 +291,16 @@ function Arena({
   p2Fruit,
   p1Name,
   p2Name,
+  cpuPlayer,
+  difficulty,
   onExit,
 }: {
   p1Fruit: FruitId;
   p2Fruit: FruitId;
   p1Name: string;
   p2Name: string;
+  cpuPlayer: 1 | 2 | null;
+  difficulty: Difficulty;
   onExit: () => void;
 }) {
   const [state, setState] = useState<GameState>(() => createInitialState(p1Fruit, p2Fruit));
@@ -308,6 +312,7 @@ function Arena({
   const [error, setError] = useState<string | null>(null);
   const [cursor, setCursor] = useState<{ x: number; y: number } | null>({ x: 3, y: 3 });
   const [gamepadName, setGamepadName] = useState<string | null>(null);
+  const [cpuThinking, setCpuThinking] = useState(false);
 
   const playerName = (p: 1 | 2) => (p === 1 ? p1Name : p2Name);
   const playerColor = state.current === 1 ? "var(--player1)" : "var(--player2)";
