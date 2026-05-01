@@ -46,7 +46,7 @@ export default function BoardView({ state, selectedShape, clearing, flipping, on
     prevBoardRef.current = board;
     if (newly.size) {
       setDropping(newly);
-      const t = setTimeout(() => setDropping(new Set()), 600);
+      const t = setTimeout(() => setDropping(new Set()), 750);
       return () => clearTimeout(t);
     }
   }, [board]);

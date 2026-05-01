@@ -353,6 +353,7 @@ function Arena({
   const [menuOpen, setMenuOpen] = useState(false);
   const [muted, setMutedState] = useState<boolean>(() => isMuted());
   const [volume, setVolumeState] = useState<number>(() => getVolume());
+  const [animating, setAnimating] = useState(false);
 
   const playerName = (p: 1 | 2) => (p === 1 ? p1Name : p2Name);
   const playerColor = state.current === 1 ? "var(--player1)" : "var(--player2)";
@@ -392,6 +393,7 @@ function Arena({
   const handlePlace = (x: number, y: number) => {
     if (state.winner) return;
     if (cpuPlayer && state.current === cpuPlayer) return; // lock human input on CPU turn
+    if (animating) return;
     if (selectedIdx === null || !selectedShape) return;
     const check = canPlace(state, selectedShape, x, y);
     if (!check.ok) {
@@ -413,37 +415,7 @@ function Arena({
     const result = place(state, selectedShape, x, y, selectedIdx);
     if (!result) return;
 
-    playDrop();
-
-    if (flipped.size) {
-      setFlipping(flipped);
-      playBubble(0.85);
-      setTimeout(() => setFlipping(new Set()), 600);
-    }
-
-    if (result.clearedCells.length) {
-      const map = new Map<string, FruitId>();
-      for (const c of result.clearedCells) {
-        const f = state.board[c.y]?.[c.x]?.fruit;
-        if (f) map.set(`${c.x},${c.y}`, f);
-      }
-      setClearing(map);
-      playSplash();
-      setTimeout(() => playJingle(), 180);
-      setTimeout(() => setClearing(new Map()), 700);
-    }
-
-    const wasTwilight = state.phase === "twilight";
-    if (wasTwilight && result.state.phase === "night") {
-      setPhaseFlash(true);
-      playPhase();
-      setTimeout(() => setPhaseFlash(false), 1600);
-    }
-
-    setState(result.state);
-    setShapeOverride({});
-    setSelectedIdx(0);
-    setCursor({ x: 3, y: 3 });
+    runPlacementSequence(result, flipped);
   };
 
   /** Place a specific shape at (x,y) using a hand index — used by AI / EnemyEngine. */
@@ -459,33 +431,83 @@ function Arena({
     }
     const result = place(state, shape, x, y, handIndex);
     if (!result) return;
+    runPlacementSequence(result, flipped);
+  };
+
+  /**
+   * Centralized animation sequencer. Plays drop → flip → splash/jingle,
+   * defers the actual turn change until visuals have finished so players
+   * can SEE what happened before the board state advances.
+   *
+   * Timeline:
+   *   0ms      drop sound + fruit-drop animation begins (CSS ~600ms)
+   *   ~150ms   flip overlay starts (if any opponent slices were squeezed)
+   *   ~500ms   liquid splash appears (if a line was completed)
+   *   commit   setState(result.state) — turn changes
+   *
+   * Total wait before commit:
+   *   - simple placement:        ~700ms
+   *   - placement with flips:    ~1100ms
+   *   - placement clearing line: ~1700ms (splash + jingle have time to shine)
+   *   - phase transition:        +1600ms (NIGHT flash plays before commit)
+   */
+  const runPlacementSequence = (
+    result: NonNullable<ReturnType<typeof place>>,
+    flipped: Set<string>,
+  ) => {
+    setAnimating(true);
+    const placedBoard = state.board; // snapshot for splash colors
+
     playDrop();
+
+    let commitDelay = 700; // base time for the drop animation to be enjoyable
+
+    // Flip overlay (squeeze)
     if (flipped.size) {
-      setFlipping(flipped);
-      playBubble(0.85);
-      setTimeout(() => setFlipping(new Set()), 600);
+      setTimeout(() => {
+        setFlipping(flipped);
+        playBubble(0.85);
+      }, 150);
+      setTimeout(() => setFlipping(new Set()), 150 + 900);
+      commitDelay = Math.max(commitDelay, 1100);
     }
+
+    // Line clear: splash bubbles + sparkly jingle
     if (result.clearedCells.length) {
       const map = new Map<string, FruitId>();
       for (const c of result.clearedCells) {
-        const f = state.board[c.y]?.[c.x]?.fruit;
+        const f = placedBoard[c.y]?.[c.x]?.fruit;
         if (f) map.set(`${c.x},${c.y}`, f);
       }
-      setClearing(map);
-      playSplash();
-      setTimeout(() => playJingle(), 180);
-      setTimeout(() => setClearing(new Map()), 700);
+      setTimeout(() => {
+        setClearing(map);
+        playSplash();
+      }, 500);
+      setTimeout(() => playJingle(), 700);
+      setTimeout(() => setClearing(new Map()), 500 + 1100);
+      commitDelay = Math.max(commitDelay, 1700);
     }
+
+    // Phase transition flash (Twilight → Night)
     const wasTwilight = state.phase === "twilight";
-    if (wasTwilight && result.state.phase === "night") {
-      setPhaseFlash(true);
-      playPhase();
-      setTimeout(() => setPhaseFlash(false), 1600);
+    const isNight = result.state.phase === "night";
+    if (wasTwilight && isNight) {
+      setTimeout(() => {
+        setPhaseFlash(true);
+        playPhase();
+      }, commitDelay);
+      setTimeout(() => setPhaseFlash(false), commitDelay + 1600);
+      commitDelay += 1600;
     }
-    setState(result.state);
-    setShapeOverride({});
-    setSelectedIdx(0);
-    setCursor({ x: 3, y: 3 });
+
+    // Commit the new state (turn change) only AFTER animations have played.
+    setTimeout(() => {
+      setState(result.state);
+      setShapeOverride({});
+      setSelectedIdx(0);
+      setCursor({ x: 3, y: 3 });
+      setAnimating(false);
+    }, commitDelay);
   };
 
   const reset = () => {
@@ -499,8 +521,9 @@ function Arena({
 
   // Keep latest values in refs for keyboard/gamepad handlers
   const isCpuTurn = !!cpuPlayer && state.current === cpuPlayer && !state.winner;
-  const refs = useRef({ cursor, selectedIdx, currentHandLen: currentHand.length, winner: state.winner, locked: isCpuTurn });
-  refs.current = { cursor, selectedIdx, currentHandLen: currentHand.length, winner: state.winner, locked: isCpuTurn };
+  const inputLocked = isCpuTurn || animating;
+  const refs = useRef({ cursor, selectedIdx, currentHandLen: currentHand.length, winner: state.winner, locked: inputLocked });
+  refs.current = { cursor, selectedIdx, currentHandLen: currentHand.length, winner: state.winner, locked: inputLocked };
 
   const moveCursor = (dx: number, dy: number) => {
     setCursor((c) => {
@@ -652,7 +675,7 @@ function Arena({
             if (cancelled) return;
             placeShape(move.shape, move.handIndex, move.x, move.y);
             setCpuThinking(false);
-          }, 280);
+          }, 650);
         } else {
           setCpuThinking(false);
         }

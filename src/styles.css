@@ -247,7 +247,7 @@
       opacity: 1;
     }
   }
-  .animate-fruit-drop { animation: fruit-drop 0.55s cubic-bezier(.25,1.4,.5,1) both; }
+  .animate-fruit-drop { animation: fruit-drop 0.7s cubic-bezier(.25,1.4,.5,1) both; }
 
   /* Liquid burst: outward rings + splatters tinted by the fruit color. */
   @keyframes liquid-burst {
@@ -268,5 +268,5 @@
     40% { transform: scale(1.3); opacity: 0.8; }
     100% { transform: scale(0.05); opacity: 0; }
   }
-  .animate-squish-out { animation: squish-out 0.5s ease-in both; }
+  .animate-squish-out { animation: squish-out 0.9s ease-in both; }
 }
