@@ -376,6 +376,36 @@ function Arena({
   // Multi-line announcement banner ("Multi-line x N").
   const [multiBanner, setMultiBanner] = useState<{ count: number } | null>(null);
 
+  // Track mount status + pending timeouts so we can cancel everything if the
+  // user exits the arena mid-animation. Without this, a setTimeout firing
+  // setState on an unmounted component (or accessing detached refs) can throw
+  // and appear to "close the game" right after a line completes.
+  const mountedRef = useRef(true);
+  const timeoutsRef = useRef<Set<ReturnType<typeof setTimeout>>>(new Set());
+  const safeTimeout = (fn: () => void, ms: number) => {
+    const id = setTimeout(() => {
+      timeoutsRef.current.delete(id);
+      if (!mountedRef.current) return;
+      try {
+        fn();
+      } catch (err) {
+        // Never let an animation error crash the game.
+        console.error("Animation step error", err);
+        setAnimating(false);
+      }
+    }, ms);
+    timeoutsRef.current.add(id);
+    return id;
+  };
+  useEffect(() => {
+    mountedRef.current = true;
+    return () => {
+      mountedRef.current = false;
+      for (const id of timeoutsRef.current) clearTimeout(id);
+      timeoutsRef.current.clear();
+    };
+  }, []);
+
   const playerName = (p: 1 | 2) => (p === 1 ? p1Name : p2Name);
   const playerColor = state.current === 1 ? "var(--player1)" : "var(--player2)";
 
