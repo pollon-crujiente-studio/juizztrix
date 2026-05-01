@@ -675,7 +675,7 @@ function Arena({
             if (cancelled) return;
             placeShape(move.shape, move.handIndex, move.x, move.y);
             setCpuThinking(false);
-          }, 280);
+          }, 650);
         } else {
           setCpuThinking(false);
         }
