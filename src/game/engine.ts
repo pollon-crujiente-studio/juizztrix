@@ -148,13 +148,21 @@ export function place(
   const lines = scanLines(board);
   const cleared: { x: number; y: number }[] = [];
   let scoringPlayer: Player | null = null;
+  // Count points per player so a single placement that completes multiple
+  // lines awards a smoothie for EACH line.
+  const gained: Record<Player, number> = { 1: 0, 2: 0 };
 
   if (lines.length > 0) {
     for (const ln of lines) {
       // Find which player owns this fruit
       const owner: Player | null =
         state.players[1].fruit === ln.fruit ? 1 : state.players[2].fruit === ln.fruit ? 2 : null;
-      if (owner) scoringPlayer = owner;
+      if (owner) {
+        gained[owner] += 1;
+        // Track a "scoring player" for the splash flight animation. If both
+        // players score in the same placement, prefer the placing player.
+        if (scoringPlayer === null || owner === player) scoringPlayer = owner;
+      }
       for (const c of ln.cells) {
         board[c.y][c.x] = null;
         cleared.push(c);
@@ -168,21 +176,10 @@ export function place(
   newSharedHand.splice(handIndex, 1);
   newSharedHand.push(randomShape());
 
-  const players = {
-    ...state.players,
-    [player]: {
-      ...state.players[player],
-      score: state.players[player].score + (scoringPlayer === player ? 1 : 0),
-    },
-    ...(scoringPlayer && scoringPlayer !== player
-      ? {
-          [scoringPlayer]: {
-            ...state.players[scoringPlayer],
-            score: state.players[scoringPlayer].score + 1,
-          },
-        }
-      : {}),
-  } as GameState["players"];
+  const players: GameState["players"] = {
+    1: { ...state.players[1], score: state.players[1].score + gained[1] },
+    2: { ...state.players[2], score: state.players[2].score + gained[2] },
+  };
 
   // Determine phase transition: if next player can't place in twilight, switch to night
   const next: Player = player === 1 ? 2 : 1;
