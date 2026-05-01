@@ -316,7 +316,7 @@ function Arena({
   const [state, setState] = useState<GameState>(() => createInitialState(p1Fruit, p2Fruit));
   const [selectedIdx, setSelectedIdx] = useState<number | null>(0);
   const [shapeOverride, setShapeOverride] = useState<Record<number, TetroShape>>({});
-  const [clearing, setClearing] = useState<Set<string>>(new Set());
+  const [clearing, setClearing] = useState<Map<string, FruitId>>(new Map());
   const [flipping, setFlipping] = useState<Set<string>>(new Set());
   const [phaseFlash, setPhaseFlash] = useState(false);
   const [error, setError] = useState<string | null>(null);
@@ -392,11 +392,15 @@ function Arena({
     }
 
     if (result.clearedCells.length) {
-      const keys = new Set(result.clearedCells.map((c) => `${c.x},${c.y}`));
-      setClearing(keys);
+      const map = new Map<string, FruitId>();
+      for (const c of result.clearedCells) {
+        const f = state.board[c.y]?.[c.x]?.fruit;
+        if (f) map.set(`${c.x},${c.y}`, f);
+      }
+      setClearing(map);
       playSplash();
       setTimeout(() => playJingle(), 180);
-      setTimeout(() => setClearing(new Set()), 500);
+      setTimeout(() => setClearing(new Map()), 700);
     }
 
     const wasTwilight = state.phase === "twilight";
@@ -432,11 +436,15 @@ function Arena({
       setTimeout(() => setFlipping(new Set()), 600);
     }
     if (result.clearedCells.length) {
-      const keys = new Set(result.clearedCells.map((c) => `${c.x},${c.y}`));
-      setClearing(keys);
+      const map = new Map<string, FruitId>();
+      for (const c of result.clearedCells) {
+        const f = state.board[c.y]?.[c.x]?.fruit;
+        if (f) map.set(`${c.x},${c.y}`, f);
+      }
+      setClearing(map);
       playSplash();
       setTimeout(() => playJingle(), 180);
-      setTimeout(() => setClearing(new Set()), 500);
+      setTimeout(() => setClearing(new Map()), 700);
     }
     const wasTwilight = state.phase === "twilight";
     if (wasTwilight && result.state.phase === "night") {
@@ -454,7 +462,7 @@ function Arena({
     setState(createInitialState(p1Fruit, p2Fruit));
     setShapeOverride({});
     setSelectedIdx(0);
-    setClearing(new Set());
+    setClearing(new Map());
     setFlipping(new Set());
     setCursor({ x: 3, y: 3 });
   };
