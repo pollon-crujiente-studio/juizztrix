@@ -456,37 +456,48 @@ function Arena({
     flipped: Set<string>,
   ) => {
     setAnimating(true);
-    const placedBoard = state.board; // snapshot for splash colors
 
     playDrop();
 
-    let commitDelay = 700; // base time for the drop animation to be enjoyable
+    // STEP 1 — Immediately show the placed fruits on the board (no clears yet).
+    // This makes fruits appear on click with no perceptible delay and lets the
+    // drop animation play visibly BEFORE any splash.
+    const intermediateState: GameState = { ...state, board: result.preClearBoard };
+    setState(intermediateState);
 
-    // Flip overlay (squeeze)
+    const DROP_MS = 750; // matches CSS fruit-drop + Board dropping cleanup
+
+    // Flip overlay (squeeze) — runs alongside the drop.
     if (flipped.size) {
       setTimeout(() => {
         setFlipping(flipped);
         playBubble(0.85);
       }, 150);
       setTimeout(() => setFlipping(new Set()), 150 + 900);
-      commitDelay = Math.max(commitDelay, 1100);
     }
 
-    // Line clear: splash bubbles + sparkly jingle
+    // STEP 2 — After the drop animation has finished, run the splash/jingle
+    // for any cleared line, using the fruit colors from the pre-clear board.
+    let postDropDelay = 0;
     if (result.clearedCells.length) {
       const map = new Map<string, FruitId>();
       for (const c of result.clearedCells) {
-        const f = placedBoard[c.y]?.[c.x]?.fruit;
+        const f = result.preClearBoard[c.y]?.[c.x]?.fruit;
         if (f) map.set(`${c.x},${c.y}`, f);
       }
       setTimeout(() => {
         setClearing(map);
         playSplash();
-      }, 500);
-      setTimeout(() => playJingle(), 700);
-      setTimeout(() => setClearing(new Map()), 500 + 1100);
-      commitDelay = Math.max(commitDelay, 1700);
+      }, DROP_MS);
+      setTimeout(() => playJingle(), DROP_MS + 200);
+      setTimeout(() => setClearing(new Map()), DROP_MS + 1200);
+      postDropDelay = 1300; // give splash + jingle time to shine
+    } else if (flipped.size) {
+      // Let the squeeze flip play out before turn change.
+      postDropDelay = Math.max(postDropDelay, 400);
     }
+
+    let commitDelay = DROP_MS + postDropDelay;
 
     // Phase transition flash (Twilight → Night)
     const wasTwilight = state.phase === "twilight";
@@ -500,7 +511,7 @@ function Arena({
       commitDelay += 1600;
     }
 
-    // Commit the new state (turn change) only AFTER animations have played.
+    // STEP 3 — Commit final state (clears applied, turn changed, hand updated).
     setTimeout(() => {
       setState(result.state);
       setShapeOverride({});
