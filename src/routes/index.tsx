@@ -462,7 +462,7 @@ function Arena({
     setState(createInitialState(p1Fruit, p2Fruit));
     setShapeOverride({});
     setSelectedIdx(0);
-    setClearing(new Set());
+    setClearing(new Map());
     setFlipping(new Set());
     setCursor({ x: 3, y: 3 });
   };
