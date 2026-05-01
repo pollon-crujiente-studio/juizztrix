@@ -141,43 +141,54 @@ export function playError() {
   osc.stop(t + 0.24);
 }
 
-/** Liquid "splash" for fruit explosions / line clears. */
+/** Single "pop" — a tiny bubble bursting (rapid pitch jump + short click). */
+function popBubble(c: AudioContext, when: number, pitch = 1, vol = 0.22) {
+  // Pitch sweep: starts low and snaps up — classic bubble pop.
+  const osc = c.createOscillator();
+  osc.type = "sine";
+  const f0 = 320 * pitch;
+  const f1 = 1100 * pitch;
+  osc.frequency.setValueAtTime(f0, when);
+  osc.frequency.exponentialRampToValueAtTime(f1, when + 0.045);
+
+  const g = c.createGain();
+  g.gain.setValueAtTime(0, when);
+  g.gain.linearRampToValueAtTime(vol, when + 0.005);
+  g.gain.exponentialRampToValueAtTime(0.0001, when + 0.09);
+  osc.connect(g).connect(getMaster(c));
+  osc.start(when);
+  osc.stop(when + 0.1);
+
+  // Tiny noise click at the burst moment for the "pop" attack.
+  const dur = 0.04;
+  const buf = c.createBuffer(1, Math.floor(c.sampleRate * dur), c.sampleRate);
+  const d = buf.getChannelData(0);
+  for (let i = 0; i < d.length; i++) d[i] = (Math.random() * 2 - 1) * (1 - i / d.length);
+  const noise = c.createBufferSource();
+  noise.buffer = buf;
+  const hp = c.createBiquadFilter();
+  hp.type = "highpass";
+  hp.frequency.value = 1500;
+  const ng = c.createGain();
+  ng.gain.setValueAtTime(vol * 0.6, when);
+  ng.gain.exponentialRampToValueAtTime(0.0001, when + dur);
+  noise.connect(hp).connect(ng).connect(getMaster(c));
+  noise.start(when);
+  noise.stop(when + dur);
+}
+
+/** Liquid "splash" — a small cluster of bubbles popping. */
 export function playSplash() {
   if (muted) return;
   const c = getCtx();
   if (!c) return;
   const t = c.currentTime;
-
-  // Noise burst through a sweeping band-pass for a wet splash.
-  const bufferSize = Math.floor(c.sampleRate * 0.6);
-  const buffer = c.createBuffer(1, bufferSize, c.sampleRate);
-  const data = buffer.getChannelData(0);
-  for (let i = 0; i < bufferSize; i++) {
-    data[i] = (Math.random() * 2 - 1) * (1 - i / bufferSize);
+  const count = 6;
+  for (let i = 0; i < count; i++) {
+    const when = t + Math.random() * 0.18;
+    const pitch = 0.7 + Math.random() * 1.1;
+    popBubble(c, when, pitch, 0.18 + Math.random() * 0.08);
   }
-  const noise = c.createBufferSource();
-  noise.buffer = buffer;
-
-  const bp = c.createBiquadFilter();
-  bp.type = "bandpass";
-  bp.Q.value = 1.2;
-  bp.frequency.setValueAtTime(2400, t);
-  bp.frequency.exponentialRampToValueAtTime(400, t + 0.5);
-
-  const ng = envGain(c, 0.55, 0.4);
-  noise.connect(bp).connect(ng).connect(getMaster(c));
-  noise.start(t);
-  noise.stop(t + 0.6);
-
-  // Plus a wet "plop" sine bass.
-  const osc = c.createOscillator();
-  osc.type = "sine";
-  osc.frequency.setValueAtTime(220, t);
-  osc.frequency.exponentialRampToValueAtTime(70, t + 0.35);
-  const og = envGain(c, 0.4, 0.35);
-  osc.connect(og).connect(getMaster(c));
-  osc.start(t);
-  osc.stop(t + 0.42);
 }
 
 /** Drop sound — pitch falls slightly, like fruit landing on water. */
