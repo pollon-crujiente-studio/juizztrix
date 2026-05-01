@@ -1,0 +1,41 @@
+import type { TetroShape } from "./types";
+
+// Classic tetrominoes - sets of relative coords
+export const TETROMINOES: Record<string, TetroShape> = {
+  I: [{ x: 0, y: 0 }, { x: 1, y: 0 }, { x: 2, y: 0 }, { x: 3, y: 0 }],
+  O: [{ x: 0, y: 0 }, { x: 1, y: 0 }, { x: 0, y: 1 }, { x: 1, y: 1 }],
+  T: [{ x: 0, y: 0 }, { x: 1, y: 0 }, { x: 2, y: 0 }, { x: 1, y: 1 }],
+  S: [{ x: 1, y: 0 }, { x: 2, y: 0 }, { x: 0, y: 1 }, { x: 1, y: 1 }],
+  Z: [{ x: 0, y: 0 }, { x: 1, y: 0 }, { x: 1, y: 1 }, { x: 2, y: 1 }],
+  L: [{ x: 0, y: 0 }, { x: 0, y: 1 }, { x: 0, y: 2 }, { x: 1, y: 2 }],
+  J: [{ x: 1, y: 0 }, { x: 1, y: 1 }, { x: 1, y: 2 }, { x: 0, y: 2 }],
+};
+
+export const TETRO_KEYS = Object.keys(TETROMINOES);
+
+export function normalize(shape: TetroShape): TetroShape {
+  const minX = Math.min(...shape.map((c) => c.x));
+  const minY = Math.min(...shape.map((c) => c.y));
+  return shape
+    .map((c) => ({ x: c.x - minX, y: c.y - minY }))
+    .sort((a, b) => a.y - b.y || a.x - b.x);
+}
+
+export function rotateCW(shape: TetroShape): TetroShape {
+  // (x,y) -> (y, -x)
+  return normalize(shape.map((c) => ({ x: c.y, y: -c.x })));
+}
+
+export function shapeBounds(shape: TetroShape) {
+  const w = Math.max(...shape.map((c) => c.x)) + 1;
+  const h = Math.max(...shape.map((c) => c.y)) + 1;
+  return { w, h };
+}
+
+export function randomShape(): TetroShape {
+  const k = TETRO_KEYS[Math.floor(Math.random() * TETRO_KEYS.length)];
+  let s = TETROMINOES[k];
+  const rot = Math.floor(Math.random() * 4);
+  for (let i = 0; i < rot; i++) s = rotateCW(s);
+  return s;
+}
