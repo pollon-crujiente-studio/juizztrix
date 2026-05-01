@@ -53,7 +53,12 @@ export function canPlace(
   let flipsOpp = 0;
   for (const c of cells) {
     const cell = state.board[c.y][c.x];
-    if (cell && cell.owner !== state.current) flipsOpp++;
+    if (cell) {
+      if (cell.owner === state.current) {
+        return { ok: false, reason: "No puedes solapar tus propias rodajas", flipsOpponent: 0 };
+      }
+      flipsOpp++;
+    }
   }
   if (flipsOpp > FLIP_LIMIT) {
     return { ok: false, reason: `Solo puedes exprimir hasta ${FLIP_LIMIT} rodajas rivales por turno`, flipsOpponent: flipsOpp };
