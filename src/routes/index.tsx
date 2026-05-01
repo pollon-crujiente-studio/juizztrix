@@ -23,6 +23,7 @@ import {
 import { setMuted, isMuted, setVolume, getVolume } from "@/lib/sounds";
 import { Settings, X, RotateCcw, LogOut, Volume2, VolumeX } from "lucide-react";
 import introMusicUrl from "@/assets/Fruitrix_Welcome_Splash.mp3";
+import fruitrixLogo from "@/assets/fruitrix-logo.png";
 
 export const Route = createFileRoute("/")({
   component: Index,
@@ -31,7 +32,7 @@ export const Route = createFileRoute("/")({
 const ALL_FRUITS: FruitId[] = ["orange", "kiwi", "watermelon", "lemon", "melon", "grapefruit"];
 
 function Index() {
-  const [screen, setScreen] = useState<"home" | "game" | "rules">("home");
+  const [screen, setScreen] = useState<"splash" | "home" | "game" | "rules">("splash");
   const [p1Fruit, setP1Fruit] = useState<FruitId>("watermelon");
   const [p2Fruit, setP2Fruit] = useState<FruitId>("kiwi");
   const [p1Name, setP1Name] = useState("Jugador 1");
@@ -81,6 +82,7 @@ function Index() {
   return (
     <main className="min-h-screen relative">
       <BackgroundBubbles />
+      {screen === "splash" && <Splash onDone={() => setScreen("home")} />}
       {screen === "home" && (
         <Home
           p1Fruit={p1Fruit}
