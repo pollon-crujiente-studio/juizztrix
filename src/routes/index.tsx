@@ -355,6 +355,23 @@ function Arena({
   const [volume, setVolumeState] = useState<number>(() => getVolume());
   const [animating, setAnimating] = useState(false);
 
+  // Refs used to compute "fruit flies to cup" animations on line clears.
+  const arenaRef = useRef<HTMLDivElement | null>(null);
+  const cup1Ref = useRef<HTMLDivElement | null>(null);
+  const cup2Ref = useRef<HTMLDivElement | null>(null);
+
+  type FlyingFruit = {
+    id: number;
+    fruit: FruitId;
+    owner: 1 | 2;
+    left: number;
+    top: number;
+    size: number;
+    dx: number;
+    dy: number;
+  };
+  const [flying, setFlying] = useState<FlyingFruit[]>([]);
+
   const playerName = (p: 1 | 2) => (p === 1 ? p1Name : p2Name);
   const playerColor = state.current === 1 ? "var(--player1)" : "var(--player2)";
 
