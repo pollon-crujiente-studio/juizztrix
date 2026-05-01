@@ -382,6 +382,7 @@ function Arena({
   // and appear to "close the game" right after a line completes.
   const mountedRef = useRef(true);
   const timeoutsRef = useRef<Set<ReturnType<typeof setTimeout>>>(new Set());
+  const flyingIdRef = useRef(1);
   const safeTimeout = (fn: () => void, ms: number) => {
     const id = setTimeout(() => {
       timeoutsRef.current.delete(id);
