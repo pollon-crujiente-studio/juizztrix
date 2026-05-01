@@ -138,6 +138,29 @@ function BackgroundBubbles() {
   );
 }
 
+/* ---------------- SPLASH ---------------- */
+
+function Splash({ onDone }: { onDone: () => void }) {
+  useEffect(() => {
+    const t = setTimeout(onDone, 2800);
+    return () => clearTimeout(t);
+  }, [onDone]);
+  return (
+    <div
+      className="min-h-screen flex items-center justify-center px-4 cursor-pointer"
+      onClick={onDone}
+      style={{ animation: "splash-fade 2.8s ease forwards" }}
+    >
+      <img
+        src={fruitrixLogo}
+        alt="Fruitrix"
+        className="max-w-[90vw] max-h-[80vh] w-auto h-auto drop-shadow-2xl"
+        style={{ animation: "splash-pop 0.9s cubic-bezier(.2,.9,.3,1.4) both" }}
+      />
+    </div>
+  );
+}
+
 /* ---------------- HOME ---------------- */
 
 function Home(props: {
