@@ -192,14 +192,12 @@ function Home(props: {
   return (
     <div className="min-h-screen flex flex-col items-center justify-center px-4 py-10">
       <header className="text-center mb-8">
-        <h1 className="text-display text-6xl md:text-8xl tracking-tight" style={{
-          background: "var(--gradient-juice)",
-          WebkitBackgroundClip: "text",
-          WebkitTextFillColor: "transparent",
-          filter: "drop-shadow(0 4px 0 oklch(1 0 0 / 0.6))",
-        }}>
-          Fruitrix!
-        </h1>
+        <h1 className="sr-only">Fruitrix!</h1>
+        <img
+          src={fruitrixLogo}
+          alt="Fruitrix!"
+          className="mx-auto w-auto max-w-[90vw] h-auto max-h-[260px] drop-shadow-xl"
+        />
         <p className="text-display text-lg text-foreground/70 mt-2">
           Smoothie Edition · Estrategia jugosa para 2
         </p>
