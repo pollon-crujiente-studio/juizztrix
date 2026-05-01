@@ -802,21 +802,9 @@ function Arena({
       </div>
 
       {/* Main arena: cup1 | board+controls | cup2 + recipe */}
-      {/* Main arena: cup1 | board+controls | recipes | cup2 */}
-      <div className="w-full max-w-6xl grid grid-cols-[auto,1fr,auto,auto] gap-4 md:gap-6 items-start">
-        {/* Left cup — Player 1 */}
-        <div ref={cup1Ref} className="self-center">
-          <SmoothieCup
-            player={1}
-            score={state.players[1].score}
-            max={WIN_SCORE}
-            active={state.current === 1 && !state.winner}
-            fruitColor={fruitColor(state.players[1].fruit)}
-            name={p1Name}
-          />
-        </div>
-
-        {/* Center column — turn indicator + board + controls */}
+      {/* Main arena: phase/turn on top, then [cup1 | board | cup2], recipes on the right */}
+      <div className="w-full max-w-6xl grid grid-cols-[1fr,auto] gap-4 md:gap-6 items-start">
+        {/* Center column — phase + turn + cups around board + controls */}
         <div className="flex flex-col items-center">
           {/* Phase badge — sits right above the turn indicator */}
           <div className={`text-display px-4 py-1.5 rounded-full text-sm shadow mb-2 ${
@@ -841,16 +829,39 @@ function Arena({
             )}
           </div>
 
-          <BoardView
-            state={state}
-            selectedShape={selectedShape}
-            clearing={clearing}
-            flipping={flipping}
-            onPlace={handlePlace}
-            cursor={cursor}
-            onCursorChange={setCursor}
-            onRotate={handleRotate}
-          />
+          {/* Cups flank the board horizontally, aligned to its TOP */}
+          <div className="flex items-start gap-3 md:gap-5 w-full justify-center">
+            <div ref={cup1Ref} className="shrink-0">
+              <SmoothieCup
+                player={1}
+                score={state.players[1].score}
+                max={WIN_SCORE}
+                active={state.current === 1 && !state.winner}
+                fruitColor={fruitColor(state.players[1].fruit)}
+                name={p1Name}
+              />
+            </div>
+            <BoardView
+              state={state}
+              selectedShape={selectedShape}
+              clearing={clearing}
+              flipping={flipping}
+              onPlace={handlePlace}
+              cursor={cursor}
+              onCursorChange={setCursor}
+              onRotate={handleRotate}
+            />
+            <div ref={cup2Ref} className="shrink-0">
+              <SmoothieCup
+                player={2}
+                score={state.players[2].score}
+                max={WIN_SCORE}
+                active={state.current === 2 && !state.winner}
+                fruitColor={fruitColor(state.players[2].fruit)}
+                name={p2Name}
+              />
+            </div>
+          </div>
 
           {error && (
             <div className="mt-3 text-display text-sm px-4 py-2 rounded-full bg-destructive text-destructive-foreground shadow">
@@ -895,18 +906,6 @@ function Arena({
               />
             </div>
           ))}
-        </div>
-
-        {/* Right cup — Player 2 */}
-        <div ref={cup2Ref} className="self-center">
-          <SmoothieCup
-            player={2}
-            score={state.players[2].score}
-            max={WIN_SCORE}
-            active={state.current === 2 && !state.winner}
-            fruitColor={fruitColor(state.players[2].fruit)}
-            name={p2Name}
-          />
         </div>
       </div>
 
