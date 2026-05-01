@@ -786,6 +786,7 @@ function Arena({
             onToggle={() => { setMenuOpen((v) => !v); playTick(); }}
             muted={muted}
             volume={volume}
+            gamepadName={gamepadName}
             onMuteToggle={() => {
               const nv = !muted;
               setMutedState(nv);
