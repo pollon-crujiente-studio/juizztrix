@@ -93,6 +93,10 @@ function Home(props: {
   p2Name: string;
   setP1Name: (s: string) => void;
   setP2Name: (s: string) => void;
+  vsCpu: boolean;
+  setVsCpu: (v: boolean) => void;
+  difficulty: Difficulty;
+  setDifficulty: (d: Difficulty) => void;
   onStart: () => void;
   onRules: () => void;
 }) {
@@ -112,6 +116,52 @@ function Home(props: {
         </p>
       </header>
 
+      {/* Mode + difficulty */}
+      <div className="glass-board rounded-3xl p-4 mb-6 w-full max-w-3xl">
+        <div className="flex flex-wrap items-center justify-center gap-2 mb-3">
+          <button
+            onClick={() => props.setVsCpu(false)}
+            className={`text-display px-5 py-2 rounded-full transition-transform ${
+              !props.vsCpu ? "bg-primary text-primary-foreground scale-105 shadow" : "bg-white/70 hover:bg-white"
+            }`}
+          >
+            👥 2 Jugadores
+          </button>
+          <button
+            onClick={() => props.setVsCpu(true)}
+            className={`text-display px-5 py-2 rounded-full transition-transform ${
+              props.vsCpu ? "bg-primary text-primary-foreground scale-105 shadow" : "bg-white/70 hover:bg-white"
+            }`}
+          >
+            🤖 vs CPU
+          </button>
+        </div>
+        {props.vsCpu && (
+          <div>
+            <div className="text-display text-sm text-foreground/70 text-center mb-2">
+              Dificultad
+            </div>
+            <div className="grid grid-cols-2 md:grid-cols-5 gap-2">
+              {([0, 1, 2, 3, 4] as Difficulty[]).map((d) => (
+                <button
+                  key={d}
+                  onClick={() => props.setDifficulty(d)}
+                  className={`text-display px-3 py-2 rounded-2xl text-left transition-all ${
+                    props.difficulty === d
+                      ? "bg-accent ring-2 ring-foreground/30 scale-[1.03] shadow"
+                      : "bg-white/70 hover:bg-white"
+                  }`}
+                >
+                  <div className="text-xs opacity-60">Nivel {d}</div>
+                  <div className="text-sm leading-tight">{DIFFICULTY_LABELS[d]}</div>
+                  <div className="text-[10px] opacity-60 leading-tight mt-0.5">{DIFFICULTY_DESC[d]}</div>
+                </button>
+              ))}
+            </div>
+          </div>
+        )}
+      </div>
+
       <div className="grid md:grid-cols-2 gap-6 w-full max-w-3xl">
         <FruitPicker
           title="Jugador 1"
@@ -123,7 +173,7 @@ function Home(props: {
           onChange={props.setP1Fruit}
         />
         <FruitPicker
-          title="Jugador 2"
+          title={props.vsCpu ? `CPU · ${DIFFICULTY_LABELS[props.difficulty]}` : "Jugador 2"}
           color="var(--player2)"
           name={props.p2Name}
           setName={props.setP2Name}
