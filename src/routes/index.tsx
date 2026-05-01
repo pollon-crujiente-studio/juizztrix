@@ -317,6 +317,15 @@ function Arena({
   const playerName = (p: 1 | 2) => (p === 1 ? p1Name : p2Name);
   const playerColor = state.current === 1 ? "var(--player1)" : "var(--player2)";
 
+  // Sync the global background gradient with the current phase.
+  useEffect(() => {
+    const root = document.documentElement;
+    root.dataset.phase = state.phase;
+    return () => {
+      delete root.dataset.phase;
+    };
+  }, [state.phase]);
+
   const currentHand = state.players[state.current].hand;
   const selectedShape =
     selectedIdx !== null
