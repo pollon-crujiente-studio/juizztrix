@@ -2,7 +2,7 @@ import type { Board, GameState, Player, TetroShape, FruitId } from "./types";
 import { randomShape } from "./tetrominoes";
 
 export const SIZE = 7;
-export const LINE_LEN = 5; // align 5
+export const LINE_LEN = 7; // full row/column from edge to edge
 export const WIN_SCORE = 5;
 export const FLIP_LIMIT = 3;
 
@@ -75,31 +75,27 @@ export function canPlayerPlaceAnywhere(state: GameState, player: Player): boolea
 
 function scanLines(board: Board): { fruit: FruitId; cells: { x: number; y: number }[] }[] {
   const found: { fruit: FruitId; cells: { x: number; y: number }[] }[] = [];
-  // rows
+  // Full rows (edge to edge, 7 of same fruit)
   for (let y = 0; y < SIZE; y++) {
-    for (let x = 0; x <= SIZE - LINE_LEN; x++) {
-      const first = board[y][x];
-      if (!first) continue;
-      let ok = true;
-      for (let k = 1; k < LINE_LEN; k++) {
-        const c = board[y][x + k];
-        if (!c || c.fruit !== first.fruit) { ok = false; break; }
-      }
-      if (ok) found.push({ fruit: first.fruit, cells: Array.from({ length: LINE_LEN }, (_, k) => ({ x: x + k, y })) });
+    const first = board[y][0];
+    if (!first) continue;
+    let ok = true;
+    for (let x = 1; x < SIZE; x++) {
+      const c = board[y][x];
+      if (!c || c.fruit !== first.fruit) { ok = false; break; }
     }
+    if (ok) found.push({ fruit: first.fruit, cells: Array.from({ length: SIZE }, (_, x) => ({ x, y })) });
   }
-  // cols
+  // Full columns (edge to edge, 7 of same fruit)
   for (let x = 0; x < SIZE; x++) {
-    for (let y = 0; y <= SIZE - LINE_LEN; y++) {
-      const first = board[y][x];
-      if (!first) continue;
-      let ok = true;
-      for (let k = 1; k < LINE_LEN; k++) {
-        const c = board[y + k][x];
-        if (!c || c.fruit !== first.fruit) { ok = false; break; }
-      }
-      if (ok) found.push({ fruit: first.fruit, cells: Array.from({ length: LINE_LEN }, (_, k) => ({ x, y: y + k })) });
+    const first = board[0][x];
+    if (!first) continue;
+    let ok = true;
+    for (let y = 1; y < SIZE; y++) {
+      const c = board[y][x];
+      if (!c || c.fruit !== first.fruit) { ok = false; break; }
     }
+    if (ok) found.push({ fruit: first.fruit, cells: Array.from({ length: SIZE }, (_, y) => ({ x, y })) });
   }
   return found;
 }
