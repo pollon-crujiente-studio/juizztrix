@@ -19,6 +19,8 @@ import {
   playSplash,
   playTick,
 } from "@/lib/sounds";
+import { setMuted, isMuted, setVolume, getVolume } from "@/lib/sounds";
+import { Settings, X, RotateCcw, LogOut, Volume2, VolumeX } from "lucide-react";
 
 export const Route = createFileRoute("/")({
   component: Index,
@@ -348,6 +350,9 @@ function Arena({
   const [cursor, setCursor] = useState<{ x: number; y: number } | null>({ x: 3, y: 3 });
   const [gamepadName, setGamepadName] = useState<string | null>(null);
   const [cpuThinking, setCpuThinking] = useState(false);
+  const [menuOpen, setMenuOpen] = useState(false);
+  const [muted, setMutedState] = useState<boolean>(() => isMuted());
+  const [volume, setVolumeState] = useState<number>(() => getVolume());
 
   const playerName = (p: 1 | 2) => (p === 1 ? p1Name : p2Name);
   const playerColor = state.current === 1 ? "var(--player1)" : "var(--player2)";
@@ -538,15 +543,7 @@ function Arena({
             handlePlace(ox, oy);
           }
           break;
-        case "Tab":
-          e.preventDefault();
-          cycleCard(e.shiftKey ? -1 : 1);
-          break;
-        case "1": case "2": case "3": {
-          const idx = parseInt(e.key, 10) - 1;
-          if (idx < refs.current.currentHandLen) setSelectedIdx(idx);
-          break;
-        }
+        // Card cycling removed: only the first queued card is playable.
       }
     };
     window.addEventListener("keydown", onKey);
@@ -612,8 +609,7 @@ function Arena({
           }
         }
         if (justPressed(1) || justPressed(2)) handleRotate();
-        if (justPressed(4)) cycleCard(-1);
-        if (justPressed(5)) cycleCard(1);
+        // LB/RB card cycling removed (single playable card).
         // Sync remaining button state (so first-press detection works for others too)
         for (let i = 6; i < gp.buttons.length; i++) prev.buttons[i] = pressed(i);
       }
@@ -675,37 +671,54 @@ function Arena({
 
   return (
     <div className="min-h-screen px-3 py-4 md:py-6 flex flex-col items-center">
-      {/* Top bar */}
-      <div className="w-full max-w-5xl flex items-center justify-between mb-4">
-        <button
-          onClick={onExit}
-          className="text-display px-4 py-2 rounded-full bg-white/80 hover:bg-white shadow"
-        >
-          ← Salir
-        </button>
-        <div className={`text-display px-4 py-1.5 rounded-full text-sm shadow ${
-          state.phase === "twilight" ? "bg-secondary text-secondary-foreground" : "bg-primary text-primary-foreground"
-        }`}>
-          {state.phase === "twilight" ? "🌅 Fase Crepúsculo" : "🌙 Fase Noche"}
+      {/* Top bar: cups side-by-side + phase badge + settings menu */}
+      <div className="w-full max-w-5xl flex items-start justify-between gap-3 mb-3">
+        <div className="flex gap-4 md:gap-6 items-start">
+          <SmoothieCup
+            player={1}
+            score={state.players[1].score}
+            max={WIN_SCORE}
+            active={state.current === 1 && !state.winner}
+            fruitColor={fruitColor(state.players[1].fruit)}
+            name={p1Name}
+          />
+          <SmoothieCup
+            player={2}
+            score={state.players[2].score}
+            max={WIN_SCORE}
+            active={state.current === 2 && !state.winner}
+            fruitColor={fruitColor(state.players[2].fruit)}
+            name={p2Name}
+          />
         </div>
-        <button
-          onClick={reset}
-          className="text-display px-4 py-2 rounded-full bg-white/80 hover:bg-white shadow"
-        >
-          Reiniciar
-        </button>
+
+        <div className="flex flex-col items-end gap-2">
+          <div className={`text-display px-4 py-1.5 rounded-full text-sm shadow ${
+            state.phase === "twilight" ? "bg-secondary text-secondary-foreground" : "bg-primary text-primary-foreground"
+          }`}>
+            {state.phase === "twilight" ? "🌅 Fase Crepúsculo" : "🌙 Fase Noche"}
+          </div>
+          <SettingsMenu
+            open={menuOpen}
+            onToggle={() => { setMenuOpen((v) => !v); playTick(); }}
+            muted={muted}
+            volume={volume}
+            onMuteToggle={() => {
+              const nv = !muted;
+              setMutedState(nv);
+              setMuted(nv);
+            }}
+            onVolumeChange={(v) => {
+              setVolumeState(v);
+              setVolume(v);
+            }}
+            onReset={() => { setMenuOpen(false); reset(); }}
+            onExit={onExit}
+          />
+        </div>
       </div>
 
-      <div className="w-full max-w-5xl grid grid-cols-[auto,1fr,auto] gap-3 md:gap-6 items-start">
-        <SmoothieCup
-          player={1}
-          score={state.players[1].score}
-          max={WIN_SCORE}
-          active={state.current === 1 && !state.winner}
-          fruitColor={fruitColor(state.players[1].fruit)}
-          name={p1Name}
-        />
-
+      <div className="w-full max-w-5xl grid grid-cols-[1fr,auto] gap-4 md:gap-6 items-start">
         <div className="flex flex-col items-center">
           {/* Turn indicator */}
           <div
@@ -744,45 +757,41 @@ function Arena({
           {/* Controls hint */}
           <div className="mt-3 text-display text-xs text-foreground/60 text-center max-w-md">
             <div>
-              ⌨️ Flechas: mover · <b>Z</b>: rotar · <b>X</b>/Enter: colocar · <b>Tab</b>/1-3: cambiar carta
+              ⌨️ Flechas: mover · <b>Z</b>: rotar · <b>X</b>/Enter: colocar
             </div>
             <div>
               🖱️ Click izq: colocar · Click der: rotar
-              {gamepadName ? <> · 🎮 <b>{gamepadName.split("(")[0].trim()}</b>: D-pad/stick mover · A/Y colocar · B/X rotar · LB/RB cambiar carta</> : <> · 🎮 Conecta un mando</>}
-            </div>
-          </div>
-
-          {/* Hand */}
-          <div className="mt-5 flex flex-col items-center">
-            <div className="text-display text-sm text-foreground/60 mb-2">
-              Cartas de receta — toca para elegir, ↻ para rotar
-            </div>
-            <div className="flex gap-3 flex-wrap justify-center">
-              {currentHand.map((shape, i) => {
-                const display = shapeOverride[i] ?? shape;
-                return (
-                  <RecipeCard
-                    key={i}
-                    shape={display}
-                    selected={selectedIdx === i}
-                    onClick={() => { setSelectedIdx(i); playTick(); }}
-                    onRotate={handleRotate}
-                    color={fruitColor(state.players[state.current].fruit)}
-                  />
-                );
-              })}
+              {gamepadName ? <> · 🎮 <b>{gamepadName.split("(")[0].trim()}</b>: A/Y colocar · B/X rotar</> : <> · 🎮 Conecta un mando</>}
             </div>
           </div>
         </div>
 
-        <SmoothieCup
-          player={2}
-          score={state.players[2].score}
-          max={WIN_SCORE}
-          active={state.current === 2 && !state.winner}
-          fruitColor={fruitColor(state.players[2].fruit)}
-          name={p2Name}
-        />
+        {/* Recipe queue: current + next 2 previews, right of the board */}
+        <div className="flex flex-col items-center gap-3 self-center">
+          <div className="text-display text-xs text-foreground/60 uppercase tracking-wider">
+            Receta
+          </div>
+          <RecipeCard
+            shape={shapeOverride[0] ?? currentHand[0]}
+            selected
+            onRotate={handleRotate}
+            color={fruitColor(state.players[state.current].fruit)}
+            size={26}
+          />
+          <div className="text-display text-[10px] text-foreground/50 uppercase tracking-wider mt-2">
+            Siguientes
+          </div>
+          {currentHand.slice(1, 3).map((shape, i) => (
+            <div key={i} className="opacity-70">
+              <RecipeCard
+                shape={shape}
+                color={fruitColor(state.players[state.current].fruit)}
+                size={16}
+                disabled
+              />
+            </div>
+          ))}
+        </div>
       </div>
 
       {/* Phase flash */}
@@ -839,5 +848,106 @@ function FruitSliceInline({ fruit }: { fruit: FruitId }) {
     <span className="inline-flex items-center align-middle">
       <FruitSlice fruit={fruit} size={26} />
     </span>
+  );
+}
+
+function SettingsMenu({
+  open,
+  onToggle,
+  muted,
+  volume,
+  onMuteToggle,
+  onVolumeChange,
+  onReset,
+  onExit,
+}: {
+  open: boolean;
+  onToggle: () => void;
+  muted: boolean;
+  volume: number;
+  onMuteToggle: () => void;
+  onVolumeChange: (v: number) => void;
+  onReset: () => void;
+  onExit: () => void;
+}) {
+  return (
+    <div className="relative">
+      <button
+        onClick={onToggle}
+        aria-label="Menú"
+        className="relative w-12 h-12 rounded-full shadow-lg hover:scale-105 active:scale-95 transition-transform flex items-center justify-center"
+        style={{
+          background: "var(--gradient-juice)",
+          border: "2px solid oklch(1 0 0 / 0.6)",
+          boxShadow: "0 6px 16px -6px oklch(0 0 0 / 0.35), inset 0 -2px 0 oklch(0 0 0 / 0.1), inset 0 2px 0 oklch(1 0 0 / 0.5)",
+        }}
+      >
+        <Settings
+          size={22}
+          color="white"
+          strokeWidth={2.5}
+          className={open ? "rotate-90 transition-transform" : "transition-transform"}
+        />
+      </button>
+      {open && (
+        <div
+          className="absolute right-0 mt-2 w-64 rounded-2xl p-4 shadow-2xl z-50 animate-pop-in"
+          style={{
+            background: "oklch(1 0 0 / 0.92)",
+            backdropFilter: "blur(10px)",
+            border: "2px solid oklch(1 0 0 / 0.7)",
+          }}
+        >
+          <div className="flex items-center justify-between mb-3">
+            <div className="text-display text-base">Menú</div>
+            <button
+              onClick={onToggle}
+              className="w-7 h-7 rounded-full bg-white/70 hover:bg-white flex items-center justify-center"
+              aria-label="Cerrar"
+            >
+              <X size={16} />
+            </button>
+          </div>
+
+          <div className="mb-4">
+            <div className="flex items-center justify-between mb-2">
+              <span className="text-display text-sm text-foreground/70">Volumen</span>
+              <button
+                onClick={onMuteToggle}
+                className="w-8 h-8 rounded-full bg-white/70 hover:bg-white flex items-center justify-center"
+                aria-label={muted ? "Activar sonido" : "Silenciar"}
+              >
+                {muted ? <VolumeX size={16} /> : <Volume2 size={16} />}
+              </button>
+            </div>
+            <input
+              type="range"
+              min={0}
+              max={1}
+              step={0.01}
+              value={muted ? 0 : volume}
+              onChange={(e) => onVolumeChange(parseFloat(e.target.value))}
+              className="w-full accent-primary"
+              disabled={muted}
+            />
+          </div>
+
+          <div className="flex flex-col gap-2">
+            <button
+              onClick={onReset}
+              className="text-display text-sm px-3 py-2 rounded-xl bg-secondary hover:bg-secondary/80 text-secondary-foreground flex items-center gap-2 justify-center"
+            >
+              <RotateCcw size={16} /> Reiniciar partida
+            </button>
+            <button
+              onClick={onExit}
+              className="text-display text-sm px-3 py-2 rounded-xl bg-white/70 hover:bg-white border border-border flex items-center gap-2 justify-center"
+            >
+              <LogOut size={16} /> Salir al inicio
+            </button>
+          </div>
+        </div>
+      )}
+    </div>
   );
 }

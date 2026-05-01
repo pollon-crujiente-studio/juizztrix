@@ -161,15 +161,15 @@ function getAllValidMoves(state: GameState, ai: Player): AIMove[] {
   const hand = state.players[ai].hand;
   const moves: AIMove[] = [];
   const ctxState = { ...state, current: ai };
-  for (let h = 0; h < hand.length; h++) {
-    const rotations = uniqueRotations(hand[h]);
-    for (const { shape, rotations: r } of rotations) {
-      for (let y = 0; y < SIZE; y++) {
-        for (let x = 0; x < SIZE; x++) {
-          const check = canPlace(ctxState, shape, x, y);
-          if (check.ok) {
-            moves.push({ handIndex: h, shape, rotations: r, x, y, score: 0 });
-          }
+  // Only the first card in the queue is playable; the rest are previews.
+  if (hand.length === 0) return moves;
+  const rotations = uniqueRotations(hand[0]);
+  for (const { shape, rotations: r } of rotations) {
+    for (let y = 0; y < SIZE; y++) {
+      for (let x = 0; x < SIZE; x++) {
+        const check = canPlace(ctxState, shape, x, y);
+        if (check.ok) {
+          moves.push({ handIndex: 0, shape, rotations: r, x, y, score: 0 });
         }
       }
     }

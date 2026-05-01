@@ -63,11 +63,12 @@ export function canPlace(
 
 export function canPlayerPlaceAnywhere(state: GameState, player: Player): boolean {
   const hand = state.players[player].hand;
-  for (const shape of hand) {
-    for (let y = 0; y < SIZE; y++) {
-      for (let x = 0; x < SIZE; x++) {
-        if (canPlace({ ...state, current: player }, shape, x, y).ok) return true;
-      }
+  if (hand.length === 0) return false;
+  // Only the first card in the queue is playable.
+  const shape = hand[0];
+  for (let y = 0; y < SIZE; y++) {
+    for (let x = 0; x < SIZE; x++) {
+      if (canPlace({ ...state, current: player }, shape, x, y).ok) return true;
     }
   }
   return false;
@@ -154,9 +155,11 @@ export function place(
     }
   }
 
-  // Replace card in hand
+  // Queue the hand: remove the played card and push a fresh one at the end
+  // so the player always plays hand[0] and previews hand[1], hand[2].
   const newHand = state.players[player].hand.slice();
-  newHand[handIndex] = randomShape();
+  newHand.splice(handIndex, 1);
+  newHand.push(randomShape());
 
   const players = {
     ...state.players,
