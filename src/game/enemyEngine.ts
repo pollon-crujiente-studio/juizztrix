@@ -143,12 +143,16 @@ function heuristic(state: GameState, move: AIMove, ai: Player): number {
 
   if (state.phase === "night") {
     let flips = 0;
+    let selfOverlaps = 0;
     for (const c of cells) {
       const ex = state.board[c.y][c.x];
       if (ex && ex.owner !== ai) flips++;
+      else if (ex && ex.owner === ai) selfOverlaps++;
     }
     if (flips === FLIP_LIMIT) score += 50;
     else score += flips * 15;
+    // Strongly avoid overlapping own slices: each one is donated to the rival.
+    score -= selfOverlaps * 200;
   }
   return score;
 }
