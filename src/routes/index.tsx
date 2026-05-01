@@ -7,6 +7,7 @@ import FruitSlice, { fruitColor, fruitLabel } from "@/components/FruitSlice";
 import BoardView from "@/components/Board";
 import RecipeCard from "@/components/RecipeCard";
 import SmoothieCup from "@/components/SmoothieCup";
+import { getBestMove, thinkDelayMs, DIFFICULTY_LABELS, DIFFICULTY_DESC, type Difficulty } from "@/game/enemyEngine";
 
 export const Route = createFileRoute("/")({
   component: Index,
@@ -20,6 +21,8 @@ function Index() {
   const [p2Fruit, setP2Fruit] = useState<FruitId>("kiwi");
   const [p1Name, setP1Name] = useState("Jugador 1");
   const [p2Name, setP2Name] = useState("Jugador 2");
+  const [vsCpu, setVsCpu] = useState(false);
+  const [difficulty, setDifficulty] = useState<Difficulty>(2);
 
   return (
     <main className="min-h-screen relative">
@@ -34,6 +37,10 @@ function Index() {
           p2Name={p2Name}
           setP1Name={setP1Name}
           setP2Name={setP2Name}
+          vsCpu={vsCpu}
+          setVsCpu={setVsCpu}
+          difficulty={difficulty}
+          setDifficulty={setDifficulty}
           onStart={() => setScreen("game")}
           onRules={() => setScreen("rules")}
         />
@@ -44,7 +51,9 @@ function Index() {
           p1Fruit={p1Fruit}
           p2Fruit={p2Fruit}
           p1Name={p1Name}
-          p2Name={p2Name}
+          p2Name={vsCpu ? `CPU · ${DIFFICULTY_LABELS[difficulty]}` : p2Name}
+          cpuPlayer={vsCpu ? 2 : null}
+          difficulty={difficulty}
           onExit={() => setScreen("home")}
         />
       )}
