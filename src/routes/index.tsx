@@ -355,6 +355,23 @@ function Arena({
   const [volume, setVolumeState] = useState<number>(() => getVolume());
   const [animating, setAnimating] = useState(false);
 
+  // Refs used to compute "fruit flies to cup" animations on line clears.
+  const arenaRef = useRef<HTMLDivElement | null>(null);
+  const cup1Ref = useRef<HTMLDivElement | null>(null);
+  const cup2Ref = useRef<HTMLDivElement | null>(null);
+
+  type FlyingFruit = {
+    id: number;
+    fruit: FruitId;
+    owner: 1 | 2;
+    left: number;
+    top: number;
+    size: number;
+    dx: number;
+    dy: number;
+  };
+  const [flying, setFlying] = useState<FlyingFruit[]>([]);
+
   const playerName = (p: 1 | 2) => (p === 1 ? p1Name : p2Name);
   const playerColor = state.current === 1 ? "var(--player1)" : "var(--player2)";
 
@@ -491,7 +508,56 @@ function Arena({
       }, DROP_MS);
       setTimeout(() => playJingle(), DROP_MS + 200);
       setTimeout(() => setClearing(new Map()), DROP_MS + 1200);
-      postDropDelay = 1300; // give splash + jingle time to shine
+
+      // After the splash, send each cleared fruit flying to its owner's cup.
+      const FLY_START = DROP_MS + 600; // splash has been visible ~600ms
+      const FLY_MS = 850;              // matches CSS animate-fly-to-cup
+      setTimeout(() => {
+        const arena = arenaRef.current;
+        if (!arena) return;
+        const arenaRect = arena.getBoundingClientRect();
+        const cup1Rect = cup1Ref.current?.getBoundingClientRect();
+        const cup2Rect = cup2Ref.current?.getBoundingClientRect();
+        const fliers: FlyingFruit[] = [];
+        let nextId = Date.now();
+        for (const c of result.clearedCells) {
+          const cell = result.preClearBoard[c.y]?.[c.x];
+          if (!cell) continue;
+          const owner = cell.owner;
+          const cupRect = owner === 1 ? cup1Rect : cup2Rect;
+          if (!cupRect) continue;
+          const cellEl = arena.querySelector<HTMLElement>(
+            `[data-cell="${c.x},${c.y}"]`,
+          );
+          if (!cellEl) continue;
+          const cellRect = cellEl.getBoundingClientRect();
+          const size = Math.min(48, cellRect.width * 0.85);
+          const startX = cellRect.left + cellRect.width / 2 - size / 2 - arenaRect.left;
+          const startY = cellRect.top + cellRect.height / 2 - size / 2 - arenaRect.top;
+          const endX = cupRect.left + cupRect.width / 2 - arenaRect.left;
+          const endY = cupRect.top + cupRect.height * 0.7 - arenaRect.top;
+          fliers.push({
+            id: nextId++,
+            fruit: cell.fruit,
+            owner,
+            left: startX,
+            top: startY,
+            size,
+            dx: endX - (startX + size / 2),
+            dy: endY - (startY + size / 2),
+          });
+        }
+        if (fliers.length) {
+          setFlying((prev) => [...prev, ...fliers]);
+          // Clean up after the animation ends.
+          const ids = new Set(fliers.map((f) => f.id));
+          setTimeout(() => {
+            setFlying((prev) => prev.filter((f) => !ids.has(f.id)));
+          }, FLY_MS + 50);
+        }
+      }, FLY_START);
+
+      postDropDelay = 600 + FLY_MS + 100; // splash + flight time before commit
     } else if (flipped.size) {
       // Let the squeeze flip play out before turn change.
       postDropDelay = Math.max(postDropDelay, 400);
@@ -704,29 +770,17 @@ function Arena({
   }, [state.current, state.winner, cpuPlayer, difficulty]);
 
   return (
-    <div className="min-h-screen px-3 py-4 md:py-6 flex flex-col items-center">
-      {/* Top bar: cups side-by-side + phase badge + settings menu */}
-      <div className="w-full max-w-5xl flex items-start justify-between gap-3 mb-3">
-        <div className="flex gap-4 md:gap-6 items-start">
-          <SmoothieCup
-            player={1}
-            score={state.players[1].score}
-            max={WIN_SCORE}
-            active={state.current === 1 && !state.winner}
-            fruitColor={fruitColor(state.players[1].fruit)}
-            name={p1Name}
-          />
-          <SmoothieCup
-            player={2}
-            score={state.players[2].score}
-            max={WIN_SCORE}
-            active={state.current === 2 && !state.winner}
-            fruitColor={fruitColor(state.players[2].fruit)}
-            name={p2Name}
-          />
+    <div ref={arenaRef} className="relative min-h-screen px-3 py-4 md:py-6 flex flex-col items-center">
+      {/* Top bar: phase badge + settings menu */}
+      <div className="w-full max-w-6xl flex items-start justify-between gap-3 mb-3">
+        <div className="text-display text-2xl md:text-3xl" style={{
+          background: "var(--gradient-juice)",
+          WebkitBackgroundClip: "text",
+          WebkitTextFillColor: "transparent",
+        }}>
+          Fruitrix!
         </div>
-
-        <div className="flex flex-col items-end gap-2">
+        <div className="flex items-center gap-2">
           <div className={`text-display px-4 py-1.5 rounded-full text-sm shadow ${
             state.phase === "twilight" ? "bg-secondary text-secondary-foreground" : "bg-primary text-primary-foreground"
           }`}>
@@ -752,7 +806,21 @@ function Arena({
         </div>
       </div>
 
-      <div className="w-full max-w-5xl grid grid-cols-[1fr,auto] gap-4 md:gap-6 items-start">
+      {/* Main arena: cup1 | board+controls | cup2 + recipe */}
+      <div className="w-full max-w-6xl grid grid-cols-[auto,1fr,auto] gap-4 md:gap-6 items-start">
+        {/* Left cup — Player 1 */}
+        <div ref={cup1Ref} className="self-center">
+          <SmoothieCup
+            player={1}
+            score={state.players[1].score}
+            max={WIN_SCORE}
+            active={state.current === 1 && !state.winner}
+            fruitColor={fruitColor(state.players[1].fruit)}
+            name={p1Name}
+          />
+        </div>
+
+        {/* Center column — turn indicator + board + controls */}
         <div className="flex flex-col items-center">
           {/* Turn indicator */}
           <div
@@ -800,33 +868,68 @@ function Arena({
           </div>
         </div>
 
-        {/* Recipe queue: current + next 2 previews, right of the board */}
-        <div className="flex flex-col items-center gap-3 self-center">
-          <div className="text-display text-xs text-foreground/60 uppercase tracking-wider">
-            Receta
+        {/* Right column — Player 2 cup + recipe queue */}
+        <div className="flex flex-col items-center gap-5 self-center">
+          <div ref={cup2Ref}>
+            <SmoothieCup
+              player={2}
+              score={state.players[2].score}
+              max={WIN_SCORE}
+              active={state.current === 2 && !state.winner}
+              fruitColor={fruitColor(state.players[2].fruit)}
+              name={p2Name}
+            />
           </div>
-          <RecipeCard
-            shape={shapeOverride[0] ?? currentHand[0]}
-            selected
-            onRotate={handleRotate}
-            color={fruitColor(state.players[state.current].fruit)}
-            size={26}
-          />
-          <div className="text-display text-[10px] text-foreground/50 uppercase tracking-wider mt-2">
-            Siguientes
+          <div className="flex flex-col items-center gap-2">
+            <div className="text-display text-xs text-foreground/60 uppercase tracking-wider">
+              Receta
+            </div>
+            <RecipeCard
+              shape={shapeOverride[0] ?? currentHand[0]}
+              selected
+              onRotate={handleRotate}
+              color={fruitColor(state.players[state.current].fruit)}
+              size={22}
+            />
+            <div className="text-display text-[10px] text-foreground/50 uppercase tracking-wider mt-1">
+              Siguientes
+            </div>
+            {currentHand.slice(1, 3).map((shape, i) => (
+              <div key={i} className="opacity-70">
+                <RecipeCard
+                  shape={shape}
+                  color={fruitColor(state.players[state.current].fruit)}
+                  size={14}
+                  disabled
+                />
+              </div>
+            ))}
           </div>
-          {currentHand.slice(1, 3).map((shape, i) => (
-            <div key={i} className="opacity-70">
-              <RecipeCard
-                shape={shape}
-                color={fruitColor(state.players[state.current].fruit)}
-                size={16}
-                disabled
-              />
+        </div>
+      </div>
+
+      {/* Flying fruits overlay (line clear → respective cup) */}
+      {flying.length > 0 && (
+        <div className="pointer-events-none absolute inset-0 z-30">
+          {flying.map((f) => (
+            <div
+              key={f.id}
+              className="absolute animate-fly-to-cup"
+              style={{
+                left: f.left,
+                top: f.top,
+                width: f.size,
+                height: f.size,
+                ["--dx" as any]: `${f.dx}px`,
+                ["--dy" as any]: `${f.dy}px`,
+                filter: `drop-shadow(0 6px 10px ${fruitColor(f.fruit)})`,
+              }}
+            >
+              <FruitSlice fruit={f.fruit} size={f.size} />
             </div>
           ))}
         </div>
-      </div>
+      )}
 
       {/* Phase flash */}
       {phaseFlash && (
