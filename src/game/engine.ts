@@ -105,6 +105,9 @@ export interface PlaceResult {
   state: GameState;
   clearedCells: { x: number; y: number }[];
   scoringPlayer: Player | null;
+  /** Board snapshot AFTER the piece is placed but BEFORE any line is cleared.
+   *  Useful to show the placement animation before the splash. */
+  preClearBoard: Board;
 }
 
 export function place(
@@ -134,6 +137,9 @@ export function place(
       board[c.y][c.x] = { owner: player, fruit: myFruit };
     }
   }
+
+  // Snapshot the board with the piece placed but before any clears.
+  const preClearBoard: Board = board.map((row) => row.slice());
 
   // Find scoring lines (any color). Owner of cleared line owns the score:
   // Per rules, the line is "your" line if it's of your fruit.
@@ -208,5 +214,6 @@ export function place(
     state: { ...draft, phase, message, winner },
     clearedCells: cleared,
     scoringPlayer,
+    preClearBoard,
   };
 }
