@@ -50,8 +50,16 @@ function cloneBoard(b: Board): Board {
 
 function applyMoveOnBoard(state: GameState, shape: TetroShape, ox: number, oy: number, fruit: FruitId, owner: Player): Board {
   const b = cloneBoard(state.board);
+  const opponent: Player = owner === 1 ? 2 : 1;
+  const oppFruit = state.players[opponent].fruit;
   for (const c of getPlacementCells(shape, ox, oy)) {
-    b[c.y][c.x] = { owner, fruit };
+    const existing = b[c.y][c.x];
+    if (state.phase === "night" && existing && existing.owner === owner) {
+      // Overlapping own slice in Night → becomes rival's
+      b[c.y][c.x] = { owner: opponent, fruit: oppFruit };
+    } else {
+      b[c.y][c.x] = { owner, fruit };
+    }
   }
   return b;
 }
