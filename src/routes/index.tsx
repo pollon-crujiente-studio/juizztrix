@@ -353,6 +353,7 @@ function Arena({
   const [menuOpen, setMenuOpen] = useState(false);
   const [muted, setMutedState] = useState<boolean>(() => isMuted());
   const [volume, setVolumeState] = useState<number>(() => getVolume());
+  const [animating, setAnimating] = useState(false);
 
   const playerName = (p: 1 | 2) => (p === 1 ? p1Name : p2Name);
   const playerColor = state.current === 1 ? "var(--player1)" : "var(--player2)";
