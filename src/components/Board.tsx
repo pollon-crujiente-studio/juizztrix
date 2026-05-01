@@ -1,7 +1,8 @@
 import { useEffect, useRef, useState } from "react";
 import type { Board, GameState, TetroShape } from "@/game/types";
 import { SIZE, canPlace, getPlacementCells } from "@/game/engine";
-import FruitSlice from "./FruitSlice";
+import FruitSlice, { fruitColor } from "./FruitSlice";
+import LiquidSplash from "./LiquidSplash";
 
 interface Props {
   state: GameState;
@@ -23,6 +24,32 @@ export default function BoardView({ state, selectedShape, clearing, flipping, on
   };
   const gridRef = useRef<HTMLDivElement | null>(null);
   const board: Board = state.board;
+
+  // Track which cells are "newly placed" so we can run the drop animation
+  // only on freshly-added fruits, not on re-renders.
+  const prevBoardRef = useRef<Board | null>(null);
+  const [dropping, setDropping] = useState<Set<string>>(new Set());
+  useEffect(() => {
+    const prev = prevBoardRef.current;
+    const newly = new Set<string>();
+    if (prev) {
+      for (let y = 0; y < SIZE; y++) {
+        for (let x = 0; x < SIZE; x++) {
+          const cur = board[y][x];
+          const old = prev[y][x];
+          if (cur && (!old || old.owner !== cur.owner || old.fruit !== cur.fruit)) {
+            newly.add(`${x},${y}`);
+          }
+        }
+      }
+    }
+    prevBoardRef.current = board;
+    if (newly.size) {
+      setDropping(newly);
+      const t = setTimeout(() => setDropping(new Set()), 600);
+      return () => clearTimeout(t);
+    }
+  }, [board]);
 
   // Compute the geometric center of the selected shape so that the cursor/finger
   // sits at the middle of the piece instead of its top-left corner.
@@ -133,12 +160,13 @@ export default function BoardView({ state, selectedShape, clearing, flipping, on
               >
                 {cell && (
                   <div
-                    className={`relative ${isClearing ? "animate-pulse" : "animate-pop-in"}`}
-                    style={{
-                      transform: isClearing ? "scale(0.2)" : "scale(1)",
-                      opacity: isClearing ? 0 : 1,
-                      transition: "transform 0.5s, opacity 0.5s",
-                    }}
+                    className={`relative ${
+                      isClearing
+                        ? "animate-squish-out"
+                        : dropping.has(key)
+                        ? "animate-fruit-drop"
+                        : "animate-pop-in"
+                    }`}
                   >
                     {/* owner ring */}
                     <div
@@ -160,6 +188,9 @@ export default function BoardView({ state, selectedShape, clearing, flipping, on
                           animation: "splash 0.6s ease-out forwards",
                         }}
                       />
+                    )}
+                    {isClearing && (
+                      <LiquidSplash color={fruitColor(cell.fruit)} size={70} />
                     )}
                   </div>
                 )}
