@@ -680,37 +680,54 @@ function Arena({
 
   return (
     <div className="min-h-screen px-3 py-4 md:py-6 flex flex-col items-center">
-      {/* Top bar */}
-      <div className="w-full max-w-5xl flex items-center justify-between mb-4">
-        <button
-          onClick={onExit}
-          className="text-display px-4 py-2 rounded-full bg-white/80 hover:bg-white shadow"
-        >
-          ← Salir
-        </button>
-        <div className={`text-display px-4 py-1.5 rounded-full text-sm shadow ${
-          state.phase === "twilight" ? "bg-secondary text-secondary-foreground" : "bg-primary text-primary-foreground"
-        }`}>
-          {state.phase === "twilight" ? "🌅 Fase Crepúsculo" : "🌙 Fase Noche"}
+      {/* Top bar: cups side-by-side + phase badge + settings menu */}
+      <div className="w-full max-w-5xl flex items-start justify-between gap-3 mb-3">
+        <div className="flex gap-4 md:gap-6 items-start">
+          <SmoothieCup
+            player={1}
+            score={state.players[1].score}
+            max={WIN_SCORE}
+            active={state.current === 1 && !state.winner}
+            fruitColor={fruitColor(state.players[1].fruit)}
+            name={p1Name}
+          />
+          <SmoothieCup
+            player={2}
+            score={state.players[2].score}
+            max={WIN_SCORE}
+            active={state.current === 2 && !state.winner}
+            fruitColor={fruitColor(state.players[2].fruit)}
+            name={p2Name}
+          />
         </div>
-        <button
-          onClick={reset}
-          className="text-display px-4 py-2 rounded-full bg-white/80 hover:bg-white shadow"
-        >
-          Reiniciar
-        </button>
+
+        <div className="flex flex-col items-end gap-2">
+          <div className={`text-display px-4 py-1.5 rounded-full text-sm shadow ${
+            state.phase === "twilight" ? "bg-secondary text-secondary-foreground" : "bg-primary text-primary-foreground"
+          }`}>
+            {state.phase === "twilight" ? "🌅 Fase Crepúsculo" : "🌙 Fase Noche"}
+          </div>
+          <SettingsMenu
+            open={menuOpen}
+            onToggle={() => { setMenuOpen((v) => !v); playTick(); }}
+            muted={muted}
+            volume={volume}
+            onMuteToggle={() => {
+              const nv = !muted;
+              setMutedState(nv);
+              setMuted(nv);
+            }}
+            onVolumeChange={(v) => {
+              setVolumeState(v);
+              setVolume(v);
+            }}
+            onReset={() => { setMenuOpen(false); reset(); }}
+            onExit={onExit}
+          />
+        </div>
       </div>
 
-      <div className="w-full max-w-5xl grid grid-cols-[auto,1fr,auto] gap-3 md:gap-6 items-start">
-        <SmoothieCup
-          player={1}
-          score={state.players[1].score}
-          max={WIN_SCORE}
-          active={state.current === 1 && !state.winner}
-          fruitColor={fruitColor(state.players[1].fruit)}
-          name={p1Name}
-        />
-
+      <div className="w-full max-w-5xl grid grid-cols-[1fr,auto] gap-4 md:gap-6 items-start">
         <div className="flex flex-col items-center">
           {/* Turn indicator */}
           <div
@@ -749,45 +766,41 @@ function Arena({
           {/* Controls hint */}
           <div className="mt-3 text-display text-xs text-foreground/60 text-center max-w-md">
             <div>
-              ⌨️ Flechas: mover · <b>Z</b>: rotar · <b>X</b>/Enter: colocar · <b>Tab</b>/1-3: cambiar carta
+              ⌨️ Flechas: mover · <b>Z</b>: rotar · <b>X</b>/Enter: colocar
             </div>
             <div>
               🖱️ Click izq: colocar · Click der: rotar
-              {gamepadName ? <> · 🎮 <b>{gamepadName.split("(")[0].trim()}</b>: D-pad/stick mover · A/Y colocar · B/X rotar · LB/RB cambiar carta</> : <> · 🎮 Conecta un mando</>}
-            </div>
-          </div>
-
-          {/* Hand */}
-          <div className="mt-5 flex flex-col items-center">
-            <div className="text-display text-sm text-foreground/60 mb-2">
-              Cartas de receta — toca para elegir, ↻ para rotar
-            </div>
-            <div className="flex gap-3 flex-wrap justify-center">
-              {currentHand.map((shape, i) => {
-                const display = shapeOverride[i] ?? shape;
-                return (
-                  <RecipeCard
-                    key={i}
-                    shape={display}
-                    selected={selectedIdx === i}
-                    onClick={() => { setSelectedIdx(i); playTick(); }}
-                    onRotate={handleRotate}
-                    color={fruitColor(state.players[state.current].fruit)}
-                  />
-                );
-              })}
+              {gamepadName ? <> · 🎮 <b>{gamepadName.split("(")[0].trim()}</b>: A/Y colocar · B/X rotar</> : <> · 🎮 Conecta un mando</>}
             </div>
           </div>
         </div>
 
-        <SmoothieCup
-          player={2}
-          score={state.players[2].score}
-          max={WIN_SCORE}
-          active={state.current === 2 && !state.winner}
-          fruitColor={fruitColor(state.players[2].fruit)}
-          name={p2Name}
-        />
+        {/* Recipe queue: current + next 2 previews, right of the board */}
+        <div className="flex flex-col items-center gap-3 self-center">
+          <div className="text-display text-xs text-foreground/60 uppercase tracking-wider">
+            Receta
+          </div>
+          <RecipeCard
+            shape={shapeOverride[0] ?? currentHand[0]}
+            selected
+            onRotate={handleRotate}
+            color={fruitColor(state.players[state.current].fruit)}
+            size={26}
+          />
+          <div className="text-display text-[10px] text-foreground/50 uppercase tracking-wider mt-2">
+            Siguientes
+          </div>
+          {currentHand.slice(1, 3).map((shape, i) => (
+            <div key={i} className="opacity-70">
+              <RecipeCard
+                shape={shape}
+                color={fruitColor(state.players[state.current].fruit)}
+                size={16}
+                disabled
+              />
+            </div>
+          ))}
+        </div>
       </div>
 
       {/* Phase flash */}
