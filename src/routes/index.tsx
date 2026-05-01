@@ -521,8 +521,9 @@ function Arena({
 
   // Keep latest values in refs for keyboard/gamepad handlers
   const isCpuTurn = !!cpuPlayer && state.current === cpuPlayer && !state.winner;
-  const refs = useRef({ cursor, selectedIdx, currentHandLen: currentHand.length, winner: state.winner, locked: isCpuTurn });
-  refs.current = { cursor, selectedIdx, currentHandLen: currentHand.length, winner: state.winner, locked: isCpuTurn };
+  const inputLocked = isCpuTurn || animating;
+  const refs = useRef({ cursor, selectedIdx, currentHandLen: currentHand.length, winner: state.winner, locked: inputLocked });
+  refs.current = { cursor, selectedIdx, currentHandLen: currentHand.length, winner: state.winner, locked: inputLocked };
 
   const moveCursor = (dx: number, dy: number) => {
     setCursor((c) => {
