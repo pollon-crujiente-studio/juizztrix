@@ -801,32 +801,41 @@ function Arena({
         </div>
       </div>
 
-      {/* Main arena: cup1 | board+controls | cup2 + recipe */}
-      {/* Main arena: phase/turn on top, then [cup1 | board | cup2], recipes on the right */}
+      {/* Main arena: recipes on top of board (center), phase/turn on the right */}
       <div className="w-full max-w-6xl grid grid-cols-[1fr,auto] gap-4 md:gap-6 items-start">
-        {/* Center column — phase + turn + cups around board + controls */}
+        {/* Center column — recipes (horizontal) + cups around board + controls */}
         <div className="flex flex-col items-center">
-          {/* Phase badge — sits right above the turn indicator */}
-          <div className={`text-display px-4 py-1.5 rounded-full text-sm shadow mb-2 ${
-            state.phase === "twilight" ? "bg-secondary text-secondary-foreground" : "bg-primary text-primary-foreground"
-          }`}>
-            {state.phase === "twilight" ? "🌅 Fase Crepúsculo" : "🌙 Fase Noche"}
-          </div>
-          {/* Turn indicator */}
-          <div
-            className="text-display text-lg md:text-xl mb-2 px-5 py-2 rounded-full shadow-md"
-            style={{
-              background: `color-mix(in oklab, ${playerColor} 30%, white)`,
-              border: `2px solid ${playerColor}`,
-            }}
-          >
-            Turno de <b>{playerName(state.current)}</b> ·{" "}
-            <FruitSliceInline fruit={state.players[state.current].fruit} />
-            {isCpuTurn && (
-              <span className="ml-2 text-sm opacity-80">
-                {cpuThinking ? "🤖 pensando…" : "🤖"}
-              </span>
-            )}
+          {/* Horizontal recipe queue — current piece + 2 next previews */}
+          <div className="flex items-end gap-4 md:gap-6 mb-3">
+            <div className="flex flex-col items-center">
+              <div className="text-display text-xs text-foreground/60 uppercase tracking-wider mb-1">
+                Receta actual
+              </div>
+              <RecipeCard
+                shape={shapeOverride[0] ?? currentHand[0]}
+                selected
+                onRotate={handleRotate}
+                color={fruitColor(state.players[state.current].fruit)}
+                size={22}
+              />
+            </div>
+            <div className="flex flex-col items-center">
+              <div className="text-display text-[10px] text-foreground/50 uppercase tracking-wider mb-1">
+                Siguientes
+              </div>
+              <div className="flex items-end gap-3">
+                {currentHand.slice(1, 3).map((shape, i) => (
+                  <div key={i} className="opacity-70">
+                    <RecipeCard
+                      shape={shape}
+                      color={fruitColor(state.players[state.current].fruit)}
+                      size={14}
+                      disabled
+                    />
+                  </div>
+                ))}
+              </div>
+            </div>
           </div>
 
           {/* Cups flank the board horizontally, aligned to its TOP */}
@@ -868,44 +877,33 @@ function Arena({
               {error}
             </div>
           )}
-
-          {/* Controls hint */}
-          <div className="mt-3 text-display text-xs text-foreground/60 text-center max-w-md">
-            <div>
-              ⌨️ Flechas: mover · <b>Z</b>: rotar · <b>X</b>/Enter: colocar
-            </div>
-            <div>
-              🖱️ Click izq: colocar · Click der: rotar
-              {gamepadName ? <> · 🎮 <b>{gamepadName.split("(")[0].trim()}</b>: A/Y colocar · B/X rotar</> : <> · 🎮 Conecta un mando</>}
-            </div>
-          </div>
         </div>
 
-        {/* Recipe queue — vertically centered with the board */}
-        <div className="flex flex-col items-center gap-2 self-center">
-          <div className="text-display text-xs text-foreground/60 uppercase tracking-wider">
-            Receta
+        {/* Right column — Phase badge + turn indicator (where recipes used to be) */}
+        <div className="flex flex-col items-center gap-3 self-center">
+          <div className={`text-display px-4 py-1.5 rounded-full text-sm shadow ${
+            state.phase === "twilight" ? "bg-secondary text-secondary-foreground" : "bg-primary text-primary-foreground"
+          }`}>
+            {state.phase === "twilight" ? "🌅 Fase Crepúsculo" : "🌙 Fase Noche"}
           </div>
-          <RecipeCard
-            shape={shapeOverride[0] ?? currentHand[0]}
-            selected
-            onRotate={handleRotate}
-            color={fruitColor(state.players[state.current].fruit)}
-            size={22}
-          />
-          <div className="text-display text-[10px] text-foreground/50 uppercase tracking-wider mt-1">
-            Siguientes
-          </div>
-          {currentHand.slice(1, 3).map((shape, i) => (
-            <div key={i} className="opacity-70">
-              <RecipeCard
-                shape={shape}
-                color={fruitColor(state.players[state.current].fruit)}
-                size={14}
-                disabled
-              />
+          <div
+            className="text-display text-base md:text-lg px-5 py-2 rounded-full shadow-md text-center"
+            style={{
+              background: `color-mix(in oklab, ${playerColor} 30%, white)`,
+              border: `2px solid ${playerColor}`,
+            }}
+          >
+            <div className="text-xs opacity-70 leading-tight">Turno de</div>
+            <div className="flex items-center justify-center gap-2 leading-tight">
+              <b>{playerName(state.current)}</b>
+              <FruitSliceInline fruit={state.players[state.current].fruit} />
             </div>
-          ))}
+            {isCpuTurn && (
+              <div className="text-xs opacity-80 mt-1">
+                {cpuThinking ? "🤖 pensando…" : "🤖"}
+              </div>
+            )}
+          </div>
         </div>
       </div>
 
