@@ -8,6 +8,16 @@ import BoardView from "@/components/Board";
 import RecipeCard from "@/components/RecipeCard";
 import SmoothieCup from "@/components/SmoothieCup";
 import { getBestMove, thinkDelayMs, DIFFICULTY_LABELS, DIFFICULTY_DESC, type Difficulty } from "@/game/enemyEngine";
+import {
+  playBubble,
+  playDrop,
+  playError,
+  playJingle,
+  playPhase,
+  playRotate,
+  playSplash,
+  playTick,
+} from "@/lib/sounds";
 
 export const Route = createFileRoute("/")({
   component: Index,
@@ -336,6 +346,7 @@ function Arena({
     if (selectedIdx === null) return;
     const cur = shapeOverride[selectedIdx] ?? currentHand[selectedIdx];
     setShapeOverride({ ...shapeOverride, [selectedIdx]: rotateCW(cur) });
+    playRotate();
   };
 
   /** Convert a board cell (where the cursor/finger is) into the shape origin
@@ -355,6 +366,7 @@ function Arena({
     const check = canPlace(state, selectedShape, x, y);
     if (!check.ok) {
       setError(check.reason ?? "Movimiento inválido");
+      playError();
       setTimeout(() => setError(null), 1800);
       return;
     }
@@ -371,20 +383,26 @@ function Arena({
     const result = place(state, selectedShape, x, y, selectedIdx);
     if (!result) return;
 
+    playDrop();
+
     if (flipped.size) {
       setFlipping(flipped);
+      playBubble(0.85);
       setTimeout(() => setFlipping(new Set()), 600);
     }
 
     if (result.clearedCells.length) {
       const keys = new Set(result.clearedCells.map((c) => `${c.x},${c.y}`));
       setClearing(keys);
+      playSplash();
+      setTimeout(() => playJingle(), 180);
       setTimeout(() => setClearing(new Set()), 500);
     }
 
     const wasTwilight = state.phase === "twilight";
     if (wasTwilight && result.state.phase === "night") {
       setPhaseFlash(true);
+      playPhase();
       setTimeout(() => setPhaseFlash(false), 1600);
     }
 
@@ -407,18 +425,23 @@ function Arena({
     }
     const result = place(state, shape, x, y, handIndex);
     if (!result) return;
+    playDrop();
     if (flipped.size) {
       setFlipping(flipped);
+      playBubble(0.85);
       setTimeout(() => setFlipping(new Set()), 600);
     }
     if (result.clearedCells.length) {
       const keys = new Set(result.clearedCells.map((c) => `${c.x},${c.y}`));
       setClearing(keys);
+      playSplash();
+      setTimeout(() => playJingle(), 180);
       setTimeout(() => setClearing(new Set()), 500);
     }
     const wasTwilight = state.phase === "twilight";
     if (wasTwilight && result.state.phase === "night") {
       setPhaseFlash(true);
+      playPhase();
       setTimeout(() => setPhaseFlash(false), 1600);
     }
     setState(result.state);
@@ -709,7 +732,7 @@ function Arena({
                     key={i}
                     shape={display}
                     selected={selectedIdx === i}
-                    onClick={() => setSelectedIdx(i)}
+                    onClick={() => { setSelectedIdx(i); playTick(); }}
                     onRotate={handleRotate}
                     color={fruitColor(state.players[state.current].fruit)}
                   />
