@@ -802,7 +802,8 @@ function Arena({
       </div>
 
       {/* Main arena: cup1 | board+controls | cup2 + recipe */}
-      <div className="w-full max-w-6xl grid grid-cols-[auto,1fr,auto] gap-4 md:gap-6 items-start">
+      {/* Main arena: cup1 | board+controls | recipes | cup2 */}
+      <div className="w-full max-w-6xl grid grid-cols-[auto,1fr,auto,auto] gap-4 md:gap-6 items-start">
         {/* Left cup — Player 1 */}
         <div ref={cup1Ref} className="self-center">
           <SmoothieCup
@@ -869,43 +870,43 @@ function Arena({
           </div>
         </div>
 
-        {/* Right column — Player 2 cup + recipe queue */}
-        <div className="flex flex-col items-center gap-5 self-center">
-          <div ref={cup2Ref}>
-            <SmoothieCup
-              player={2}
-              score={state.players[2].score}
-              max={WIN_SCORE}
-              active={state.current === 2 && !state.winner}
-              fruitColor={fruitColor(state.players[2].fruit)}
-              name={p2Name}
-            />
+        {/* Recipe queue — vertically centered with the board */}
+        <div className="flex flex-col items-center gap-2 self-center">
+          <div className="text-display text-xs text-foreground/60 uppercase tracking-wider">
+            Receta
           </div>
-          <div className="flex flex-col items-center gap-2">
-            <div className="text-display text-xs text-foreground/60 uppercase tracking-wider">
-              Receta
-            </div>
-            <RecipeCard
-              shape={shapeOverride[0] ?? currentHand[0]}
-              selected
-              onRotate={handleRotate}
-              color={fruitColor(state.players[state.current].fruit)}
-              size={22}
-            />
-            <div className="text-display text-[10px] text-foreground/50 uppercase tracking-wider mt-1">
-              Siguientes
-            </div>
-            {currentHand.slice(1, 3).map((shape, i) => (
-              <div key={i} className="opacity-70">
-                <RecipeCard
-                  shape={shape}
-                  color={fruitColor(state.players[state.current].fruit)}
-                  size={14}
-                  disabled
-                />
-              </div>
-            ))}
+          <RecipeCard
+            shape={shapeOverride[0] ?? currentHand[0]}
+            selected
+            onRotate={handleRotate}
+            color={fruitColor(state.players[state.current].fruit)}
+            size={22}
+          />
+          <div className="text-display text-[10px] text-foreground/50 uppercase tracking-wider mt-1">
+            Siguientes
           </div>
+          {currentHand.slice(1, 3).map((shape, i) => (
+            <div key={i} className="opacity-70">
+              <RecipeCard
+                shape={shape}
+                color={fruitColor(state.players[state.current].fruit)}
+                size={14}
+                disabled
+              />
+            </div>
+          ))}
+        </div>
+
+        {/* Right cup — Player 2 */}
+        <div ref={cup2Ref} className="self-center">
+          <SmoothieCup
+            player={2}
+            score={state.players[2].score}
+            max={WIN_SCORE}
+            active={state.current === 2 && !state.winner}
+            fruitColor={fruitColor(state.players[2].fruit)}
+            name={p2Name}
+          />
         </div>
       </div>
 
