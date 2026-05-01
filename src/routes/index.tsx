@@ -850,3 +850,104 @@ function FruitSliceInline({ fruit }: { fruit: FruitId }) {
     </span>
   );
 }
+
+function SettingsMenu({
+  open,
+  onToggle,
+  muted,
+  volume,
+  onMuteToggle,
+  onVolumeChange,
+  onReset,
+  onExit,
+}: {
+  open: boolean;
+  onToggle: () => void;
+  muted: boolean;
+  volume: number;
+  onMuteToggle: () => void;
+  onVolumeChange: (v: number) => void;
+  onReset: () => void;
+  onExit: () => void;
+}) {
+  return (
+    <div className="relative">
+      <button
+        onClick={onToggle}
+        aria-label="Menú"
+        className="relative w-12 h-12 rounded-full shadow-lg hover:scale-105 active:scale-95 transition-transform flex items-center justify-center"
+        style={{
+          background: "var(--gradient-juice)",
+          border: "2px solid oklch(1 0 0 / 0.6)",
+          boxShadow: "0 6px 16px -6px oklch(0 0 0 / 0.35), inset 0 -2px 0 oklch(0 0 0 / 0.1), inset 0 2px 0 oklch(1 0 0 / 0.5)",
+        }}
+      >
+        <Settings
+          size={22}
+          color="white"
+          strokeWidth={2.5}
+          className={open ? "rotate-90 transition-transform" : "transition-transform"}
+        />
+      </button>
+      {open && (
+        <div
+          className="absolute right-0 mt-2 w-64 rounded-2xl p-4 shadow-2xl z-50 animate-pop-in"
+          style={{
+            background: "oklch(1 0 0 / 0.92)",
+            backdropFilter: "blur(10px)",
+            border: "2px solid oklch(1 0 0 / 0.7)",
+          }}
+        >
+          <div className="flex items-center justify-between mb-3">
+            <div className="text-display text-base">Menú</div>
+            <button
+              onClick={onToggle}
+              className="w-7 h-7 rounded-full bg-white/70 hover:bg-white flex items-center justify-center"
+              aria-label="Cerrar"
+            >
+              <X size={16} />
+            </button>
+          </div>
+
+          <div className="mb-4">
+            <div className="flex items-center justify-between mb-2">
+              <span className="text-display text-sm text-foreground/70">Volumen</span>
+              <button
+                onClick={onMuteToggle}
+                className="w-8 h-8 rounded-full bg-white/70 hover:bg-white flex items-center justify-center"
+                aria-label={muted ? "Activar sonido" : "Silenciar"}
+              >
+                {muted ? <VolumeX size={16} /> : <Volume2 size={16} />}
+              </button>
+            </div>
+            <input
+              type="range"
+              min={0}
+              max={1}
+              step={0.01}
+              value={muted ? 0 : volume}
+              onChange={(e) => onVolumeChange(parseFloat(e.target.value))}
+              className="w-full accent-primary"
+              disabled={muted}
+            />
+          </div>
+
+          <div className="flex flex-col gap-2">
+            <button
+              onClick={onReset}
+              className="text-display text-sm px-3 py-2 rounded-xl bg-secondary hover:bg-secondary/80 text-secondary-foreground flex items-center gap-2 justify-center"
+            >
+              <RotateCcw size={16} /> Reiniciar partida
+            </button>
+            <button
+              onClick={onExit}
+              className="text-display text-sm px-3 py-2 rounded-xl bg-white/70 hover:bg-white border border-border flex items-center gap-2 justify-center"
+            >
+              <LogOut size={16} /> Salir al inicio
+            </button>
+          </div>
+        </div>
+      )}
+    </div>
+  );
+}
