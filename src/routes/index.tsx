@@ -490,7 +490,7 @@ function Arena({
     const poll = () => {
       const pads = navigator.getGamepads ? navigator.getGamepads() : [];
       const gp = pads && Array.from(pads).find((p) => p);
-      if (gp) {
+      if (gp && !refs.current.locked) {
         if (gp.id !== gamepadName) setGamepadName(gp.id);
 
         // D-pad (buttons 12-15) + left stick (axes 0,1)
@@ -551,6 +551,46 @@ function Arena({
     };
     // eslint-disable-next-line react-hooks/exhaustive-deps
   }, [selectedShape, selectedIdx, shapeOverride, state]);
+
+  // ---------- CPU / EnemyEngine turn ----------
+  useEffect(() => {
+    if (!cpuPlayer) return;
+    if (state.winner) return;
+    if (state.current !== cpuPlayer) return;
+
+    setCpuThinking(true);
+    const delay = thinkDelayMs(difficulty);
+    let cancelled = false;
+
+    const t = setTimeout(() => {
+      if (cancelled) return;
+      try {
+        const move = getBestMove(state, difficulty, cpuPlayer);
+        if (move) {
+          // Highlight the AI's target before placing
+          setSelectedIdx(move.handIndex);
+          setShapeOverride({ [move.handIndex]: move.shape });
+          setCursor({ x: move.x, y: move.y });
+          setTimeout(() => {
+            if (cancelled) return;
+            placeShape(move.shape, move.handIndex, move.x, move.y);
+            setCpuThinking(false);
+          }, 280);
+        } else {
+          setCpuThinking(false);
+        }
+      } catch (err) {
+        console.error("EnemyEngine error", err);
+        setCpuThinking(false);
+      }
+    }, delay);
+
+    return () => {
+      cancelled = true;
+      clearTimeout(t);
+    };
+    // eslint-disable-next-line react-hooks/exhaustive-deps
+  }, [state.current, state.winner, cpuPlayer, difficulty]);
 
   return (
     <div className="min-h-screen px-3 py-4 md:py-6 flex flex-col items-center">
