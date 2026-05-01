@@ -520,11 +520,11 @@ function Arena({
 
     // Flip overlay (squeeze) — runs alongside the drop.
     if (flipped.size) {
-      setTimeout(() => {
+      safeTimeout(() => {
         setFlipping(flipped);
         playBubble(0.85);
       }, 150);
-      setTimeout(() => setFlipping(new Set()), 150 + 900);
+      safeTimeout(() => setFlipping(new Set()), 150 + 900);
     }
 
     // STEP 2 — After the drop animation has finished, run the splash/jingle
@@ -536,34 +536,35 @@ function Arena({
         const f = result.preClearBoard[c.y]?.[c.x]?.fruit;
         if (f) map.set(`${c.x},${c.y}`, f);
       }
-      setTimeout(() => {
+      safeTimeout(() => {
         setClearing(map);
         playSplash();
       }, DROP_MS);
-      setTimeout(() => playJingle(), DROP_MS + 200);
-      setTimeout(() => setClearing(new Map()), DROP_MS + 1200);
+      safeTimeout(() => playJingle(), DROP_MS + 200);
+      safeTimeout(() => setClearing(new Map()), DROP_MS + 1200);
 
       // Multi-line announcement: 2 lines = applause; 3+ lines = cheers.
       if (result.linesCleared >= 2) {
         const count = result.linesCleared;
-        setTimeout(() => {
+        safeTimeout(() => {
           setMultiBanner({ count });
           playApplause(count >= 3 ? 2 : 1);
         }, DROP_MS + 250);
-        setTimeout(() => setMultiBanner(null), DROP_MS + 250 + 1800);
+        safeTimeout(() => setMultiBanner(null), DROP_MS + 250 + 1800);
       }
 
       // After the splash, send each cleared fruit flying to its owner's cup.
       const FLY_START = DROP_MS + 600; // splash has been visible ~600ms
       const FLY_MS = 850;              // matches CSS animate-fly-to-cup
-      setTimeout(() => {
+      safeTimeout(() => {
         const arena = arenaRef.current;
         if (!arena) return;
         const arenaRect = arena.getBoundingClientRect();
         const cup1Rect = cup1Ref.current?.getBoundingClientRect();
         const cup2Rect = cup2Ref.current?.getBoundingClientRect();
         const fliers: FlyingFruit[] = [];
-        let nextId = Date.now();
+        // Monotonic id to avoid collisions between overlapping placements.
+        let nextId = flyingIdRef.current;
         for (const c of result.clearedCells) {
           const cell = result.preClearBoard[c.y]?.[c.x];
           if (!cell) continue;
@@ -591,11 +592,12 @@ function Arena({
             dy: endY - (startY + size / 2),
           });
         }
+        flyingIdRef.current = nextId;
         if (fliers.length) {
           setFlying((prev) => [...prev, ...fliers]);
           // Clean up after the animation ends.
           const ids = new Set(fliers.map((f) => f.id));
-          setTimeout(() => {
+          safeTimeout(() => {
             setFlying((prev) => prev.filter((f) => !ids.has(f.id)));
           }, FLY_MS + 50);
         }
@@ -613,16 +615,16 @@ function Arena({
     const wasTwilight = state.phase === "twilight";
     const isNight = result.state.phase === "night";
     if (wasTwilight && isNight) {
-      setTimeout(() => {
+      safeTimeout(() => {
         setPhaseFlash(true);
         playPhase();
       }, commitDelay);
-      setTimeout(() => setPhaseFlash(false), commitDelay + 1600);
+      safeTimeout(() => setPhaseFlash(false), commitDelay + 1600);
       commitDelay += 1600;
     }
 
     // STEP 3 — Commit final state (clears applied, turn changed, hand updated).
-    setTimeout(() => {
+    safeTimeout(() => {
       setState(result.state);
       setShapeOverride({});
       setSelectedIdx(0);
