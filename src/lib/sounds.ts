@@ -21,7 +21,7 @@ function getMaster(c: AudioContext): GainNode {
   if (!masterGain || masterGain.context !== c) {
     masterGain = c.createGain();
     masterGain.gain.value = muted ? 0 : masterVolume;
-    masterGain.connect(getMaster(c));
+    masterGain.connect(c.destination);
   }
   return masterGain;
 }
