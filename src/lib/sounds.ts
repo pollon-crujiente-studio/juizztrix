@@ -3,6 +3,8 @@
 
 let ctx: AudioContext | null = null;
 let muted = false;
+let masterVolume = 0.8;
+let masterGain: GainNode | null = null;
 
 function getCtx(): AudioContext | null {
   if (typeof window === "undefined") return null;
@@ -15,11 +17,34 @@ function getCtx(): AudioContext | null {
   return ctx;
 }
 
+function getMaster(c: AudioContext): GainNode {
+  if (!masterGain || masterGain.context !== c) {
+    masterGain = c.createGain();
+    masterGain.gain.value = muted ? 0 : masterVolume;
+    masterGain.connect(c.destination);
+  }
+  return masterGain;
+}
+
+function applyMaster() {
+  if (masterGain) {
+    masterGain.gain.value = muted ? 0 : masterVolume;
+  }
+}
+
 export function setMuted(v: boolean) {
   muted = v;
+  applyMaster();
 }
 export function isMuted() {
   return muted;
+}
+export function setVolume(v: number) {
+  masterVolume = Math.max(0, Math.min(1, v));
+  applyMaster();
+}
+export function getVolume() {
+  return masterVolume;
 }
 
 function envGain(c: AudioContext, dur: number, peak = 0.25) {
