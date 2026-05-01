@@ -543,15 +543,7 @@ function Arena({
             handlePlace(ox, oy);
           }
           break;
-        case "Tab":
-          e.preventDefault();
-          cycleCard(e.shiftKey ? -1 : 1);
-          break;
-        case "1": case "2": case "3": {
-          const idx = parseInt(e.key, 10) - 1;
-          if (idx < refs.current.currentHandLen) setSelectedIdx(idx);
-          break;
-        }
+        // Card cycling removed: only the first queued card is playable.
       }
     };
     window.addEventListener("keydown", onKey);
