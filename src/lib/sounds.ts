@@ -290,3 +290,84 @@ export function playPhase() {
   osc.stop(t + 1);
   lfo.stop(t + 1);
 }
+
+/** Burst of filtered noise = a single hand clap. */
+function clapHit(c: AudioContext, at: number, vol = 0.35) {
+  const dur = 0.09;
+  const buf = c.createBuffer(1, Math.ceil(c.sampleRate * dur), c.sampleRate);
+  const data = buf.getChannelData(0);
+  for (let i = 0; i < data.length; i++) {
+    const env = Math.pow(1 - i / data.length, 2.2);
+    data[i] = (Math.random() * 2 - 1) * env;
+  }
+  const src = c.createBufferSource();
+  src.buffer = buf;
+  const bp = c.createBiquadFilter();
+  bp.type = "bandpass";
+  bp.frequency.value = 1600 + Math.random() * 800;
+  bp.Q.value = 1.2;
+  const g = c.createGain();
+  g.gain.setValueAtTime(vol, at);
+  g.gain.exponentialRampToValueAtTime(0.0001, at + dur);
+  src.connect(bp).connect(g).connect(getMaster(c));
+  src.start(at);
+  src.stop(at + dur + 0.02);
+}
+
+/** Short vocal "whoo!"-like cheer using a saw + lowpass formant sweep. */
+function cheerVoice(c: AudioContext, at: number, vol = 0.18) {
+  const dur = 0.55;
+  const osc = c.createOscillator();
+  osc.type = "sawtooth";
+  // Pitch wobble like a "whoo"
+  const base = 220 + Math.random() * 80;
+  osc.frequency.setValueAtTime(base, at);
+  osc.frequency.exponentialRampToValueAtTime(base * 1.6, at + 0.18);
+  osc.frequency.exponentialRampToValueAtTime(base * 1.2, at + dur);
+
+  const lp = c.createBiquadFilter();
+  lp.type = "lowpass";
+  lp.frequency.setValueAtTime(700, at);
+  lp.frequency.exponentialRampToValueAtTime(2200, at + 0.2);
+  lp.frequency.exponentialRampToValueAtTime(900, at + dur);
+  lp.Q.value = 6;
+
+  const g = c.createGain();
+  g.gain.setValueAtTime(0, at);
+  g.gain.linearRampToValueAtTime(vol, at + 0.05);
+  g.gain.linearRampToValueAtTime(vol * 0.8, at + dur * 0.5);
+  g.gain.exponentialRampToValueAtTime(0.0001, at + dur);
+
+  osc.connect(lp).connect(g).connect(getMaster(c));
+  osc.start(at);
+  osc.stop(at + dur + 0.05);
+}
+
+/**
+ * Crowd applause / cheers for multi-line clears.
+ * - intensity 1: regular applause (claps only)
+ * - intensity 2: cheers (more, denser claps + vocal whoo's)
+ */
+export function playApplause(intensity: 1 | 2 = 1) {
+  if (muted) return;
+  const c = getCtx();
+  if (!c) return;
+  const t = c.currentTime;
+  const total = intensity === 2 ? 1.8 : 1.2;
+  const claps = intensity === 2 ? 60 : 28;
+  for (let i = 0; i < claps; i++) {
+    // Cluster claps a bit denser at the start, then sustain.
+    const bias = i / claps;
+    const at = t + bias * total + Math.random() * 0.06;
+    const vol = (intensity === 2 ? 0.38 : 0.32) * (0.6 + Math.random() * 0.5);
+    clapHit(c, at, vol);
+  }
+  if (intensity === 2) {
+    // A few vocal cheers layered on top.
+    for (let i = 0; i < 4; i++) {
+      cheerVoice(c, t + 0.05 + i * 0.18 + Math.random() * 0.08, 0.16 + Math.random() * 0.08);
+    }
+    // A long "yeah" tail.
+    cheerVoice(c, t + 0.6, 0.22);
+  }
+}
