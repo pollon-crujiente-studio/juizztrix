@@ -609,8 +609,7 @@ function Arena({
           }
         }
         if (justPressed(1) || justPressed(2)) handleRotate();
-        if (justPressed(4)) cycleCard(-1);
-        if (justPressed(5)) cycleCard(1);
+        // LB/RB card cycling removed (single playable card).
         // Sync remaining button state (so first-press detection works for others too)
         for (let i = 6; i < gp.buttons.length; i++) prev.buttons[i] = pressed(i);
       }
