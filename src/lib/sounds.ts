@@ -6,6 +6,26 @@ let muted = false;
 let masterVolume = 0.8;
 let masterGain: GainNode | null = null;
 
+// Background music tracks (HTMLAudioElement) registered here so mute/volume
+// changes affect them too.
+const musicTracks = new Set<HTMLAudioElement>();
+const MUSIC_VOLUME_RATIO = 0.6; // music plays a bit quieter than SFX peak
+
+export function registerMusic(el: HTMLAudioElement) {
+  musicTracks.add(el);
+  el.volume = muted ? 0 : masterVolume * MUSIC_VOLUME_RATIO;
+}
+export function unregisterMusic(el: HTMLAudioElement) {
+  musicTracks.delete(el);
+}
+function applyMusic() {
+  const v = muted ? 0 : masterVolume * MUSIC_VOLUME_RATIO;
+  for (const el of musicTracks) {
+    el.volume = v;
+    if (muted) el.pause();
+  }
+}
+
 function getCtx(): AudioContext | null {
   if (typeof window === "undefined") return null;
   if (!ctx) {
@@ -30,6 +50,7 @@ function applyMaster() {
   if (masterGain) {
     masterGain.gain.value = muted ? 0 : masterVolume;
   }
+  applyMusic();
 }
 
 export function setMuted(v: boolean) {
