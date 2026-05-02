@@ -13,9 +13,24 @@ interface Props {
   cursor?: { x: number; y: number } | null;
   onCursorChange?: (c: { x: number; y: number } | null) => void;
   onRotate?: () => void;
+  /** When set, overrides the default responsive width with a fixed pixel size. */
+  boardWidth?: number;
+  /** Enable touch-drag-to-place + two-finger-rotate gesture handling. */
+  touchMode?: boolean;
 }
 
-export default function BoardView({ state, selectedShape, clearing, flipping, onPlace, cursor, onCursorChange, onRotate }: Props) {
+export default function BoardView({
+  state,
+  selectedShape,
+  clearing,
+  flipping,
+  onPlace,
+  cursor,
+  onCursorChange,
+  onRotate,
+  boardWidth,
+  touchMode,
+}: Props) {
   const [hoverInternal, setHoverInternal] = useState<{ x: number; y: number } | null>(null);
   const hover = cursor !== undefined ? cursor : hoverInternal;
   const setHover = (c: { x: number; y: number } | null) => {
@@ -67,8 +82,6 @@ export default function BoardView({ state, selectedShape, clearing, flipping, on
     };
   })();
 
-  // Translate a hovered cell into the shape's origin (top-left) so the piece is
-  // centered on the cursor.
   const originFromHover = (h: { x: number; y: number }) => ({
     ox: h.x - shapeCenter.cx,
     oy: h.y - shapeCenter.cy,
@@ -84,9 +97,83 @@ export default function BoardView({ state, selectedShape, clearing, flipping, on
 
   const playerColor = state.current === 1 ? "var(--player1)" : "var(--player2)";
 
+  // ---------- Touch handling ----------
+  const dragRef = useRef<{ active: boolean; rotateFiredFor: Set<number> }>({
+    active: false,
+    rotateFiredFor: new Set(),
+  });
+
+  const cellFromTouch = (clientX: number, clientY: number): { x: number; y: number } | null => {
+    const grid = gridRef.current;
+    if (!grid) return null;
+    const r = grid.getBoundingClientRect();
+    const relX = clientX - r.left;
+    const relY = clientY - r.top;
+    if (relX < 0 || relY < 0 || relX > r.width || relY > r.height) return null;
+    const cellW = r.width / SIZE;
+    const cellH = r.height / SIZE;
+    const x = Math.max(0, Math.min(SIZE - 1, Math.floor(relX / cellW)));
+    const y = Math.max(0, Math.min(SIZE - 1, Math.floor(relY / cellH)));
+    return { x, y };
+  };
+
+  const onTouchStart = (e: React.TouchEvent) => {
+    if (!touchMode) return;
+    // If we're already dragging and a second finger lands, rotate (once per touch id).
+    if (dragRef.current.active && e.touches.length >= 2) {
+      for (let i = 0; i < e.changedTouches.length; i++) {
+        const t = e.changedTouches[i];
+        if (!dragRef.current.rotateFiredFor.has(t.identifier)) {
+          dragRef.current.rotateFiredFor.add(t.identifier);
+          onRotate?.();
+        }
+      }
+      e.preventDefault();
+      return;
+    }
+    // First finger: start drag.
+    const t = e.touches[0];
+    const cell = cellFromTouch(t.clientX, t.clientY);
+    if (cell) {
+      dragRef.current.active = true;
+      dragRef.current.rotateFiredFor = new Set();
+      setHover(cell);
+      e.preventDefault();
+    }
+  };
+
+  const onTouchMove = (e: React.TouchEvent) => {
+    if (!touchMode || !dragRef.current.active) return;
+    const t = e.touches[0];
+    if (!t) return;
+    const cell = cellFromTouch(t.clientX, t.clientY);
+    if (cell) setHover(cell);
+    e.preventDefault();
+  };
+
+  const onTouchEnd = (e: React.TouchEvent) => {
+    if (!touchMode) return;
+    // Only commit the placement when ALL fingers have lifted.
+    if (e.touches.length === 0 && dragRef.current.active) {
+      dragRef.current.active = false;
+      dragRef.current.rotateFiredFor.clear();
+      const last = e.changedTouches[0];
+      const cell = last ? cellFromTouch(last.clientX, last.clientY) : hover;
+      if (cell && selectedShape) {
+        const { ox, oy } = originFromHover(cell);
+        onPlace(ox, oy);
+      }
+    }
+  };
+
+  const gridStyle: React.CSSProperties = {
+    gridTemplateColumns: `repeat(${SIZE}, minmax(0,1fr))`,
+    width: boardWidth ? `${boardWidth}px` : "min(86vw, 540px)",
+    touchAction: touchMode ? "none" : undefined,
+  };
+
   return (
     <div className="relative">
-      {/* bubble background */}
       <div className="absolute inset-0 overflow-hidden rounded-3xl pointer-events-none">
         {Array.from({ length: 14 }).map((_, i) => (
           <div
@@ -103,19 +190,20 @@ export default function BoardView({ state, selectedShape, clearing, flipping, on
         ))}
       </div>
 
-      <div className="glass-board rounded-3xl p-3 md:p-4 relative">
+      <div className="glass-board rounded-3xl p-2 md:p-4 relative">
         <div
           ref={gridRef}
-          className="grid gap-1.5 mx-auto"
-          style={{
-            gridTemplateColumns: `repeat(${SIZE}, minmax(0,1fr))`,
-            width: "min(86vw, 540px)",
-          }}
-          onMouseLeave={() => setHover(null)}
+          className="grid gap-1 md:gap-1.5 mx-auto"
+          style={gridStyle}
+          onMouseLeave={() => !touchMode && setHover(null)}
           onContextMenu={(e) => {
             e.preventDefault();
             onRotate?.();
           }}
+          onTouchStart={onTouchStart}
+          onTouchMove={onTouchMove}
+          onTouchEnd={onTouchEnd}
+          onTouchCancel={onTouchEnd}
         >
           {Array.from({ length: SIZE * SIZE }).map((_, i) => {
             const x = i % SIZE;
@@ -133,8 +221,9 @@ export default function BoardView({ state, selectedShape, clearing, flipping, on
                 key={key}
                 type="button"
                 data-cell={`${x},${y}`}
-                onMouseEnter={() => setHover({ x, y })}
+                onMouseEnter={() => !touchMode && setHover({ x, y })}
                 onClick={() => {
+                  if (touchMode) return; // touch handles placement via touchend
                   if (selectedShape) {
                     const { ox, oy } = originFromHover({ x, y });
                     onPlace(ox, oy);
@@ -163,12 +252,9 @@ export default function BoardView({ state, selectedShape, clearing, flipping, on
                 {cell && (
                   <div
                     className={`relative ${
-                      dropping.has(key)
-                        ? "animate-fruit-drop"
-                        : "animate-pop-in"
+                      dropping.has(key) ? "animate-fruit-drop" : "animate-pop-in"
                     }`}
                   >
-                    {/* owner ring */}
                     <div
                       className="absolute inset-0 rounded-full"
                       style={{
