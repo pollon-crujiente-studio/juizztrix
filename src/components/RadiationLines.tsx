@@ -64,7 +64,8 @@ export default function RadiationLines({
       aria-hidden
       style={{
         animation: `radiation-spin ${speed}s linear infinite${reverse ? " reverse" : ""}`,
-        filter: `drop-shadow(0 0 6px ${color})`,
+        willChange: "transform",
+        transform: "translateZ(0)",
       }}
     >
       {lines}
