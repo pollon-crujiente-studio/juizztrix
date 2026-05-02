@@ -1015,6 +1015,7 @@ function Arena({
       onRotate={handleRotate}
       boardWidth={mobile ? mobileBoardSize : undefined}
       touchMode={mobile}
+      skin={boardSkin}
     />
   );
 
@@ -1041,6 +1042,8 @@ function Arena({
         gamepadName={gamepadName}
         screenMode={override}
         onScreenModeChange={setOverride}
+        boardSkin={boardSkin}
+        onBoardSkinChange={setBoardSkin}
         onMuteToggle={() => {
           const nv = !muted;
           setMutedState(nv);
