@@ -1350,6 +1350,32 @@ function SettingsMenu({
                 />
               </div>
 
+              <div className="mb-4">
+                <div className="text-display text-sm text-foreground/70 mb-2">Pantalla</div>
+                <div className="grid grid-cols-3 gap-1 p-1 rounded-xl bg-white/60">
+                  {(
+                    [
+                      { v: "auto" as const, label: "Auto", Icon: Wand2 },
+                      { v: "mobile" as const, label: "Móvil", Icon: Smartphone },
+                      { v: "desktop" as const, label: "PC", Icon: Monitor },
+                    ]
+                  ).map(({ v, label, Icon }) => (
+                    <button
+                      key={v}
+                      onClick={() => onScreenModeChange(v)}
+                      className={`text-display text-xs px-2 py-1.5 rounded-lg flex flex-col items-center gap-0.5 transition-all ${
+                        screenMode === v
+                          ? "bg-primary text-primary-foreground shadow"
+                          : "text-foreground/70 hover:bg-white"
+                      }`}
+                    >
+                      <Icon size={14} />
+                      {label}
+                    </button>
+                  ))}
+                </div>
+              </div>
+
               <div className="flex flex-col gap-2">
                 <button
                   onClick={onReset}
