@@ -9,6 +9,7 @@ import RecipeCard from "@/components/RecipeCard";
 import SmoothieCup from "@/components/SmoothieCup";
 import LiquidSplash from "@/components/LiquidSplash";
 import RadiationLines from "@/components/RadiationLines";
+import Fireworks from "@/components/Fireworks";
 import { getBestMove, thinkDelayMs, DIFFICULTY_LABELS, DIFFICULTY_DESC, type Difficulty } from "@/game/enemyEngine";
 import {
   playApplause,
