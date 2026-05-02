@@ -193,6 +193,8 @@ function Home(props: {
   setVsCpu: (v: boolean) => void;
   difficulty: Difficulty;
   setDifficulty: (d: Difficulty) => void;
+  boardSkin: BoardSkin;
+  setBoardSkin: (s: BoardSkin) => void;
   onStart: () => void;
   onRules: () => void;
 }) {
@@ -261,6 +263,38 @@ function Home(props: {
             </div>
           </div>
         )}
+
+        {/* Board skin picker */}
+        <div className="mt-4">
+          <div className="text-display text-sm text-foreground/70 text-center mb-2">
+            Tablero
+          </div>
+          <div className="grid grid-cols-3 gap-2">
+            {(
+              [
+                { v: "glass" as const, label: "Cristal" },
+                { v: "wood" as const, label: "Madera" },
+                { v: "slate" as const, label: "Pizarra" },
+              ]
+            ).map(({ v, label }) => (
+              <button
+                key={v}
+                onClick={() => props.setBoardSkin(v)}
+                className={`text-display rounded-2xl p-2 transition-all flex flex-col items-center gap-1.5 ${
+                  props.boardSkin === v
+                    ? "ring-2 ring-foreground/40 scale-[1.03] shadow"
+                    : "opacity-80 hover:opacity-100"
+                }`}
+                style={{
+                  background: props.boardSkin === v ? "var(--accent)" : "oklch(1 0 0 / 0.55)",
+                }}
+              >
+                <BoardSkinPreview skin={v} />
+                <div className="text-sm">{label}</div>
+              </button>
+            ))}
+          </div>
+        </div>
       </div>
 
       <div className="grid md:grid-cols-2 gap-6 w-full max-w-3xl">
