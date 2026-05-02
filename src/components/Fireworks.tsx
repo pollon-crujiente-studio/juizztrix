@@ -107,7 +107,7 @@ function Rocket({ rocket }: { rocket: Rocket }) {
             // CSS vars consumed by rocket-rise keyframes
             ["--rx" as string]: `${rocket.riseX}vw`,
             ["--ry" as string]: `${rocket.riseY}vh`,
-          }}
+          } as React.CSSProperties}
         >
           <div
             style={{
@@ -151,7 +151,7 @@ function Rocket({ rocket }: { rocket: Rocket }) {
                 boxShadow: `0 0 8px ${rocket.color}`,
                 ["--bx" as string]: `${p.bx}px`,
                 ["--by" as string]: `${p.by}px`,
-              }}
+              } as React.CSSProperties}
             />
           ))}
         </div>
