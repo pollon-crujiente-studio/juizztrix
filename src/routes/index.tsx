@@ -8,6 +8,7 @@ import BoardView from "@/components/Board";
 import RecipeCard from "@/components/RecipeCard";
 import SmoothieCup from "@/components/SmoothieCup";
 import LiquidSplash from "@/components/LiquidSplash";
+import RadiationLines from "@/components/RadiationLines";
 import { getBestMove, thinkDelayMs, DIFFICULTY_LABELS, DIFFICULTY_DESC, type Difficulty } from "@/game/enemyEngine";
 import {
   playApplause,
@@ -321,6 +322,12 @@ function FruitPicker({
       </div>
       <div className="flex flex-col items-center mb-4">
         <div className="relative" style={{ width: 96, height: 96 }}>
+          {/* Radiation lines highlight the chosen fruit */}
+          {!bursting && (
+            <div className="absolute inset-0 flex items-center justify-center pointer-events-none">
+              <RadiationLines color={color} size={150} count={14} speed={7} />
+            </div>
+          )}
           <div className={bursting ? "animate-squish-out" : ""}>
             <FruitSlice fruit={value} size={96} />
           </div>
