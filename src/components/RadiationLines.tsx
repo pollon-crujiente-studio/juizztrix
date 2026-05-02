@@ -26,7 +26,7 @@ interface Props {
 export default function RadiationLines({
   color = "var(--accent)",
   count = 12,
-  size = 1400,
+  size = 140,
   speed = 6,
   reverse = false,
   thickness = 3,
