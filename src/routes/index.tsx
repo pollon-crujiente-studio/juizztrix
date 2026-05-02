@@ -1187,7 +1187,7 @@ function Arena({
 
   // Cup component reused in both layouts
   const cup1 = (compact = false) => (
-    <div ref={cup1Ref} className={compact ? "shrink-0 scale-[0.78] origin-top" : "shrink-0"}>
+    <div ref={cup1Ref} className="shrink-0">
       <SmoothieCup
         player={1}
         score={state.players[1].score}
@@ -1195,11 +1195,12 @@ function Arena({
         active={state.current === 1 && !state.winner}
         fruitColor={fruitColor(state.players[1].fruit)}
         name={p1Name}
+        compact={compact}
       />
     </div>
   );
   const cup2 = (compact = false) => (
-    <div ref={cup2Ref} className={compact ? "shrink-0 scale-[0.78] origin-top" : "shrink-0"}>
+    <div ref={cup2Ref} className="shrink-0">
       <SmoothieCup
         player={2}
         score={state.players[2].score}
@@ -1207,6 +1208,7 @@ function Arena({
         active={state.current === 2 && !state.winner}
         fruitColor={fruitColor(state.players[2].fruit)}
         name={p2Name}
+        compact={compact}
       />
     </div>
   );
