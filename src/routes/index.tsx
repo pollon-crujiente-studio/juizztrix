@@ -880,108 +880,242 @@ function Arena({
     // eslint-disable-next-line react-hooks/exhaustive-deps
   }, [state.current, state.winner, cpuPlayer, difficulty]);
 
-  return (
-    <div ref={arenaRef} className="relative min-h-screen px-3 py-4 md:py-6 flex flex-col items-center">
-      {/* Top bar: phase badge + settings menu */}
-      <div className="w-full max-w-6xl flex items-start justify-between gap-3 mb-3">
-        <div className="text-display text-2xl md:text-3xl" style={{
+  // Cup component reused in both layouts
+  const cup1 = (compact = false) => (
+    <div ref={cup1Ref} className={compact ? "shrink-0 scale-[0.78] origin-top" : "shrink-0"}>
+      <SmoothieCup
+        player={1}
+        score={state.players[1].score}
+        max={WIN_SCORE}
+        active={state.current === 1 && !state.winner}
+        fruitColor={fruitColor(state.players[1].fruit)}
+        name={p1Name}
+      />
+    </div>
+  );
+  const cup2 = (compact = false) => (
+    <div ref={cup2Ref} className={compact ? "shrink-0 scale-[0.78] origin-top" : "shrink-0"}>
+      <SmoothieCup
+        player={2}
+        score={state.players[2].score}
+        max={WIN_SCORE}
+        active={state.current === 2 && !state.winner}
+        fruitColor={fruitColor(state.players[2].fruit)}
+        name={p2Name}
+      />
+    </div>
+  );
+
+  const phaseBadge = (
+    <div
+      className={`text-display px-3 py-1 rounded-full text-xs sm:text-sm shadow ${
+        state.phase === "twilight"
+          ? "bg-secondary text-secondary-foreground"
+          : "bg-primary text-primary-foreground"
+      }`}
+    >
+      {state.phase === "twilight" ? "🌅 Crepúsculo" : "🌙 Noche"}
+    </div>
+  );
+  const turnBadge = (compact = false) => (
+    <div
+      className={`text-display ${
+        compact ? "text-sm px-3 py-1" : "text-base md:text-lg px-5 py-2"
+      } rounded-full shadow-md text-center`}
+      style={{
+        background: `color-mix(in oklab, ${playerColor} 30%, white)`,
+        border: `2px solid ${playerColor}`,
+      }}
+    >
+      <div className="text-[10px] sm:text-xs opacity-70 leading-tight">Turno de</div>
+      <div className="flex items-center justify-center gap-1.5 leading-tight">
+        <b>{playerName(state.current)}</b>
+        <FruitSliceInline fruit={state.players[state.current].fruit} />
+      </div>
+      {isCpuTurn && (
+        <div className="text-[10px] sm:text-xs opacity-80 mt-0.5">
+          {cpuThinking ? "🤖 pensando…" : "🤖"}
+        </div>
+      )}
+    </div>
+  );
+
+  const recipeQueue = (compact = false) => (
+    <div className={`flex ${compact ? "flex-col" : "items-end"} gap-2 ${compact ? "" : "md:gap-6"}`}>
+      <div className="flex flex-col items-center">
+        <div className="text-display text-[10px] sm:text-xs text-foreground/60 uppercase tracking-wider mb-1">
+          Receta
+        </div>
+        <RecipeCard
+          shape={shapeOverride[0] ?? currentHand[0]}
+          selected
+          onRotate={handleRotate}
+          color={fruitColor(state.players[state.current].fruit)}
+          size={compact ? 18 : 22}
+        />
+      </div>
+      <div className="flex flex-col items-center">
+        <div className="text-display text-[9px] sm:text-[10px] text-foreground/50 uppercase tracking-wider mb-1">
+          Siguientes
+        </div>
+        <div className="flex items-end gap-2">
+          {currentHand.slice(1, 3).map((shape, i) => (
+            <div key={i} className="opacity-70">
+              <RecipeCard
+                shape={shape}
+                color={fruitColor(state.players[state.current].fruit)}
+                size={compact ? 11 : 14}
+                disabled
+              />
+            </div>
+          ))}
+        </div>
+      </div>
+    </div>
+  );
+
+  const boardEl = (
+    <BoardView
+      state={state}
+      selectedShape={selectedShape}
+      clearing={clearing}
+      flipping={flipping}
+      onPlace={handlePlace}
+      cursor={cursor}
+      onCursorChange={setCursor}
+      onRotate={handleRotate}
+      boardWidth={mobile ? mobileBoardSize : undefined}
+      touchMode={mobile}
+    />
+  );
+
+  const topBar = (
+    <div className={`w-full ${mobile ? "" : "max-w-6xl"} flex items-start justify-between gap-3 mb-2 md:mb-3`}>
+      <div
+        className={`text-display ${mobile ? "text-xl" : "text-2xl md:text-3xl"}`}
+        style={{
           background: "var(--gradient-juice)",
           WebkitBackgroundClip: "text",
           WebkitTextFillColor: "transparent",
-        }}>
-          Fruitrix!
-        </div>
-        <div className="flex items-center gap-2">
-          <SettingsMenu
-            open={menuOpen}
-            onToggle={() => { setMenuOpen((v) => !v); playTick(); }}
-            muted={muted}
-            volume={volume}
-            gamepadName={gamepadName}
-            onMuteToggle={() => {
-              const nv = !muted;
-              setMutedState(nv);
-              setMuted(nv);
-            }}
-            onVolumeChange={(v) => {
-              setVolumeState(v);
-              setVolume(v);
-            }}
-            onReset={() => { setMenuOpen(false); reset(); }}
-            onExit={onExit}
-          />
-        </div>
+        }}
+      >
+        Fruitrix!
       </div>
+      <SettingsMenu
+        open={menuOpen}
+        onToggle={() => {
+          setMenuOpen((v) => !v);
+          playTick();
+        }}
+        muted={muted}
+        volume={volume}
+        gamepadName={gamepadName}
+        screenMode={override}
+        onScreenModeChange={setOverride}
+        onMuteToggle={() => {
+          const nv = !muted;
+          setMutedState(nv);
+          setMuted(nv);
+        }}
+        onVolumeChange={(v) => {
+          setVolumeState(v);
+          setVolume(v);
+        }}
+        onReset={() => {
+          setMenuOpen(false);
+          reset();
+        }}
+        onExit={onExit}
+      />
+    </div>
+  );
 
-      {/* Main arena: recipes on top of board (center), phase/turn on the right */}
-      <div className="w-full max-w-6xl grid grid-cols-[1fr,auto] gap-4 md:gap-6 items-start">
-        {/* Center column — recipes (horizontal) + cups around board + controls */}
-        <div className="flex flex-col items-center">
-          {/* Horizontal recipe queue — current piece + 2 next previews */}
-          <div className="flex items-end gap-4 md:gap-6 mb-3">
-            <div className="flex flex-col items-center">
-              <div className="text-display text-xs text-foreground/60 uppercase tracking-wider mb-1">
-                Receta actual
+  // ----- Mobile-specific board sizing -----
+  // Portrait: full viewport width minus a tiny padding.
+  // Landscape: full viewport height minus space reserved for top bar + a small margin.
+  const mobileBoardSize = mobile
+    ? orientation === "portrait"
+      ? Math.min(vw - 16, vh * 0.55)
+      : Math.min(vh - 90, vw * 0.65)
+    : undefined;
+
+  // ---------- MOBILE LAYOUTS ----------
+  if (mobile) {
+    return (
+      <div
+        ref={arenaRef}
+        className="relative min-h-screen flex flex-col items-center px-2 py-2"
+        style={{ minHeight: "100dvh" }}
+      >
+        {topBar}
+
+        {orientation === "portrait" ? (
+          <div className="w-full flex flex-col items-center gap-2">
+            {/* Cups + phase/turn ABOVE the board */}
+            <div className="w-full flex items-start justify-between gap-2 px-1">
+              {cup1(true)}
+              <div className="flex flex-col items-center gap-1.5 flex-1">
+                {phaseBadge}
+                {turnBadge(true)}
               </div>
-              <RecipeCard
-                shape={shapeOverride[0] ?? currentHand[0]}
-                selected
-                onRotate={handleRotate}
-                color={fruitColor(state.players[state.current].fruit)}
-                size={22}
-              />
+              {cup2(true)}
             </div>
-            <div className="flex flex-col items-center">
-              <div className="text-display text-[10px] text-foreground/50 uppercase tracking-wider mb-1">
-                Siguientes
+
+            {/* Board — full width */}
+            {boardEl}
+
+            {/* Recipes BELOW */}
+            <div className="mt-1">{recipeQueue(false)}</div>
+
+            {error && (
+              <div className="mt-1 text-display text-xs px-3 py-1.5 rounded-full bg-destructive text-destructive-foreground shadow">
+                {error}
               </div>
-              <div className="flex items-end gap-3">
-                {currentHand.slice(1, 3).map((shape, i) => (
-                  <div key={i} className="opacity-70">
-                    <RecipeCard
-                      shape={shape}
-                      color={fruitColor(state.players[state.current].fruit)}
-                      size={14}
-                      disabled
-                    />
-                  </div>
-                ))}
-              </div>
-            </div>
+            )}
           </div>
+        ) : (
+          <div className="w-full flex items-center justify-center gap-2">
+            {/* Left side: cups + phase/turn stacked */}
+            <div className="flex flex-col items-center gap-2 shrink-0">
+              {phaseBadge}
+              {turnBadge(true)}
+              <div className="flex gap-1">
+                {cup1(true)}
+                {cup2(true)}
+              </div>
+            </div>
 
-          {/* Cups flank the board horizontally, aligned to its TOP */}
+            {/* Center: board fills the height */}
+            {boardEl}
+
+            {/* Right side: recipes */}
+            <div className="shrink-0">{recipeQueue(true)}</div>
+          </div>
+        )}
+
+        {error && orientation === "landscape" && (
+          <div className="mt-2 text-display text-xs px-3 py-1.5 rounded-full bg-destructive text-destructive-foreground shadow">
+            {error}
+          </div>
+        )}
+        {renderOverlays()}
+      </div>
+    );
+  }
+
+  // ---------- DESKTOP LAYOUT (original) ----------
+  return (
+    <div ref={arenaRef} className="relative min-h-screen px-3 py-4 md:py-6 flex flex-col items-center">
+      {topBar}
+
+      <div className="w-full max-w-6xl grid grid-cols-[1fr,auto] gap-4 md:gap-6 items-start">
+        <div className="flex flex-col items-center">
+          <div className="flex items-end gap-4 md:gap-6 mb-3">{recipeQueue(false)}</div>
+
           <div className="flex items-start gap-3 md:gap-5 w-full justify-center">
-            <div ref={cup1Ref} className="shrink-0">
-              <SmoothieCup
-                player={1}
-                score={state.players[1].score}
-                max={WIN_SCORE}
-                active={state.current === 1 && !state.winner}
-                fruitColor={fruitColor(state.players[1].fruit)}
-                name={p1Name}
-              />
-            </div>
-            <BoardView
-              state={state}
-              selectedShape={selectedShape}
-              clearing={clearing}
-              flipping={flipping}
-              onPlace={handlePlace}
-              cursor={cursor}
-              onCursorChange={setCursor}
-              onRotate={handleRotate}
-            />
-            <div ref={cup2Ref} className="shrink-0">
-              <SmoothieCup
-                player={2}
-                score={state.players[2].score}
-                max={WIN_SCORE}
-                active={state.current === 2 && !state.winner}
-                fruitColor={fruitColor(state.players[2].fruit)}
-                name={p2Name}
-              />
-            </div>
+            {cup1()}
+            {boardEl}
+            {cup2()}
           </div>
 
           {error && (
@@ -991,33 +1125,18 @@ function Arena({
           )}
         </div>
 
-        {/* Right column — Phase badge + turn indicator (where recipes used to be) */}
         <div className="flex flex-col items-center gap-3 self-center">
-          <div className={`text-display px-4 py-1.5 rounded-full text-sm shadow ${
-            state.phase === "twilight" ? "bg-secondary text-secondary-foreground" : "bg-primary text-primary-foreground"
-          }`}>
-            {state.phase === "twilight" ? "🌅 Fase Crepúsculo" : "🌙 Fase Noche"}
-          </div>
-          <div
-            className="text-display text-base md:text-lg px-5 py-2 rounded-full shadow-md text-center"
-            style={{
-              background: `color-mix(in oklab, ${playerColor} 30%, white)`,
-              border: `2px solid ${playerColor}`,
-            }}
-          >
-            <div className="text-xs opacity-70 leading-tight">Turno de</div>
-            <div className="flex items-center justify-center gap-2 leading-tight">
-              <b>{playerName(state.current)}</b>
-              <FruitSliceInline fruit={state.players[state.current].fruit} />
-            </div>
-            {isCpuTurn && (
-              <div className="text-xs opacity-80 mt-1">
-                {cpuThinking ? "🤖 pensando…" : "🤖"}
-              </div>
-            )}
-          </div>
+          {phaseBadge}
+          {turnBadge(false)}
         </div>
       </div>
+      {renderOverlays()}
+    </div>
+  );
+
+  function renderOverlays() {
+    return (
+      <>
 
       {/* Flying fruits overlay (line clear → respective cup) */}
       {flying.length > 0 && (
