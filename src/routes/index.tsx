@@ -424,6 +424,19 @@ function Arena({
   const [volume, setVolumeState] = useState<number>(() => getVolume());
   const [animating, setAnimating] = useState(false);
 
+  // Board skin (cristal / madera / pizarra) — persisted in localStorage.
+  const [boardSkin, setBoardSkinState] = useState<BoardSkin>(() => {
+    if (typeof window === "undefined") return "glass";
+    const v = window.localStorage.getItem("fruitrix:board-skin");
+    return v === "wood" || v === "slate" || v === "glass" ? v : "glass";
+  });
+  const setBoardSkin = (s: BoardSkin) => {
+    setBoardSkinState(s);
+    if (typeof window !== "undefined") {
+      window.localStorage.setItem("fruitrix:board-skin", s);
+    }
+  };
+
   // Mobile mode (auto-detected, with manual override stored in localStorage).
   const { mobile, orientation, override, setOverride, vw, vh } = useMobileMode();
 
