@@ -1284,10 +1284,13 @@ function Arena({
   // ----- Mobile-specific board sizing -----
   // Portrait: full viewport width minus a tiny padding (also bounded by ~55% height).
   // Landscape: full viewport height minus space reserved for top bar + a small margin.
+  // Portrait: subtract page px-2 (16px) + board card p-2 (16px) = 32px chrome,
+  // plus a small safety margin so the 7th column never clips on narrow phones.
+  // Bound by ~50% height to leave room for cups (top) and recipes (bottom).
   const mobileBoardSize = mobile
     ? orientation === "portrait"
-      ? Math.min(vw - 16, vh * 0.55)
-      : Math.min(vh - 90, vw * 0.65)
+      ? Math.min(vw - 36, vh * 0.5)
+      : Math.min(vh - 90, vw * 0.6)
     : undefined;
 
   const boardEl = (
