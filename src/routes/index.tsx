@@ -208,6 +208,8 @@ function BoardSkinPreview({ skin }: { skin: BoardSkin }) {
   );
 }
 
+type HomeStage = "welcome" | "mode" | "fruits" | "board" | "ready";
+
 function Home(props: {
   p1Fruit: FruitId;
   p2Fruit: FruitId;
@@ -226,7 +228,27 @@ function Home(props: {
   onStart: () => void;
   onRules: () => void;
 }) {
+  const [stage, setStage] = useState<HomeStage>("welcome");
+  const [exiting, setExiting] = useState(false);
   const [licuando, setLicuando] = useState(false);
+
+  /** Animate the current stage out, then advance. */
+  const goTo = (next: HomeStage) => {
+    if (exiting) return;
+    playTick();
+    setExiting(true);
+    setTimeout(() => {
+      setStage(next);
+      setExiting(false);
+    }, 320);
+  };
+
+  const goBack = () => {
+    const order: HomeStage[] = ["welcome", "mode", "fruits", "board", "ready"];
+    const idx = order.indexOf(stage);
+    if (idx > 0) goTo(order[idx - 1]);
+  };
+
   const handleStart = () => {
     if (licuando) return;
     setLicuando(true);
@@ -236,135 +258,282 @@ function Home(props: {
       props.onStart();
     }, 850);
   };
+
+  const stageClass = exiting ? "anim-stage-out" : "anim-stage-in";
+  const compactLogo = stage !== "welcome";
+
   return (
-    <div className="min-h-screen flex flex-col items-center justify-center px-4 py-10">
-      <header className="text-center mb-8">
+    <div className="min-h-screen flex flex-col items-center px-4 py-6 md:py-10 overflow-hidden">
+      <header className="text-center mb-4 md:mb-6 transition-all duration-500">
         <h1 className="sr-only">Fruitrix!</h1>
         <img
           src={fruitrixLogo}
           alt="Fruitrix!"
-          className="mx-auto w-auto max-w-[90vw] h-auto max-h-[260px] drop-shadow-xl"
+          className={`mx-auto w-auto h-auto drop-shadow-xl transition-all duration-700 ${
+            compactLogo
+              ? "max-w-[60vw] max-h-[140px]"
+              : "max-w-[90vw] max-h-[280px] anim-wobble-in"
+          }`}
         />
       </header>
 
-      {/* Mode + difficulty */}
-      <div className="glass-board rounded-3xl p-4 mb-6 w-full max-w-3xl">
-        <div className="flex flex-wrap items-center justify-center gap-2 mb-3">
-          <button
-            onClick={() => props.setVsCpu(false)}
-            className={`text-display px-5 py-2 rounded-full transition-transform ${
-              !props.vsCpu ? "bg-primary text-primary-foreground scale-105 shadow" : "bg-white/70 hover:bg-white"
-            }`}
-          >
-            👥 2 Jugadores
-          </button>
-          <button
-            onClick={() => props.setVsCpu(true)}
-            className={`text-display px-5 py-2 rounded-full transition-transform ${
-              props.vsCpu ? "bg-primary text-primary-foreground scale-105 shadow" : "bg-white/70 hover:bg-white"
-            }`}
-          >
-            🤖 vs CPU
-          </button>
-        </div>
-        {props.vsCpu && (
-          <div>
-            <div className="text-display text-sm text-foreground/70 text-center mb-2">
-              Dificultad
+      {/* Stages container — only one visible at a time, animated */}
+      <div className="w-full max-w-3xl flex-1 flex flex-col items-center justify-center">
+        {stage === "welcome" && (
+          <div key="welcome" className={`${stageClass} flex flex-col items-center gap-6`}>
+            <button
+              onClick={() => goTo("mode")}
+              className="text-display text-2xl md:text-3xl px-10 py-5 rounded-full text-primary-foreground shadow-xl hover:scale-105 active:scale-95 transition-transform anim-pulse-call"
+              style={{ background: "var(--gradient-juice)" }}
+            >
+              ¡Pulsa para continuar! 🥤
+            </button>
+            <button
+              onClick={props.onRules}
+              className="text-display text-base px-5 py-2 rounded-full bg-white/80 hover:bg-white text-foreground shadow hover:scale-105 transition-transform"
+            >
+              Cómo se juega
+            </button>
+          </div>
+        )}
+
+        {stage === "mode" && (
+          <div key="mode" className={`${stageClass} w-full flex flex-col items-center`}>
+            <h2 className="text-display text-2xl md:text-4xl mb-6 text-center" style={{ color: "var(--primary)" }}>
+              ¿Contra quién jugarás?
+            </h2>
+            <div className="grid grid-cols-1 md:grid-cols-3 gap-4 w-full">
+              <ModeCard
+                emoji="👥"
+                title="Vs"
+                subtitle="Multijugador local"
+                gradient="linear-gradient(135deg, oklch(0.75 0.18 200), oklch(0.85 0.18 200))"
+                delay={0}
+                onClick={() => {
+                  props.setVsCpu(false);
+                  goTo("fruits");
+                }}
+              />
+              <ModeCard
+                emoji="🤖"
+                title="Solo"
+                subtitle="Local vs CPU"
+                gradient="linear-gradient(135deg, oklch(0.72 0.2 350), oklch(0.85 0.18 350))"
+                delay={0.08}
+                onClick={() => {
+                  props.setVsCpu(true);
+                  goTo("fruits");
+                }}
+              />
+              <ModeCard
+                emoji="🌐"
+                title="Online"
+                subtitle="Próximamente"
+                gradient="linear-gradient(135deg, oklch(0.75 0.15 140), oklch(0.85 0.15 140))"
+                delay={0.16}
+                disabled
+              />
             </div>
-            <div className="grid grid-cols-2 md:grid-cols-5 gap-2">
-              {([0, 1, 2, 3, 4] as Difficulty[]).map((d) => (
-                <button
-                  key={d}
-                  onClick={() => props.setDifficulty(d)}
-                  className={`text-display px-3 py-2 rounded-2xl text-left transition-all ${
-                    props.difficulty === d
-                      ? "bg-accent ring-2 ring-foreground/30 scale-[1.03] shadow"
-                      : "bg-white/70 hover:bg-white"
-                  }`}
-                >
-                  <div className="text-xs opacity-60">Nivel {d}</div>
-                  <div className="text-sm leading-tight">{DIFFICULTY_LABELS[d]}</div>
-                  <div className="text-[10px] opacity-60 leading-tight mt-0.5">{DIFFICULTY_DESC[d]}</div>
-                </button>
-              ))}
+
+            {props.vsCpu && (
+              <div className="anim-float-in mt-6 w-full">
+                <div className="text-display text-sm text-foreground/70 text-center mb-2">
+                  Dificultad
+                </div>
+                <div className="grid grid-cols-2 md:grid-cols-5 gap-2">
+                  {([0, 1, 2, 3, 4] as Difficulty[]).map((d) => (
+                    <button
+                      key={d}
+                      onClick={() => props.setDifficulty(d)}
+                      className={`text-display px-3 py-2 rounded-2xl text-left transition-all ${
+                        props.difficulty === d
+                          ? "bg-accent ring-2 ring-foreground/30 scale-[1.03] shadow"
+                          : "bg-white/70 hover:bg-white"
+                      }`}
+                    >
+                      <div className="text-xs opacity-60">Nivel {d}</div>
+                      <div className="text-sm leading-tight">{DIFFICULTY_LABELS[d]}</div>
+                      <div className="text-[10px] opacity-60 leading-tight mt-0.5">{DIFFICULTY_DESC[d]}</div>
+                    </button>
+                  ))}
+                </div>
+              </div>
+            )}
+
+            <BackButton onClick={goBack} />
+          </div>
+        )}
+
+        {stage === "fruits" && (
+          <div key="fruits" className={`${stageClass} w-full flex flex-col items-center`}>
+            <h2 className="text-display text-2xl md:text-4xl mb-6 text-center" style={{ color: "var(--primary)" }}>
+              Elige vuestras frutas 🍉
+            </h2>
+            <div className="grid md:grid-cols-2 gap-6 w-full">
+              <div className="anim-float-in" style={{ animationDelay: "0ms" }}>
+                <FruitPicker
+                  title="Jugador 1"
+                  color="var(--player1)"
+                  name={props.p1Name}
+                  setName={props.setP1Name}
+                  value={props.p1Fruit}
+                  other={props.p2Fruit}
+                  onChange={props.setP1Fruit}
+                />
+              </div>
+              <div className="anim-float-in" style={{ animationDelay: "120ms" }}>
+                <FruitPicker
+                  title={props.vsCpu ? `CPU · ${DIFFICULTY_LABELS[props.difficulty]}` : "Jugador 2"}
+                  color="var(--player2)"
+                  name={props.p2Name}
+                  setName={props.setP2Name}
+                  value={props.p2Fruit}
+                  other={props.p1Fruit}
+                  onChange={props.setP2Fruit}
+                />
+              </div>
+            </div>
+            <div className="flex gap-3 mt-6">
+              <BackButton onClick={goBack} inline />
+              <button
+                onClick={() => goTo("board")}
+                className="text-display text-lg px-7 py-3 rounded-full text-primary-foreground shadow-lg hover:scale-105 active:scale-95 transition-transform"
+                style={{ background: "var(--gradient-juice)" }}
+              >
+                Continuar →
+              </button>
             </div>
           </div>
         )}
 
-        {/* Board skin picker */}
-        <div className="mt-4">
-          <div className="text-display text-sm text-foreground/70 text-center mb-2">
-            Tablero
-          </div>
-          <div className="grid grid-cols-3 gap-2">
-            {(
-              [
-                { v: "glass" as const, label: "Cristal" },
-                { v: "wood" as const, label: "Madera" },
-                { v: "slate" as const, label: "Pizarra" },
-              ]
-            ).map(({ v, label }) => (
+        {stage === "board" && (
+          <div key="board" className={`${stageClass} w-full flex flex-col items-center`}>
+            <h2 className="text-display text-2xl md:text-4xl mb-6 text-center" style={{ color: "var(--primary)" }}>
+              Elige el tablero 🎲
+            </h2>
+            <div className="grid grid-cols-3 gap-3 md:gap-5 w-full max-w-2xl">
+              {(
+                [
+                  { v: "glass" as const, label: "Cristal" },
+                  { v: "wood" as const, label: "Madera" },
+                  { v: "slate" as const, label: "Pizarra" },
+                ]
+              ).map(({ v, label }, i) => (
+                <button
+                  key={v}
+                  onClick={() => props.setBoardSkin(v)}
+                  className={`anim-float-in text-display rounded-3xl p-4 transition-all flex flex-col items-center gap-2 ${
+                    props.boardSkin === v
+                      ? "ring-4 ring-accent scale-105 shadow-lg"
+                      : "opacity-90 hover:opacity-100 hover:scale-[1.02]"
+                  }`}
+                  style={{
+                    background: props.boardSkin === v ? "oklch(1 0 0 / 0.85)" : "oklch(1 0 0 / 0.55)",
+                    animationDelay: `${i * 90}ms`,
+                  }}
+                >
+                  <BoardSkinPreview skin={v} />
+                  <div className="text-base">{label}</div>
+                </button>
+              ))}
+            </div>
+            <div className="flex gap-3 mt-6">
+              <BackButton onClick={goBack} inline />
               <button
-                key={v}
-                onClick={() => props.setBoardSkin(v)}
-                className={`text-display rounded-2xl p-2 transition-all flex flex-col items-center gap-1.5 ${
-                  props.boardSkin === v
-                    ? "ring-2 ring-foreground/40 scale-[1.03] shadow"
-                    : "opacity-80 hover:opacity-100"
-                }`}
-                style={{
-                  background: props.boardSkin === v ? "var(--accent)" : "oklch(1 0 0 / 0.55)",
-                }}
+                onClick={() => goTo("ready")}
+                className="text-display text-lg px-7 py-3 rounded-full text-primary-foreground shadow-lg hover:scale-105 active:scale-95 transition-transform"
+                style={{ background: "var(--gradient-juice)" }}
               >
-                <BoardSkinPreview skin={v} />
-                <div className="text-sm">{label}</div>
+                Continuar →
               </button>
-            ))}
+            </div>
           </div>
-        </div>
-      </div>
+        )}
 
-      <div className="grid md:grid-cols-2 gap-6 w-full max-w-3xl">
-        <FruitPicker
-          title="Jugador 1"
-          color="var(--player1)"
-          name={props.p1Name}
-          setName={props.setP1Name}
-          value={props.p1Fruit}
-          other={props.p2Fruit}
-          onChange={props.setP1Fruit}
-          bursting={licuando}
-        />
-        <FruitPicker
-          title={props.vsCpu ? `CPU · ${DIFFICULTY_LABELS[props.difficulty]}` : "Jugador 2"}
-          color="var(--player2)"
-          name={props.p2Name}
-          setName={props.setP2Name}
-          value={props.p2Fruit}
-          other={props.p1Fruit}
-          onChange={props.setP2Fruit}
-          bursting={licuando}
-        />
-      </div>
-
-      <div className="flex flex-wrap gap-3 mt-8 justify-center">
-        <button
-          onClick={handleStart}
-          disabled={licuando}
-          className="text-display text-xl px-8 py-4 rounded-full text-primary-foreground shadow-lg hover:scale-105 active:scale-95 transition-transform"
-          style={{ background: "var(--gradient-juice)" }}
-        >
-          ¡A licuar! 🥤
-        </button>
-        <button
-          onClick={props.onRules}
-          className="text-display text-lg px-6 py-4 rounded-full bg-white/80 hover:bg-white text-foreground shadow hover:scale-105 active:scale-95 transition-transform"
-        >
-          Cómo se juega
-        </button>
+        {stage === "ready" && (
+          <div key="ready" className={`${stageClass} flex flex-col items-center gap-6`}>
+            <h2
+              className="text-display text-4xl md:text-6xl text-center"
+              style={{
+                background: "var(--gradient-juice)",
+                WebkitBackgroundClip: "text",
+                WebkitTextFillColor: "transparent",
+              }}
+            >
+              ¿Todo listo?
+            </h2>
+            <div className="flex flex-wrap gap-4 justify-center anim-float-in" style={{ animationDelay: "200ms" }}>
+              <button
+                onClick={handleStart}
+                disabled={licuando}
+                className="text-display text-2xl px-10 py-5 rounded-full text-primary-foreground shadow-xl hover:scale-105 active:scale-95 transition-transform"
+                style={{ background: "var(--gradient-juice)" }}
+              >
+                ¡A licuar! 🥤
+              </button>
+              <button
+                onClick={goBack}
+                disabled={licuando}
+                className="text-display text-lg px-6 py-4 rounded-full bg-white/80 hover:bg-white text-foreground shadow hover:scale-105 active:scale-95 transition-transform"
+              >
+                Espera
+              </button>
+            </div>
+          </div>
+        )}
       </div>
     </div>
+  );
+}
+
+function ModeCard({
+  emoji,
+  title,
+  subtitle,
+  gradient,
+  delay = 0,
+  disabled,
+  onClick,
+}: {
+  emoji: string;
+  title: string;
+  subtitle: string;
+  gradient: string;
+  delay?: number;
+  disabled?: boolean;
+  onClick?: () => void;
+}) {
+  return (
+    <button
+      onClick={onClick}
+      disabled={disabled}
+      className={`anim-float-in relative text-display rounded-3xl p-6 shadow-lg transition-transform ${
+        disabled ? "opacity-50 cursor-not-allowed" : "hover:scale-[1.04] active:scale-95"
+      }`}
+      style={{ background: gradient, animationDelay: `${delay}s` }}
+    >
+      <div className="text-5xl mb-2">{emoji}</div>
+      <div className="text-2xl text-white drop-shadow">{title}</div>
+      <div className="text-sm text-white/85 mt-1">{subtitle}</div>
+      {disabled && (
+        <div className="absolute top-2 right-3 text-[10px] uppercase tracking-wider bg-white/30 text-white px-2 py-0.5 rounded-full">
+          Pronto
+        </div>
+      )}
+    </button>
+  );
+}
+
+function BackButton({ onClick, inline }: { onClick: () => void; inline?: boolean }) {
+  return (
+    <button
+      onClick={onClick}
+      className={`text-display text-sm px-4 py-2 rounded-full bg-white/70 hover:bg-white text-foreground shadow hover:scale-105 active:scale-95 transition-transform ${
+        inline ? "" : "mt-6"
+      }`}
+    >
+      ← Volver
+    </button>
   );
 }
 
