@@ -41,6 +41,17 @@ function Index() {
   const [p2Name, setP2Name] = useState("Jugador 2");
   const [vsCpu, setVsCpu] = useState(false);
   const [difficulty, setDifficulty] = useState<Difficulty>(2);
+  const [boardSkin, setBoardSkinState] = useState<BoardSkin>(() => {
+    if (typeof window === "undefined") return "glass";
+    const v = window.localStorage.getItem("fruitrix:board-skin");
+    return v === "wood" || v === "slate" || v === "glass" ? v : "glass";
+  });
+  const setBoardSkin = (s: BoardSkin) => {
+    setBoardSkinState(s);
+    if (typeof window !== "undefined") {
+      window.localStorage.setItem("fruitrix:board-skin", s);
+    }
+  };
 
   // Intro music: plays while on the home/rules screens, stops when the game starts.
   const introAudioRef = useRef<HTMLAudioElement | null>(null);
@@ -99,6 +110,8 @@ function Index() {
           setVsCpu={setVsCpu}
           difficulty={difficulty}
           setDifficulty={setDifficulty}
+          boardSkin={boardSkin}
+          setBoardSkin={setBoardSkin}
           onStart={() => setScreen("game")}
           onRules={() => setScreen("rules")}
         />
@@ -112,6 +125,8 @@ function Index() {
           p2Name={vsCpu ? `CPU · ${DIFFICULTY_LABELS[difficulty]}` : p2Name}
           cpuPlayer={vsCpu ? 2 : null}
           difficulty={difficulty}
+          boardSkin={boardSkin}
+          setBoardSkin={setBoardSkin}
           onExit={() => setScreen("home")}
         />
       )}
@@ -165,6 +180,34 @@ function Splash({ onDone }: { onDone: () => void }) {
 
 /* ---------------- HOME ---------------- */
 
+function BoardSkinPreview({ skin }: { skin: BoardSkin }) {
+  const wrapClass =
+    skin === "glass" ? "glass-board" : skin === "wood" ? "board-wood" : "board-slate";
+  return (
+    <div className={`${wrapClass} rounded-xl p-1.5`} style={{ width: 64, height: 64 }}>
+      <div
+        className="grid gap-0.5 w-full h-full"
+        style={{ gridTemplateColumns: "repeat(3, 1fr)", gridTemplateRows: "repeat(3, 1fr)" }}
+      >
+        {Array.from({ length: 9 }).map((_, i) => (
+          <div
+            key={i}
+            className={`rounded-[3px] ${skin !== "glass" ? "cell-base" : ""}`}
+            style={
+              skin === "glass"
+                ? {
+                    background: "oklch(1 0 0 / 0.35)",
+                    border: "1px solid oklch(1 0 0 / 0.6)",
+                  }
+                : { borderWidth: "1px", borderStyle: "solid" }
+            }
+          />
+        ))}
+      </div>
+    </div>
+  );
+}
+
 function Home(props: {
   p1Fruit: FruitId;
   p2Fruit: FruitId;
@@ -178,6 +221,8 @@ function Home(props: {
   setVsCpu: (v: boolean) => void;
   difficulty: Difficulty;
   setDifficulty: (d: Difficulty) => void;
+  boardSkin: BoardSkin;
+  setBoardSkin: (s: BoardSkin) => void;
   onStart: () => void;
   onRules: () => void;
 }) {
@@ -246,6 +291,38 @@ function Home(props: {
             </div>
           </div>
         )}
+
+        {/* Board skin picker */}
+        <div className="mt-4">
+          <div className="text-display text-sm text-foreground/70 text-center mb-2">
+            Tablero
+          </div>
+          <div className="grid grid-cols-3 gap-2">
+            {(
+              [
+                { v: "glass" as const, label: "Cristal" },
+                { v: "wood" as const, label: "Madera" },
+                { v: "slate" as const, label: "Pizarra" },
+              ]
+            ).map(({ v, label }) => (
+              <button
+                key={v}
+                onClick={() => props.setBoardSkin(v)}
+                className={`text-display rounded-2xl p-2 transition-all flex flex-col items-center gap-1.5 ${
+                  props.boardSkin === v
+                    ? "ring-2 ring-foreground/40 scale-[1.03] shadow"
+                    : "opacity-80 hover:opacity-100"
+                }`}
+                style={{
+                  background: props.boardSkin === v ? "var(--accent)" : "oklch(1 0 0 / 0.55)",
+                }}
+              >
+                <BoardSkinPreview skin={v} />
+                <div className="text-sm">{label}</div>
+              </button>
+            ))}
+          </div>
+        </div>
       </div>
 
       <div className="grid md:grid-cols-2 gap-6 w-full max-w-3xl">
@@ -399,6 +476,8 @@ function Arena({
   p2Name,
   cpuPlayer,
   difficulty,
+  boardSkin,
+  setBoardSkin,
   onExit,
 }: {
   p1Fruit: FruitId;
@@ -407,6 +486,8 @@ function Arena({
   p2Name: string;
   cpuPlayer: 1 | 2 | null;
   difficulty: Difficulty;
+  boardSkin: BoardSkin;
+  setBoardSkin: (s: BoardSkin) => void;
   onExit: () => void;
 }) {
   const [state, setState] = useState<GameState>(() => createInitialState(p1Fruit, p2Fruit));
@@ -423,19 +504,6 @@ function Arena({
   const [muted, setMutedState] = useState<boolean>(() => isMuted());
   const [volume, setVolumeState] = useState<number>(() => getVolume());
   const [animating, setAnimating] = useState(false);
-
-  // Board skin (cristal / madera / pizarra) — persisted in localStorage.
-  const [boardSkin, setBoardSkinState] = useState<BoardSkin>(() => {
-    if (typeof window === "undefined") return "glass";
-    const v = window.localStorage.getItem("fruitrix:board-skin");
-    return v === "wood" || v === "slate" || v === "glass" ? v : "glass";
-  });
-  const setBoardSkin = (s: BoardSkin) => {
-    setBoardSkinState(s);
-    if (typeof window !== "undefined") {
-      window.localStorage.setItem("fruitrix:board-skin", s);
-    }
-  };
 
   // Mobile mode (auto-detected, with manual override stored in localStorage).
   const { mobile, orientation, override, setOverride, vw, vh } = useMobileMode();
