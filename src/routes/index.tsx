@@ -1246,6 +1246,8 @@ function SettingsMenu({
   muted,
   volume,
   gamepadName,
+  screenMode,
+  onScreenModeChange,
   onMuteToggle,
   onVolumeChange,
   onReset,
@@ -1256,6 +1258,8 @@ function SettingsMenu({
   muted: boolean;
   volume: number;
   gamepadName: string | null;
+  screenMode: MobileOverride;
+  onScreenModeChange: (v: MobileOverride) => void;
   onMuteToggle: () => void;
   onVolumeChange: (v: number) => void;
   onReset: () => void;
