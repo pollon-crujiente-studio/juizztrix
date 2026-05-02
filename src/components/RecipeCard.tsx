@@ -1,5 +1,6 @@
 import type { TetroShape } from "@/game/types";
 import { shapeBounds } from "@/game/tetrominoes";
+import { useEffect, useRef, useState } from "react";
 
 interface Props {
   shape: TetroShape;
@@ -14,6 +15,24 @@ interface Props {
 export default function RecipeCard({ shape, selected, onClick, onRotate, color, size = 22, disabled }: Props) {
   const { w, h } = shapeBounds(shape);
   const cellSize = size;
+  // Square container: side = max possible shape dimension * cellSize, so the
+  // card never resizes when the piece rotates and the board doesn't shift.
+  const MAX_DIM = 4; // largest tetromino bounding box dimension
+  const inner = MAX_DIM * cellSize + (MAX_DIM - 1) * 2;
+  const gridW = w * cellSize + (w - 1) * 2;
+  const gridH = h * cellSize + (h - 1) * 2;
+
+  // Rotation animation: only on the selected (current) recipe.
+  const [rotateAnim, setRotateAnim] = useState(0);
+  const prevShapeRef = useRef<TetroShape | null>(null);
+  useEffect(() => {
+    const prev = prevShapeRef.current;
+    prevShapeRef.current = shape;
+    if (selected && prev && prev !== shape) {
+      setRotateAnim((n) => n + 1);
+    }
+  }, [shape, selected]);
+
   return (
     <div
       className={`relative rounded-2xl p-3 transition-all cursor-pointer select-none ${
@@ -24,29 +43,38 @@ export default function RecipeCard({ shape, selected, onClick, onRotate, color, 
       onClick={onClick}
     >
       <div
-        className="grid gap-0.5 mx-auto"
+        className="relative mx-auto flex items-center justify-center"
         style={{
-          gridTemplateColumns: `repeat(${w}, ${cellSize}px)`,
-          gridTemplateRows: `repeat(${h}, ${cellSize}px)`,
-          width: w * cellSize + (w - 1) * 2,
-          height: h * cellSize + (h - 1) * 2,
+          width: inner,
+          height: inner,
         }}
       >
-        {Array.from({ length: w * h }).map((_, i) => {
-          const x = i % w;
-          const y = Math.floor(i / w);
-          const filled = shape.some((c) => c.x === x && c.y === y);
-          return (
-            <div
-              key={i}
-              className="rounded-md"
-              style={{
-                background: filled ? color : "transparent",
-                boxShadow: filled ? "inset 0 -2px 0 rgba(0,0,0,0.15), inset 0 2px 0 rgba(255,255,255,0.4)" : undefined,
-              }}
-            />
-          );
-        })}
+        <div
+          key={selected ? rotateAnim : "static"}
+          className={`grid gap-0.5 ${selected && rotateAnim > 0 ? "animate-recipe-rotate" : ""}`}
+          style={{
+            gridTemplateColumns: `repeat(${w}, ${cellSize}px)`,
+            gridTemplateRows: `repeat(${h}, ${cellSize}px)`,
+            width: gridW,
+            height: gridH,
+          }}
+        >
+          {Array.from({ length: w * h }).map((_, i) => {
+            const x = i % w;
+            const y = Math.floor(i / w);
+            const filled = shape.some((c) => c.x === x && c.y === y);
+            return (
+              <div
+                key={i}
+                className="rounded-md"
+                style={{
+                  background: filled ? color : "transparent",
+                  boxShadow: filled ? "inset 0 -2px 0 rgba(0,0,0,0.15), inset 0 2px 0 rgba(255,255,255,0.4)" : undefined,
+                }}
+              />
+            );
+          })}
+        </div>
       </div>
       {selected && onRotate && (
         <button
