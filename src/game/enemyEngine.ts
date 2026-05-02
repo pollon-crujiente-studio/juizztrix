@@ -5,7 +5,7 @@ import { rotateCW } from "./tetrominoes";
 export type Difficulty = 0 | 1 | 2 | 3 | 4;
 
 export const DIFFICULTY_LABELS: Record<Difficulty, string> = {
-  0: "Aprendiz",
+  0: "Pinche Aprendiz",
   1: "Ayudante de Cocina",
   2: "Barman con Estilo",
   3: "Mixólogo Experto",
@@ -34,10 +34,7 @@ function uniqueRotations(shape: TetroShape): { shape: TetroShape; rotations: num
   const seen = new Set<string>();
   let s = shape;
   for (let r = 0; r < 4; r++) {
-    const key = s
-      .map((c) => `${c.x},${c.y}`)
-      .sort()
-      .join("|");
+    const key = s.map((c) => `${c.x},${c.y}`).sort().join("|");
     if (!seen.has(key)) {
       seen.add(key);
       out.push({ shape: s, rotations: r });
@@ -51,14 +48,7 @@ function cloneBoard(b: Board): Board {
   return b.map((row) => row.slice());
 }
 
-function applyMoveOnBoard(
-  state: GameState,
-  shape: TetroShape,
-  ox: number,
-  oy: number,
-  fruit: FruitId,
-  owner: Player,
-): Board {
+function applyMoveOnBoard(state: GameState, shape: TetroShape, ox: number, oy: number, fruit: FruitId, owner: Player): Board {
   const b = cloneBoard(state.board);
   const opponent: Player = owner === 1 ? 2 : 1;
   const oppFruit = state.players[opponent].fruit;
@@ -85,10 +75,8 @@ function bestRunForFruit(board: Board, fruit: FruitId): { len: number; openLine:
       if (c && c.fruit === fruit) count++;
       else if (c && c.fruit !== fruit) blocked = true;
     }
-    if (count > bestLen) {
-      bestLen = count;
-      bestOpen = !blocked;
-    } else if (count === bestLen && !blocked) bestOpen = true;
+    if (count > bestLen) { bestLen = count; bestOpen = !blocked; }
+    else if (count === bestLen && !blocked) bestOpen = true;
   }
   for (let x = 0; x < SIZE; x++) {
     let count = 0;
@@ -98,10 +86,8 @@ function bestRunForFruit(board: Board, fruit: FruitId): { len: number; openLine:
       if (c && c.fruit === fruit) count++;
       else if (c && c.fruit !== fruit) blocked = true;
     }
-    if (count > bestLen) {
-      bestLen = count;
-      bestOpen = !blocked;
-    } else if (count === bestLen && !blocked) bestOpen = true;
+    if (count > bestLen) { bestLen = count; bestOpen = !blocked; }
+    else if (count === bestLen && !blocked) bestOpen = true;
   }
   return { len: bestLen, openLine: bestOpen };
 }
@@ -111,10 +97,7 @@ function completesLine(board: Board, fruit: FruitId): boolean {
     let ok = true;
     for (let x = 0; x < SIZE; x++) {
       const c = board[y][x];
-      if (!c || c.fruit !== fruit) {
-        ok = false;
-        break;
-      }
+      if (!c || c.fruit !== fruit) { ok = false; break; }
     }
     if (ok) return true;
   }
@@ -122,10 +105,7 @@ function completesLine(board: Board, fruit: FruitId): boolean {
     let ok = true;
     for (let y = 0; y < SIZE; y++) {
       const c = board[y][x];
-      if (!c || c.fruit !== fruit) {
-        ok = false;
-        break;
-      }
+      if (!c || c.fruit !== fruit) { ok = false; break; }
     }
     if (ok) return true;
   }
@@ -212,12 +192,8 @@ function level1(state: GameState, ai: Player, moves: AIMove[]): AIMove {
   for (const m of moves) {
     const nb = applyMoveOnBoard(state, m.shape, m.x, m.y, aiFruit, ai);
     const run = bestRunForFruit(nb, aiFruit);
-    const s =
-      run.len * 100 + (completesLine(nb, aiFruit) ? 10000 : 0) + centerBonus(getPlacementCells(m.shape, m.x, m.y));
-    if (s > bestScore) {
-      bestScore = s;
-      best = m;
-    }
+    const s = run.len * 100 + (completesLine(nb, aiFruit) ? 10000 : 0) + centerBonus(getPlacementCells(m.shape, m.x, m.y));
+    if (s > bestScore) { bestScore = s; best = m; }
   }
   return best;
 }
@@ -262,14 +238,10 @@ function simulateMove(state: GameState, move: AIMove, mover: Player): GameState 
     let ok = true;
     for (let x = 1; x < SIZE; x++) {
       const c = board[y][x];
-      if (!c || c.fruit !== first.fruit) {
-        ok = false;
-        break;
-      }
+      if (!c || c.fruit !== first.fruit) { ok = false; break; }
     }
     if (ok) {
-      const owner: Player | null =
-        newPlayers[1].fruit === first.fruit ? 1 : newPlayers[2].fruit === first.fruit ? 2 : null;
+      const owner: Player | null = newPlayers[1].fruit === first.fruit ? 1 : newPlayers[2].fruit === first.fruit ? 2 : null;
       if (owner) newPlayers[owner].score += 1;
       for (let x = 0; x < SIZE; x++) board[y][x] = null;
     }
@@ -280,14 +252,10 @@ function simulateMove(state: GameState, move: AIMove, mover: Player): GameState 
     let ok = true;
     for (let y = 1; y < SIZE; y++) {
       const c = board[y][x];
-      if (!c || c.fruit !== first.fruit) {
-        ok = false;
-        break;
-      }
+      if (!c || c.fruit !== first.fruit) { ok = false; break; }
     }
     if (ok) {
-      const owner: Player | null =
-        newPlayers[1].fruit === first.fruit ? 1 : newPlayers[2].fruit === first.fruit ? 2 : null;
+      const owner: Player | null = newPlayers[1].fruit === first.fruit ? 1 : newPlayers[2].fruit === first.fruit ? 2 : null;
       if (owner) newPlayers[owner].score += 1;
       for (let y = 0; y < SIZE; y++) board[y][x] = null;
     }
@@ -305,14 +273,7 @@ function simulateMove(state: GameState, move: AIMove, mover: Player): GameState 
   };
 }
 
-function minimax(
-  state: GameState,
-  depth: number,
-  alpha: number,
-  beta: number,
-  maximizing: boolean,
-  ai: Player,
-): number {
+function minimax(state: GameState, depth: number, alpha: number, beta: number, maximizing: boolean, ai: Player): number {
   if (depth === 0) return evalState(state, ai);
   const mover = state.current;
   const moves = getAllValidMoves(state, mover);
@@ -360,10 +321,7 @@ function levelMinimax(state: GameState, ai: Player, moves: AIMove[], depth: numb
   for (const { m } of ranked) {
     const child = simulateMove(state, m, ai);
     const v = minimax(child, depth - 1, alpha, beta, false, ai);
-    if (v > bestVal) {
-      bestVal = v;
-      best = m;
-    }
+    if (v > bestVal) { bestVal = v; best = m; }
     alpha = Math.max(alpha, v);
   }
   return best;
@@ -376,16 +334,11 @@ export function getBestMove(state: GameState, difficulty: Difficulty, ai: Player
   const moves = getAllValidMoves(state, ai);
   if (moves.length === 0) return null;
   switch (difficulty) {
-    case 0:
-      return level0(moves);
-    case 1:
-      return level1(state, ai, moves);
-    case 2:
-      return level2(state, ai, moves);
-    case 3:
-      return levelMinimax(state, ai, moves, 2);
-    case 4:
-      return levelMinimax(state, ai, moves, 4);
+    case 0: return level0(moves);
+    case 1: return level1(state, ai, moves);
+    case 2: return level2(state, ai, moves);
+    case 3: return levelMinimax(state, ai, moves, 2);
+    case 4: return levelMinimax(state, ai, moves, 4);
   }
 }
 
