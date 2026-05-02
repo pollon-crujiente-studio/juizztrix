@@ -1172,7 +1172,7 @@ function Arena({
           : "bg-primary text-primary-foreground"
       }`}
     >
-      {state.phase === "twilight" ? "🌅 Crepúsculo" : "🌙 Noche"}
+      {state.phase === "twilight" ? "☀️ Sunny Splash!" : "🌇 Golden Hour"}
     </div>
   );
   const turnBadge = (compact = false) => (
