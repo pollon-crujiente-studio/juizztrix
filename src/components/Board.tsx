@@ -4,6 +4,8 @@ import { SIZE, canPlace, getPlacementCells } from "@/game/engine";
 import FruitSlice, { fruitColor } from "./FruitSlice";
 import LiquidSplash from "./LiquidSplash";
 
+export type BoardSkin = "glass" | "wood" | "slate";
+
 interface Props {
   state: GameState;
   selectedShape: TetroShape | null;
@@ -17,6 +19,8 @@ interface Props {
   boardWidth?: number;
   /** Enable touch-drag-to-place + two-finger-rotate gesture handling. */
   touchMode?: boolean;
+  /** Visual style of the board frame and cells. */
+  skin?: BoardSkin;
 }
 
 export default function BoardView({
@@ -30,6 +34,7 @@ export default function BoardView({
   onRotate,
   boardWidth,
   touchMode,
+  skin = "glass",
 }: Props) {
   const [hoverInternal, setHoverInternal] = useState<{ x: number; y: number } | null>(null);
   const hover = cursor !== undefined ? cursor : hoverInternal;
