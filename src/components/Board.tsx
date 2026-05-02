@@ -277,7 +277,7 @@ export default function BoardView({
                   setHover({ x, y });
                   onRotate?.();
                 }}
-                className={`aspect-square rounded-lg relative transition-colors flex items-center justify-center ${
+                className={`aspect-square rounded-lg relative flex items-center justify-center ${
                   !isPreview && skin !== "glass" ? "cell-base" : ""
                 }`}
                 style={
