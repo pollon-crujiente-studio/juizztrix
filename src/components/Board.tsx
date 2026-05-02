@@ -205,8 +205,12 @@ export default function BoardView({
 
   return (
     <div className="relative">
-      <div className="absolute inset-0 overflow-hidden rounded-3xl pointer-events-none">
-        {Array.from({ length: 14 }).map((_, i) => (
+      <div
+        className="absolute inset-0 overflow-hidden rounded-3xl pointer-events-none"
+        // Background bubbles: cheaper on mobile (fewer + simpler).
+        style={{ contain: "strict" }}
+      >
+        {Array.from({ length: typeof window !== "undefined" && window.innerWidth < 768 ? 6 : 14 }).map((_, i) => (
           <div
             key={i}
             className="absolute rounded-full bg-white/40"
@@ -215,6 +219,8 @@ export default function BoardView({
               height: 8 + (i % 4) * 6,
               left: `${(i * 73) % 95}%`,
               bottom: -20,
+              willChange: "transform, opacity",
+              transform: "translateZ(0)",
               animation: `bubble-rise ${6 + (i % 5)}s linear ${i * 0.4}s infinite`,
             }}
           />
