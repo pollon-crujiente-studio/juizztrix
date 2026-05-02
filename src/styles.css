@@ -301,3 +301,8 @@
   0%, 80% { opacity: 1; }
   100% { opacity: 0; }
 }
+
+@keyframes radiation-spin {
+  from { transform: rotate(0deg); }
+  to { transform: rotate(360deg); }
+}
