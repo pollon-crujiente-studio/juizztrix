@@ -622,8 +622,8 @@ function Rules({ onBack }: { onBack: () => void }) {
         <ol className="space-y-3 text-foreground/80 list-decimal list-inside">
           <li><b>Objetivo:</b> sé el primero en preparar 5 smoothies maestros (5 líneas de 5 rodajas iguales).</li>
           <li><b>Tabla 7×7:</b> en tu turno, elige una carta de receta (tetromino), rótala con ↻ y colócala en la tabla.</li>
-          <li><b>Fase Crepúsculo:</b> no se pueden solapar rodajas. Corte limpio.</li>
-          <li><b>Fase Noche:</b> cuando ya no se puede colocar sin solapar, ¡la barra explota! Ahora puedes solapar, pero solo exprimir <b>3 rodajas rivales</b> por turno.</li>
+          <li><b>Sunny Splash!:</b> no se pueden solapar rodajas. Corte limpio.</li>
+          <li><b>Golden Hour:</b> cuando ya no se puede colocar sin solapar, ¡la barra explota! Ahora puedes solapar, pero solo exprimir <b>3 rodajas rivales</b> por turno.</li>
           <li><b>Línea de 5:</b> al alinear 5 rodajas iguales en fila o columna, las frutas caen en la licuadora y sumas un smoothie.</li>
         </ol>
         <button
