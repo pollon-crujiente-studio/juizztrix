@@ -9,6 +9,7 @@ import RecipeCard from "@/components/RecipeCard";
 import SmoothieCup from "@/components/SmoothieCup";
 import LiquidSplash from "@/components/LiquidSplash";
 import RadiationLines from "@/components/RadiationLines";
+import Fireworks from "@/components/Fireworks";
 import { getBestMove, thinkDelayMs, DIFFICULTY_LABELS, DIFFICULTY_DESC, type Difficulty } from "@/game/enemyEngine";
 import {
   playApplause,
@@ -621,8 +622,8 @@ function Rules({ onBack }: { onBack: () => void }) {
         <ol className="space-y-3 text-foreground/80 list-decimal list-inside">
           <li><b>Objetivo:</b> sé el primero en preparar 5 smoothies maestros (5 líneas de 5 rodajas iguales).</li>
           <li><b>Tabla 7×7:</b> en tu turno, elige una carta de receta (tetromino), rótala con ↻ y colócala en la tabla.</li>
-          <li><b>Fase Crepúsculo:</b> no se pueden solapar rodajas. Corte limpio.</li>
-          <li><b>Fase Noche:</b> cuando ya no se puede colocar sin solapar, ¡la barra explota! Ahora puedes solapar, pero solo exprimir <b>3 rodajas rivales</b> por turno.</li>
+          <li><b>Sunny Splash!:</b> no se pueden solapar rodajas. Corte limpio.</li>
+          <li><b>Golden Hour:</b> cuando ya no se puede colocar sin solapar, ¡la barra explota! Ahora puedes solapar, pero solo exprimir <b>3 rodajas rivales</b> por turno.</li>
           <li><b>Línea de 5:</b> al alinear 5 rodajas iguales en fila o columna, las frutas caen en la licuadora y sumas un smoothie.</li>
         </ol>
         <button
@@ -673,6 +674,9 @@ function Arena({
   const [muted, setMutedState] = useState<boolean>(() => isMuted());
   const [volume, setVolumeState] = useState<number>(() => getVolume());
   const [animating, setAnimating] = useState(false);
+  // Finale: when a winner is set, show fireworks/night-beach background first,
+  // then reveal the result overlay after a short delay.
+  const [showWinOverlay, setShowWinOverlay] = useState(false);
 
   // Mobile mode (auto-detected, with manual override stored in localStorage).
   const { mobile, orientation, override, setOverride, vw, vh } = useMobileMode();
@@ -734,11 +738,22 @@ function Arena({
   // Sync the global background gradient with the current phase.
   useEffect(() => {
     const root = document.documentElement;
-    root.dataset.phase = state.phase;
+    root.dataset.phase = state.winner ? "finale" : state.phase;
     return () => {
       delete root.dataset.phase;
     };
-  }, [state.phase]);
+  }, [state.phase, state.winner]);
+
+  // When the game is won, delay the result overlay so the night-beach
+  // transition + first fireworks are visible before the modal appears.
+  useEffect(() => {
+    if (!state.winner) {
+      setShowWinOverlay(false);
+      return;
+    }
+    const t = setTimeout(() => setShowWinOverlay(true), 2200);
+    return () => clearTimeout(t);
+  }, [state.winner]);
 
   const currentHand = state.sharedHand;
   const selectedShape =
@@ -1171,7 +1186,7 @@ function Arena({
           : "bg-primary text-primary-foreground"
       }`}
     >
-      {state.phase === "twilight" ? "🌅 Crepúsculo" : "🌙 Noche"}
+      {state.phase === "twilight" ? "☀️ Sunny Splash!" : "🌇 Golden Hour"}
     </div>
   );
   const turnBadge = (compact = false) => (
@@ -1431,7 +1446,7 @@ function Arena({
               color: "white",
             }}
           >
-            🌙 ¡FASE NOCHE!
+            🌇 ¡GOLDEN HOUR!
           </div>
         </div>
       )}
@@ -1457,8 +1472,11 @@ function Arena({
         </div>
       )}
 
-      {/* Win overlay */}
-      {state.winner && (
+      {/* Finale fireworks: keep launching while the game is over */}
+      {state.winner && <Fireworks />}
+
+      {/* Win overlay (delayed so finale scene reads first) */}
+      {state.winner && showWinOverlay && (
         <div className="fixed inset-0 z-50 bg-black/40 backdrop-blur-sm flex items-center justify-center px-4">
           <div className="bg-white rounded-3xl p-8 max-w-md w-full text-center shadow-2xl animate-pop-in">
             <div className="text-7xl mb-2">🏆</div>
