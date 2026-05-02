@@ -23,6 +23,7 @@ import {
   playTick,
 } from "@/lib/sounds";
 import { setMuted, isMuted, setVolume, getVolume } from "@/lib/sounds";
+import { registerMusic, unregisterMusic } from "@/lib/sounds";
 import { Settings, X, RotateCcw, LogOut, Volume2, VolumeX, Smartphone, Monitor, Wand2, Sparkles, TreePine, Square } from "lucide-react";
 import introMusicUrl from "@/assets/Fruitrix_Welcome_Splash.mp3";
 import gameMusicUrl from "@/assets/sunshine-preparation.mp3";
@@ -64,14 +65,14 @@ function Index() {
     if (!introAudioRef.current) {
       const a = new Audio(introMusicUrl);
       a.loop = true;
-      a.volume = 0.5;
       introAudioRef.current = a;
+      registerMusic(a);
     }
     if (!gameAudioRef.current) {
       const g = new Audio(gameMusicUrl);
       g.loop = true;
-      g.volume = 0.45;
       gameAudioRef.current = g;
+      registerMusic(g);
     }
     const audio = introAudioRef.current;
     const gameAudio = gameAudioRef.current;
@@ -112,10 +113,16 @@ function Index() {
   }, [screen]);
   useEffect(() => {
     return () => {
-      introAudioRef.current?.pause();
-      introAudioRef.current = null;
-      gameAudioRef.current?.pause();
-      gameAudioRef.current = null;
+      if (introAudioRef.current) {
+        introAudioRef.current.pause();
+        unregisterMusic(introAudioRef.current);
+        introAudioRef.current = null;
+      }
+      if (gameAudioRef.current) {
+        gameAudioRef.current.pause();
+        unregisterMusic(gameAudioRef.current);
+        gameAudioRef.current = null;
+      }
     };
   }, []);
 
