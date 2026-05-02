@@ -1271,6 +1271,8 @@ function SettingsMenu({
   gamepadName,
   screenMode,
   onScreenModeChange,
+  boardSkin,
+  onBoardSkinChange,
   onMuteToggle,
   onVolumeChange,
   onReset,
@@ -1283,6 +1285,8 @@ function SettingsMenu({
   gamepadName: string | null;
   screenMode: MobileOverride;
   onScreenModeChange: (v: MobileOverride) => void;
+  boardSkin: BoardSkin;
+  onBoardSkinChange: (v: BoardSkin) => void;
   onMuteToggle: () => void;
   onVolumeChange: (v: number) => void;
   onReset: () => void;
