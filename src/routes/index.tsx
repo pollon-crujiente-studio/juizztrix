@@ -1227,8 +1227,9 @@ function Arena({
           </div>
         </div>
       )}
-    </div>
-  );
+      </>
+    );
+  }
 }
 
 function FruitSliceInline({ fruit }: { fruit: FruitId }) {
