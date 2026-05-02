@@ -974,6 +974,15 @@ function Arena({
     </div>
   );
 
+  // ----- Mobile-specific board sizing -----
+  // Portrait: full viewport width minus a tiny padding (also bounded by ~55% height).
+  // Landscape: full viewport height minus space reserved for top bar + a small margin.
+  const mobileBoardSize = mobile
+    ? orientation === "portrait"
+      ? Math.min(vw - 16, vh * 0.55)
+      : Math.min(vh - 90, vw * 0.65)
+    : undefined;
+
   const boardEl = (
     <BoardView
       state={state}
@@ -1029,15 +1038,6 @@ function Arena({
       />
     </div>
   );
-
-  // ----- Mobile-specific board sizing -----
-  // Portrait: full viewport width minus a tiny padding.
-  // Landscape: full viewport height minus space reserved for top bar + a small margin.
-  const mobileBoardSize = mobile
-    ? orientation === "portrait"
-      ? Math.min(vw - 16, vh * 0.55)
-      : Math.min(vh - 90, vw * 0.65)
-    : undefined;
 
   // ---------- MOBILE LAYOUTS ----------
   if (mobile) {
