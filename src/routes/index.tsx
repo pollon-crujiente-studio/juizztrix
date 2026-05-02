@@ -4,7 +4,7 @@ import type { FruitId, GameState, TetroShape } from "@/game/types";
 import { createInitialState, place, SIZE, WIN_SCORE, canPlace } from "@/game/engine";
 import { rotateCW } from "@/game/tetrominoes";
 import FruitSlice, { fruitColor, fruitLabel } from "@/components/FruitSlice";
-import BoardView from "@/components/Board";
+import BoardView, { type BoardSkin } from "@/components/Board";
 import RecipeCard from "@/components/RecipeCard";
 import SmoothieCup from "@/components/SmoothieCup";
 import LiquidSplash from "@/components/LiquidSplash";
@@ -22,7 +22,7 @@ import {
   playTick,
 } from "@/lib/sounds";
 import { setMuted, isMuted, setVolume, getVolume } from "@/lib/sounds";
-import { Settings, X, RotateCcw, LogOut, Volume2, VolumeX, Smartphone, Monitor, Wand2 } from "lucide-react";
+import { Settings, X, RotateCcw, LogOut, Volume2, VolumeX, Smartphone, Monitor, Wand2, Sparkles, TreePine, Square } from "lucide-react";
 import introMusicUrl from "@/assets/Fruitrix_Welcome_Splash.mp3";
 import fruitrixLogo from "@/assets/fruitrix-logo.png";
 import { useMobileMode, type MobileOverride } from "@/hooks/use-mobile-mode";
