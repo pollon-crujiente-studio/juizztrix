@@ -15,7 +15,7 @@ const STYLES: Record<
   kiwi: { rind: "oklch(0.45 0.1 100)", flesh: "var(--fruit-kiwi)", flesh2: "oklch(0.88 0.14 130)", seed: "oklch(0.2 0.04 240)", label: "Kiwi" },
   watermelon: { rind: "var(--fruit-kiwi-dark)", flesh: "var(--fruit-watermelon)", flesh2: "oklch(0.85 0.18 20)", seed: "oklch(0.2 0.05 260)", label: "Sandía" },
   lemon: { rind: "var(--fruit-lemon-dark)", flesh: "var(--fruit-lemon)", flesh2: "oklch(0.97 0.1 100)", seed: "oklch(0.97 0.08 95)", label: "Limón" },
-  melon: { rind: "oklch(0.65 0.12 95)", flesh: "var(--fruit-melon)", flesh2: "oklch(0.92 0.1 130)", seed: "oklch(0.92 0.08 130)", label: "Melón" },
+  melon: { rind: "oklch(0.6 0.14 60)", flesh: "oklch(0.78 0.16 55)", flesh2: "oklch(0.86 0.14 65)", seed: "oklch(0.95 0.05 80)", label: "Melón" },
   grapefruit: { rind: "var(--fruit-grapefruit-dark)", flesh: "var(--fruit-grapefruit)", flesh2: "oklch(0.88 0.12 25)", seed: "oklch(0.95 0.06 30)", label: "Pomelo" },
 };
 
