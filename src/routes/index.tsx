@@ -1296,8 +1296,8 @@ function Arena({
       flipping={flipping}
       onPlace={handlePlace}
       cursor={cursor}
-      onCursorChange={setCursor}
-      onRotate={handleRotate}
+      onCursorChange={inputLocked ? () => {} : setCursor}
+      onRotate={inputLocked ? () => {} : handleRotate}
       boardWidth={mobile ? mobileBoardSize : undefined}
       touchMode={mobile}
       skin={boardSkin}
