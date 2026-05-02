@@ -1472,8 +1472,11 @@ function Arena({
         </div>
       )}
 
-      {/* Win overlay */}
-      {state.winner && (
+      {/* Finale fireworks: keep launching while the game is over */}
+      {state.winner && <Fireworks />}
+
+      {/* Win overlay (delayed so finale scene reads first) */}
+      {state.winner && showWinOverlay && (
         <div className="fixed inset-0 z-50 bg-black/40 backdrop-blur-sm flex items-center justify-center px-4">
           <div className="bg-white rounded-3xl p-8 max-w-md w-full text-center shadow-2xl animate-pop-in">
             <div className="text-7xl mb-2">🏆</div>
