@@ -41,6 +41,17 @@ function Index() {
   const [p2Name, setP2Name] = useState("Jugador 2");
   const [vsCpu, setVsCpu] = useState(false);
   const [difficulty, setDifficulty] = useState<Difficulty>(2);
+  const [boardSkin, setBoardSkinState] = useState<BoardSkin>(() => {
+    if (typeof window === "undefined") return "glass";
+    const v = window.localStorage.getItem("fruitrix:board-skin");
+    return v === "wood" || v === "slate" || v === "glass" ? v : "glass";
+  });
+  const setBoardSkin = (s: BoardSkin) => {
+    setBoardSkinState(s);
+    if (typeof window !== "undefined") {
+      window.localStorage.setItem("fruitrix:board-skin", s);
+    }
+  };
 
   // Intro music: plays while on the home/rules screens, stops when the game starts.
   const introAudioRef = useRef<HTMLAudioElement | null>(null);
@@ -99,6 +110,8 @@ function Index() {
           setVsCpu={setVsCpu}
           difficulty={difficulty}
           setDifficulty={setDifficulty}
+          boardSkin={boardSkin}
+          setBoardSkin={setBoardSkin}
           onStart={() => setScreen("game")}
           onRules={() => setScreen("rules")}
         />
@@ -112,6 +125,8 @@ function Index() {
           p2Name={vsCpu ? `CPU · ${DIFFICULTY_LABELS[difficulty]}` : p2Name}
           cpuPlayer={vsCpu ? 2 : null}
           difficulty={difficulty}
+          boardSkin={boardSkin}
+          setBoardSkin={setBoardSkin}
           onExit={() => setScreen("home")}
         />
       )}
