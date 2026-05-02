@@ -735,11 +735,11 @@ function Arena({
   // Sync the global background gradient with the current phase.
   useEffect(() => {
     const root = document.documentElement;
-    root.dataset.phase = state.phase;
+    root.dataset.phase = state.winner ? "finale" : state.phase;
     return () => {
       delete root.dataset.phase;
     };
-  }, [state.phase]);
+  }, [state.phase, state.winner]);
 
   const currentHand = state.sharedHand;
   const selectedShape =
