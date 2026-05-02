@@ -1432,7 +1432,7 @@ function Arena({
               color: "white",
             }}
           >
-            🌙 ¡FASE NOCHE!
+            🌇 ¡GOLDEN HOUR!
           </div>
         </div>
       )}
