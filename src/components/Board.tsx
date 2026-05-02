@@ -45,6 +45,32 @@ export default function BoardView({
   const gridRef = useRef<HTMLDivElement | null>(null);
   const board: Board = state.board;
 
+  // Measure the actual cell size so fruits fit perfectly inside (touching the
+  // cell walls but never overflowing them — overflow was deforming the board
+  // on narrow mobile portrait viewports).
+  const [cellPx, setCellPx] = useState<number>(0);
+  useEffect(() => {
+    const grid = gridRef.current;
+    if (!grid) return;
+    const update = () => {
+      const r = grid.getBoundingClientRect();
+      // grid uses gap-1 (4px) on mobile, gap-1.5 (6px) on md+. Approximate via
+      // computed style for accuracy.
+      const cs = window.getComputedStyle(grid);
+      const gap = parseFloat(cs.columnGap || cs.gap || "0") || 0;
+      const inner = r.width - gap * (SIZE - 1);
+      setCellPx(Math.max(0, inner / SIZE));
+    };
+    update();
+    const ro = new ResizeObserver(update);
+    ro.observe(grid);
+    window.addEventListener("resize", update);
+    return () => {
+      ro.disconnect();
+      window.removeEventListener("resize", update);
+    };
+  }, []);
+
   // Track which cells are "newly placed" so we can run the drop animation
   // only on freshly-added fruits, not on re-renders.
   const prevBoardRef = useRef<Board | null>(null);
@@ -286,7 +312,10 @@ export default function BoardView({
                         margin: "-2px",
                       }}
                     />
-                    <FruitSlice fruit={cell.fruit} size={Math.min(60, 60)} />
+                    <FruitSlice
+                      fruit={cell.fruit}
+                      size={cellPx > 0 ? Math.floor(cellPx * 0.92) : 56}
+                    />
                     {isFlipping && (
                       <div
                         className="absolute inset-[-30%] rounded-full pointer-events-none"
