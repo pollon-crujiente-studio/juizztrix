@@ -8,10 +8,18 @@ interface Props {
   active: boolean;
   fruitColor: string;
   name: string;
+  /** Compact size for tight portrait/mobile layouts. */
+  compact?: boolean;
 }
 
-export default function SmoothieCup({ player, score, max, active, fruitColor, name }: Props) {
+export default function SmoothieCup({ player, score, max, active, fruitColor, name, compact = false }: Props) {
   const fillPct = Math.min(100, (score / max) * 100);
+  const cupW = compact ? 54 : 78;
+  const cupH = compact ? 76 : 110;
+  const radSize = compact ? 104 : 150;
+  const radInner = compact ? 30 : 44;
+  const radOuter = compact ? 36 : 52;
+  const dotSize = compact ? "w-1.5 h-1.5" : "w-2.5 h-2.5";
   return (
     <div
       className={`flex flex-col items-center gap-2 transition-all ${
@@ -19,7 +27,7 @@ export default function SmoothieCup({ player, score, max, active, fruitColor, na
       }`}
     >
       <div
-        className={`text-display text-base px-3 py-1 rounded-full ${
+        className={`text-display ${compact ? "text-[10px] px-2 py-0.5" : "text-base px-3 py-1"} rounded-full ${
           active ? "bg-accent text-accent-foreground shadow-md" : "bg-muted text-muted-foreground"
         }`}
       >
@@ -30,16 +38,16 @@ export default function SmoothieCup({ player, score, max, active, fruitColor, na
           <div className="absolute inset-0 flex items-center justify-center pointer-events-none -z-0">
             <RadiationLines
               color={fruitColor}
-              size={150}
+              size={radSize}
               count={14}
               speed={6}
               thickness={2.5}
-              innerRadius={44}
-              outerRadius={52}
+              innerRadius={radInner}
+              outerRadius={radOuter}
             />
           </div>
         )}
-        <svg viewBox="0 0 100 140" width="78" height="110">
+        <svg viewBox="0 0 100 140" width={cupW} height={cupH}>
           <defs>
             <clipPath id={`cup-${player}`}>
               <path d="M20 30 L80 30 L72 130 Q50 138 28 130 Z" />
@@ -85,13 +93,13 @@ export default function SmoothieCup({ player, score, max, active, fruitColor, na
         {Array.from({ length: max }).map((_, i) => (
           <div
             key={i}
-            className={`w-2.5 h-2.5 rounded-full ${
+            className={`${dotSize} rounded-full ${
               i < score ? "bg-accent shadow" : "bg-white/60 border border-border"
             }`}
           />
         ))}
       </div>
-      <div className="text-display text-sm text-foreground/70">{score}/{max} smoothies</div>
+      <div className={`text-display ${compact ? "text-[10px]" : "text-sm"} text-foreground/70`}>{score}/{max} smoothies</div>
     </div>
   );
 }

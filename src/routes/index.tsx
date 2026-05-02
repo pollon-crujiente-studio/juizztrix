@@ -1187,7 +1187,7 @@ function Arena({
 
   // Cup component reused in both layouts
   const cup1 = (compact = false) => (
-    <div ref={cup1Ref} className={compact ? "shrink-0 scale-[0.78] origin-top" : "shrink-0"}>
+    <div ref={cup1Ref} className="shrink-0">
       <SmoothieCup
         player={1}
         score={state.players[1].score}
@@ -1195,11 +1195,12 @@ function Arena({
         active={state.current === 1 && !state.winner}
         fruitColor={fruitColor(state.players[1].fruit)}
         name={p1Name}
+        compact={compact}
       />
     </div>
   );
   const cup2 = (compact = false) => (
-    <div ref={cup2Ref} className={compact ? "shrink-0 scale-[0.78] origin-top" : "shrink-0"}>
+    <div ref={cup2Ref} className="shrink-0">
       <SmoothieCup
         player={2}
         score={state.players[2].score}
@@ -1207,6 +1208,7 @@ function Arena({
         active={state.current === 2 && !state.winner}
         fruitColor={fruitColor(state.players[2].fruit)}
         name={p2Name}
+        compact={compact}
       />
     </div>
   );
@@ -1282,10 +1284,13 @@ function Arena({
   // ----- Mobile-specific board sizing -----
   // Portrait: full viewport width minus a tiny padding (also bounded by ~55% height).
   // Landscape: full viewport height minus space reserved for top bar + a small margin.
+  // Portrait: subtract page px-2 (16px) + board card p-2 (16px) = 32px chrome,
+  // plus a small safety margin so the 7th column never clips on narrow phones.
+  // Bound by ~50% height to leave room for cups (top) and recipes (bottom).
   const mobileBoardSize = mobile
     ? orientation === "portrait"
-      ? Math.min(vw - 16, vh * 0.55)
-      : Math.min(vh - 90, vw * 0.65)
+      ? Math.min(vw - 36, vh * 0.5)
+      : Math.min(vh - 90, vw * 0.6)
     : undefined;
 
   const boardEl = (
