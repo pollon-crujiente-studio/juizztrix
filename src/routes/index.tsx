@@ -180,6 +180,34 @@ function Splash({ onDone }: { onDone: () => void }) {
 
 /* ---------------- HOME ---------------- */
 
+function BoardSkinPreview({ skin }: { skin: BoardSkin }) {
+  const wrapClass =
+    skin === "glass" ? "glass-board" : skin === "wood" ? "board-wood" : "board-slate";
+  return (
+    <div className={`${wrapClass} rounded-xl p-1.5`} style={{ width: 64, height: 64 }}>
+      <div
+        className="grid gap-0.5 w-full h-full"
+        style={{ gridTemplateColumns: "repeat(3, 1fr)", gridTemplateRows: "repeat(3, 1fr)" }}
+      >
+        {Array.from({ length: 9 }).map((_, i) => (
+          <div
+            key={i}
+            className={`rounded-[3px] ${skin !== "glass" ? "cell-base" : ""}`}
+            style={
+              skin === "glass"
+                ? {
+                    background: "oklch(1 0 0 / 0.35)",
+                    border: "1px solid oklch(1 0 0 / 0.6)",
+                  }
+                : { borderWidth: "1px", borderStyle: "solid" }
+            }
+          />
+        ))}
+      </div>
+    </div>
+  );
+}
+
 function Home(props: {
   p1Fruit: FruitId;
   p2Fruit: FruitId;
