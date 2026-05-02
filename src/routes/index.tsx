@@ -417,6 +417,9 @@ function Arena({
   const [volume, setVolumeState] = useState<number>(() => getVolume());
   const [animating, setAnimating] = useState(false);
 
+  // Mobile mode (auto-detected, with manual override stored in localStorage).
+  const { mobile, orientation, override, setOverride, vw, vh } = useMobileMode();
+
   // Refs used to compute "fruit flies to cup" animations on line clears.
   const arenaRef = useRef<HTMLDivElement | null>(null);
   const cup1Ref = useRef<HTMLDivElement | null>(null);
