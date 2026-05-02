@@ -1,4 +1,5 @@
 import type { Player } from "@/game/types";
+import RadiationLines from "./RadiationLines";
 
 interface Props {
   player: Player;
@@ -25,6 +26,19 @@ export default function SmoothieCup({ player, score, max, active, fruitColor, na
         {name}
       </div>
       <div className="relative">
+        {active && (
+          <div className="absolute inset-0 flex items-center justify-center pointer-events-none -z-0">
+            <RadiationLines
+              color={fruitColor}
+              size={150}
+              count={14}
+              speed={6}
+              thickness={2.5}
+              innerRadius={44}
+              outerRadius={52}
+            />
+          </div>
+        )}
         <svg viewBox="0 0 100 140" width="78" height="110">
           <defs>
             <clipPath id={`cup-${player}`}>
