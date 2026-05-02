@@ -15,7 +15,7 @@ const STYLES: Record<
   kiwi: { rind: "oklch(0.45 0.1 100)", flesh: "var(--fruit-kiwi)", flesh2: "oklch(0.88 0.14 130)", seed: "oklch(0.2 0.04 240)", label: "Kiwi" },
   watermelon: { rind: "var(--fruit-kiwi-dark)", flesh: "var(--fruit-watermelon)", flesh2: "oklch(0.85 0.18 20)", seed: "oklch(0.2 0.05 260)", label: "Sandía" },
   lemon: { rind: "var(--fruit-lemon-dark)", flesh: "var(--fruit-lemon)", flesh2: "oklch(0.97 0.1 100)", seed: "oklch(0.97 0.08 95)", label: "Limón" },
-  melon: { rind: "oklch(0.65 0.12 95)", flesh: "var(--fruit-melon)", flesh2: "oklch(0.92 0.1 130)", seed: "oklch(0.92 0.08 130)", label: "Melón" },
+  melon: { rind: "oklch(0.6 0.14 60)", flesh: "oklch(0.78 0.16 55)", flesh2: "oklch(0.86 0.14 65)", seed: "oklch(0.95 0.05 80)", label: "Melón" },
   grapefruit: { rind: "var(--fruit-grapefruit-dark)", flesh: "var(--fruit-grapefruit)", flesh2: "oklch(0.88 0.12 25)", seed: "oklch(0.95 0.06 30)", label: "Pomelo" },
 };
 
@@ -32,11 +32,13 @@ export default function FruitSlice({ fruit, size = 48, className = "", faded }: 
   const r = 50;
   // wedges
   const wedges = [];
-  const segments = fruit === "watermelon" ? 1 : 8;
+  // Melon and watermelon are drawn without radial wedges (single flesh disk).
+  const noWedges = fruit === "watermelon" || fruit === "melon";
+  const segments = noWedges ? 1 : 8;
   for (let i = 0; i < segments; i++) {
     const a1 = (i / segments) * Math.PI * 2 - Math.PI / 2;
     const a2 = ((i + 1) / segments) * Math.PI * 2 - Math.PI / 2;
-    const innerR = fruit === "watermelon" ? 0 : 8;
+    const innerR = noWedges ? 0 : 8;
     const x1 = 50 + Math.cos(a1) * innerR;
     const y1 = 50 + Math.sin(a1) * innerR;
     const x2 = 50 + Math.cos(a1) * (r - 12);
@@ -56,13 +58,17 @@ export default function FruitSlice({ fruit, size = 48, className = "", faded }: 
     );
   }
 
-  // seeds for watermelon / kiwi
+  // seeds for watermelon / kiwi / melon
   const seeds = [];
-  if (fruit === "watermelon" || fruit === "kiwi") {
-    const count = fruit === "watermelon" ? 6 : 12;
+  if (fruit === "watermelon" || fruit === "kiwi" || fruit === "melon") {
+    const count = fruit === "watermelon" ? 6 : fruit === "melon" ? 10 : 12;
     for (let i = 0; i < count; i++) {
       const ang = (i / count) * Math.PI * 2;
-      const rr = fruit === "watermelon" ? 22 : 22;
+      // Melon: clustered tightly around the center.
+      const rr =
+        fruit === "melon"
+          ? (i % 2 === 0 ? 5 : 9)
+          : 22;
       const sx = 50 + Math.cos(ang) * rr;
       const sy = 50 + Math.sin(ang) * rr;
       seeds.push(
@@ -70,8 +76,8 @@ export default function FruitSlice({ fruit, size = 48, className = "", faded }: 
           key={i}
           cx={sx}
           cy={sy}
-          rx={fruit === "watermelon" ? 2.5 : 1.6}
-          ry={fruit === "watermelon" ? 4 : 2.4}
+          rx={fruit === "watermelon" ? 2.5 : fruit === "melon" ? 1.4 : 1.6}
+          ry={fruit === "watermelon" ? 4 : fruit === "melon" ? 2.2 : 2.4}
           fill={s.seed}
           transform={`rotate(${(ang * 180) / Math.PI + 90} ${sx} ${sy})`}
         />,
@@ -91,7 +97,7 @@ export default function FruitSlice({ fruit, size = 48, className = "", faded }: 
       <circle cx="50" cy="50" r={r - 2} fill={s.rind} />
       <circle cx="50" cy="50" r={r - 8} fill={s.flesh} />
       <g>{wedges}</g>
-      {fruit !== "watermelon" && <circle cx="50" cy="50" r="6" fill={s.flesh2} stroke={s.rind} strokeWidth="1" />}
+      {!noWedges && <circle cx="50" cy="50" r="6" fill={s.flesh2} stroke={s.rind} strokeWidth="1" />}
       <g>{seeds}</g>
       {/* highlight */}
       <ellipse cx="36" cy="30" rx="14" ry="7" fill="white" opacity="0.55" />
