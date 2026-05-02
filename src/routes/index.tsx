@@ -674,6 +674,9 @@ function Arena({
   const [muted, setMutedState] = useState<boolean>(() => isMuted());
   const [volume, setVolumeState] = useState<number>(() => getVolume());
   const [animating, setAnimating] = useState(false);
+  // Finale: when a winner is set, show fireworks/night-beach background first,
+  // then reveal the result overlay after a short delay.
+  const [showWinOverlay, setShowWinOverlay] = useState(false);
 
   // Mobile mode (auto-detected, with manual override stored in localStorage).
   const { mobile, orientation, override, setOverride, vw, vh } = useMobileMode();
@@ -740,6 +743,17 @@ function Arena({
       delete root.dataset.phase;
     };
   }, [state.phase, state.winner]);
+
+  // When the game is won, delay the result overlay so the night-beach
+  // transition + first fireworks are visible before the modal appears.
+  useEffect(() => {
+    if (!state.winner) {
+      setShowWinOverlay(false);
+      return;
+    }
+    const t = setTimeout(() => setShowWinOverlay(true), 2200);
+    return () => clearTimeout(t);
+  }, [state.winner]);
 
   const currentHand = state.sharedHand;
   const selectedShape =
