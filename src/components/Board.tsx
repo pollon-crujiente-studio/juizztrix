@@ -4,6 +4,8 @@ import { SIZE, canPlace, getPlacementCells } from "@/game/engine";
 import FruitSlice, { fruitColor } from "./FruitSlice";
 import LiquidSplash from "./LiquidSplash";
 
+export type BoardSkin = "glass" | "wood" | "slate";
+
 interface Props {
   state: GameState;
   selectedShape: TetroShape | null;
@@ -17,6 +19,8 @@ interface Props {
   boardWidth?: number;
   /** Enable touch-drag-to-place + two-finger-rotate gesture handling. */
   touchMode?: boolean;
+  /** Visual style of the board frame and cells. */
+  skin?: BoardSkin;
 }
 
 export default function BoardView({
@@ -30,6 +34,7 @@ export default function BoardView({
   onRotate,
   boardWidth,
   touchMode,
+  skin = "glass",
 }: Props) {
   const [hoverInternal, setHoverInternal] = useState<{ x: number; y: number } | null>(null);
   const hover = cursor !== undefined ? cursor : hoverInternal;
@@ -190,7 +195,11 @@ export default function BoardView({
         ))}
       </div>
 
-      <div className="glass-board rounded-3xl p-2 md:p-4 relative">
+      <div
+        className={`${
+          skin === "glass" ? "glass-board" : skin === "wood" ? "board-wood" : "board-slate"
+        } rounded-3xl p-2 md:p-4 relative`}
+      >
         <div
           ref={gridRef}
           className="grid gap-1 md:gap-1.5 mx-auto"
@@ -236,18 +245,30 @@ export default function BoardView({
                   setHover({ x, y });
                   onRotate?.();
                 }}
-                className="aspect-square rounded-lg relative transition-colors flex items-center justify-center"
-                style={{
-                  background: isPreview
-                    ? previewOk
-                      ? `color-mix(in oklab, ${playerColor} 35%, white)`
-                      : "oklch(0.85 0.15 25 / 0.5)"
-                    : "oklch(1 0 0 / 0.35)",
-                  border: `1.5px solid ${
-                    isPreview ? (previewOk ? playerColor : "oklch(0.6 0.2 25)") : "oklch(1 0 0 / 0.6)"
-                  }`,
-                  boxShadow: "inset 0 -2px 0 oklch(0 0 0 / 0.05), inset 0 2px 0 oklch(1 0 0 / 0.5)",
-                }}
+                className={`aspect-square rounded-lg relative transition-colors flex items-center justify-center ${
+                  !isPreview && skin !== "glass" ? "cell-base" : ""
+                }`}
+                style={
+                  isPreview
+                    ? {
+                        background: previewOk
+                          ? `color-mix(in oklab, ${playerColor} 35%, white)`
+                          : "oklch(0.85 0.15 25 / 0.5)",
+                        border: `1.5px solid ${
+                          previewOk ? playerColor : "oklch(0.6 0.2 25)"
+                        }`,
+                        boxShadow:
+                          "inset 0 -2px 0 oklch(0 0 0 / 0.05), inset 0 2px 0 oklch(1 0 0 / 0.5)",
+                      }
+                    : skin === "glass"
+                    ? {
+                        background: "oklch(1 0 0 / 0.35)",
+                        border: "1.5px solid oklch(1 0 0 / 0.6)",
+                        boxShadow:
+                          "inset 0 -2px 0 oklch(0 0 0 / 0.05), inset 0 2px 0 oklch(1 0 0 / 0.5)",
+                      }
+                    : { borderWidth: "1.5px", borderStyle: "solid" }
+                }
               >
                 {cell && (
                   <div

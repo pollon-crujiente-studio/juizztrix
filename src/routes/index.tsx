@@ -4,7 +4,7 @@ import type { FruitId, GameState, TetroShape } from "@/game/types";
 import { createInitialState, place, SIZE, WIN_SCORE, canPlace } from "@/game/engine";
 import { rotateCW } from "@/game/tetrominoes";
 import FruitSlice, { fruitColor, fruitLabel } from "@/components/FruitSlice";
-import BoardView from "@/components/Board";
+import BoardView, { type BoardSkin } from "@/components/Board";
 import RecipeCard from "@/components/RecipeCard";
 import SmoothieCup from "@/components/SmoothieCup";
 import LiquidSplash from "@/components/LiquidSplash";
@@ -22,7 +22,7 @@ import {
   playTick,
 } from "@/lib/sounds";
 import { setMuted, isMuted, setVolume, getVolume } from "@/lib/sounds";
-import { Settings, X, RotateCcw, LogOut, Volume2, VolumeX, Smartphone, Monitor, Wand2 } from "lucide-react";
+import { Settings, X, RotateCcw, LogOut, Volume2, VolumeX, Smartphone, Monitor, Wand2, Sparkles, TreePine, Square } from "lucide-react";
 import introMusicUrl from "@/assets/Fruitrix_Welcome_Splash.mp3";
 import fruitrixLogo from "@/assets/fruitrix-logo.png";
 import { useMobileMode, type MobileOverride } from "@/hooks/use-mobile-mode";
@@ -423,6 +423,19 @@ function Arena({
   const [muted, setMutedState] = useState<boolean>(() => isMuted());
   const [volume, setVolumeState] = useState<number>(() => getVolume());
   const [animating, setAnimating] = useState(false);
+
+  // Board skin (cristal / madera / pizarra) — persisted in localStorage.
+  const [boardSkin, setBoardSkinState] = useState<BoardSkin>(() => {
+    if (typeof window === "undefined") return "glass";
+    const v = window.localStorage.getItem("fruitrix:board-skin");
+    return v === "wood" || v === "slate" || v === "glass" ? v : "glass";
+  });
+  const setBoardSkin = (s: BoardSkin) => {
+    setBoardSkinState(s);
+    if (typeof window !== "undefined") {
+      window.localStorage.setItem("fruitrix:board-skin", s);
+    }
+  };
 
   // Mobile mode (auto-detected, with manual override stored in localStorage).
   const { mobile, orientation, override, setOverride, vw, vh } = useMobileMode();
@@ -1002,6 +1015,7 @@ function Arena({
       onRotate={handleRotate}
       boardWidth={mobile ? mobileBoardSize : undefined}
       touchMode={mobile}
+      skin={boardSkin}
     />
   );
 
@@ -1028,6 +1042,8 @@ function Arena({
         gamepadName={gamepadName}
         screenMode={override}
         onScreenModeChange={setOverride}
+        boardSkin={boardSkin}
+        onBoardSkinChange={setBoardSkin}
         onMuteToggle={() => {
           const nv = !muted;
           setMutedState(nv);
@@ -1255,6 +1271,8 @@ function SettingsMenu({
   gamepadName,
   screenMode,
   onScreenModeChange,
+  boardSkin,
+  onBoardSkinChange,
   onMuteToggle,
   onVolumeChange,
   onReset,
@@ -1267,6 +1285,8 @@ function SettingsMenu({
   gamepadName: string | null;
   screenMode: MobileOverride;
   onScreenModeChange: (v: MobileOverride) => void;
+  boardSkin: BoardSkin;
+  onBoardSkinChange: (v: BoardSkin) => void;
   onMuteToggle: () => void;
   onVolumeChange: (v: number) => void;
   onReset: () => void;
@@ -1372,6 +1392,32 @@ function SettingsMenu({
                       onClick={() => onScreenModeChange(v)}
                       className={`text-display text-xs px-2 py-1.5 rounded-lg flex flex-col items-center gap-0.5 transition-all ${
                         screenMode === v
+                          ? "bg-primary text-primary-foreground shadow"
+                          : "text-foreground/70 hover:bg-white"
+                      }`}
+                    >
+                      <Icon size={14} />
+                      {label}
+                    </button>
+                  ))}
+                </div>
+              </div>
+
+              <div className="mb-4">
+                <div className="text-display text-sm text-foreground/70 mb-2">Tablero</div>
+                <div className="grid grid-cols-3 gap-1 p-1 rounded-xl bg-white/60">
+                  {(
+                    [
+                      { v: "glass" as const, label: "Cristal", Icon: Sparkles },
+                      { v: "wood" as const, label: "Madera", Icon: TreePine },
+                      { v: "slate" as const, label: "Pizarra", Icon: Square },
+                    ]
+                  ).map(({ v, label, Icon }) => (
+                    <button
+                      key={v}
+                      onClick={() => onBoardSkinChange(v)}
+                      className={`text-display text-xs px-2 py-1.5 rounded-lg flex flex-col items-center gap-0.5 transition-all ${
+                        boardSkin === v
                           ? "bg-primary text-primary-foreground shadow"
                           : "text-foreground/70 hover:bg-white"
                       }`}
