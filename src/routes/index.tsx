@@ -717,26 +717,22 @@ function Arena({
   // Phase 2 transition: triggered when state.phase flips to "night".
   const [phaseFlipping, setPhaseFlipping] = useState<Set<string>>(new Set());
   const [phase2Splash, setPhase2Splash] = useState(false);
-  const gameAudioRef = useRef<HTMLAudioElement | null>(null);
-  const nightAudioRef = useRef<HTMLAudioElement | null>(null);
 
-  // Match music: day track during twilight, sunset jazz during night.
-  // Mounted only while Arena is alive (i.e. during a match).
+  // Match music: drive both tracks from the current phase. Singletons live
+  // at module scope so StrictMode cannot stack duplicate tracks.
   useEffect(() => {
-    if (typeof window === "undefined") return;
-    const day = new Audio(gameMusicUrl);
-    day.loop = true;
-    const night = new Audio(nightMusicUrl);
-    night.loop = true;
-    gameAudioRef.current = day;
-    nightAudioRef.current = night;
-    registerMusic(day);
-    registerMusic(night);
-
-    if (!isMuted()) {
-      day.play().catch(() => {
+    const day = getDayMusic();
+    const night = getNightMusic();
+    if (!day || !night) return;
+    const isFinale = !!state.winner;
+    const wantNight = state.phase === "night" || isFinale;
+    const target = wantNight ? night : day;
+    const other = wantNight ? day : night;
+    other.pause();
+    if (!isMuted() && target.paused) {
+      target.play().catch(() => {
         const resume = () => {
-          day.play().catch(() => {});
+          target.play().catch(() => {});
           window.removeEventListener("pointerdown", resume);
           window.removeEventListener("keydown", resume);
         };
@@ -745,13 +741,15 @@ function Arena({
       });
     }
     return () => {
-      day.pause();
-      night.pause();
-      unregisterMusic(day);
-      unregisterMusic(night);
-      gameAudioRef.current = null;
-      nightAudioRef.current = null;
+      // When Arena unmounts (exit to home), stop everything.
+      // We can't tell from inside the effect if this is unmount vs phase
+      // change, so we only fully stop on unmount via the second effect below.
     };
+  }, [state.phase, state.winner]);
+
+  // Stop ALL match music when Arena unmounts (returning to home).
+  useEffect(() => {
+    return () => stopAllMatchMusic();
   }, []);
 
   // Mobile mode (auto-detected, with manual override stored in localStorage).
