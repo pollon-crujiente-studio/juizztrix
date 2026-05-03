@@ -687,7 +687,42 @@ function Arena({
   // Phase 2 transition: triggered when state.phase flips to "night".
   const [phaseFlipping, setPhaseFlipping] = useState<Set<string>>(new Set());
   const [phase2Splash, setPhase2Splash] = useState(false);
+  const gameAudioRef = useRef<HTMLAudioElement | null>(null);
   const nightAudioRef = useRef<HTMLAudioElement | null>(null);
+
+  // Match music: day track during twilight, sunset jazz during night.
+  // Mounted only while Arena is alive (i.e. during a match).
+  useEffect(() => {
+    if (typeof window === "undefined") return;
+    const day = new Audio(gameMusicUrl);
+    day.loop = true;
+    const night = new Audio(nightMusicUrl);
+    night.loop = true;
+    gameAudioRef.current = day;
+    nightAudioRef.current = night;
+    registerMusic(day);
+    registerMusic(night);
+
+    if (!isMuted()) {
+      day.play().catch(() => {
+        const resume = () => {
+          day.play().catch(() => {});
+          window.removeEventListener("pointerdown", resume);
+          window.removeEventListener("keydown", resume);
+        };
+        window.addEventListener("pointerdown", resume, { once: true });
+        window.addEventListener("keydown", resume, { once: true });
+      });
+    }
+    return () => {
+      day.pause();
+      night.pause();
+      unregisterMusic(day);
+      unregisterMusic(night);
+      gameAudioRef.current = null;
+      nightAudioRef.current = null;
+    };
+  }, []);
 
   // Mobile mode (auto-detected, with manual override stored in localStorage).
   const { mobile, orientation, override, setOverride, vw, vh } = useMobileMode();
