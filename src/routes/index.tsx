@@ -991,12 +991,35 @@ function Arena({
     const wasTwilight = state.phase === "twilight";
     const isNight = result.state.phase === "night";
     if (wasTwilight && isNight) {
+      // Cinematic Juice Splash: fullscreen splash + banner + audio swap +
+      // 3D flip on every existing fruit so they "confirm" they're now squeezable.
       safeTimeout(() => {
+        setPhase2Splash(true);
         setPhaseFlash(true);
-        playPhase();
+        playBlenderSplash();
+        // Cross-fade music: stop daytime track, start sunset jazz.
+        const day = gameAudioRef.current;
+        const night = nightAudioRef.current;
+        if (day) {
+          try { day.pause(); day.currentTime = 0; } catch {}
+        }
+        if (night && !isMuted()) {
+          night.currentTime = 0;
+          night.play().catch(() => {});
+        }
+        // Flip every occupied cell in the board.
+        const flips = new Set<string>();
+        for (let y = 0; y < SIZE; y++) {
+          for (let x = 0; x < SIZE; x++) {
+            if (result.state.board[y]?.[x]) flips.add(`${x},${y}`);
+          }
+        }
+        setPhaseFlipping(flips);
       }, commitDelay);
-      safeTimeout(() => setPhaseFlash(false), commitDelay + 1600);
-      commitDelay += 1600;
+      safeTimeout(() => setPhase2Splash(false), commitDelay + 1500);
+      safeTimeout(() => setPhaseFlash(false), commitDelay + 2600);
+      safeTimeout(() => setPhaseFlipping(new Set()), commitDelay + 3000);
+      commitDelay += 2600;
     }
 
     // STEP 3 — Commit final state (clears applied, turn changed, hand updated).
