@@ -38,6 +38,36 @@ export const Route = createFileRoute("/")({
 
 const ALL_FRUITS: FruitId[] = ["orange", "kiwi", "watermelon", "lemon", "melon", "grapefruit"];
 
+/**
+ * Module-level singletons for match music. We keep them outside the React
+ * tree so React 19 StrictMode (double mount in dev) cannot create duplicate
+ * tracks playing on top of each other.
+ */
+let dayMusicEl: HTMLAudioElement | null = null;
+let nightMusicEl: HTMLAudioElement | null = null;
+function getDayMusic() {
+  if (typeof window === "undefined") return null;
+  if (!dayMusicEl) {
+    dayMusicEl = new Audio(gameMusicUrl);
+    dayMusicEl.loop = true;
+    registerMusic(dayMusicEl);
+  }
+  return dayMusicEl;
+}
+function getNightMusic() {
+  if (typeof window === "undefined") return null;
+  if (!nightMusicEl) {
+    nightMusicEl = new Audio(nightMusicUrl);
+    nightMusicEl.loop = true;
+    registerMusic(nightMusicEl);
+  }
+  return nightMusicEl;
+}
+function stopAllMatchMusic() {
+  if (dayMusicEl) { dayMusicEl.pause(); dayMusicEl.currentTime = 0; }
+  if (nightMusicEl) { nightMusicEl.pause(); nightMusicEl.currentTime = 0; }
+}
+
 function Index() {
   const [screen, setScreen] = useState<"splash" | "home" | "game" | "rules">("splash");
   const [p1Fruit, setP1Fruit] = useState<FruitId>("watermelon");
