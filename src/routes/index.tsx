@@ -1335,6 +1335,7 @@ function Arena({
       selectedShape={selectedShape}
       clearing={clearing}
       flipping={flipping}
+      phaseFlipping={phaseFlipping}
       onPlace={handlePlace}
       cursor={cursor}
       onCursorChange={inputLocked ? () => {} : setCursor}
