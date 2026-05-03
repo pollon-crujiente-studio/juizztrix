@@ -392,3 +392,63 @@ export function playApplause(intensity: 1 | 2 = 1) {
     cheerVoice(c, t + 0.6, 0.22);
   }
 }
+
+/** Blender crushing ice + sonic bubble POP — phase 2 transition stinger. */
+export function playBlenderSplash() {
+  if (muted) return;
+  const c = getCtx();
+  if (!c) return;
+  const t0 = c.currentTime;
+
+  // 1) Blender body: gritty filtered noise with rapid amplitude wobble.
+  const dur = 1.1;
+  const bufLen = Math.floor(c.sampleRate * dur);
+  const buf = c.createBuffer(1, bufLen, c.sampleRate);
+  const data = buf.getChannelData(0);
+  for (let i = 0; i < bufLen; i++) {
+    const wobble = 0.5 + 0.5 * Math.sin((i / c.sampleRate) * 2 * Math.PI * 22);
+    data[i] = (Math.random() * 2 - 1) * wobble;
+  }
+  const noise = c.createBufferSource();
+  noise.buffer = buf;
+  const bp = c.createBiquadFilter();
+  bp.type = "bandpass";
+  bp.Q.value = 2.5;
+  bp.frequency.setValueAtTime(220, t0);
+  bp.frequency.exponentialRampToValueAtTime(1400, t0 + 0.5);
+  bp.frequency.exponentialRampToValueAtTime(700, t0 + dur);
+  const ng = c.createGain();
+  ng.gain.setValueAtTime(0, t0);
+  ng.gain.linearRampToValueAtTime(0.45, t0 + 0.04);
+  ng.gain.linearRampToValueAtTime(0.4, t0 + dur * 0.7);
+  ng.gain.exponentialRampToValueAtTime(0.0001, t0 + dur);
+  noise.connect(bp).connect(ng).connect(getMaster(c));
+  noise.start(t0);
+  noise.stop(t0 + dur + 0.05);
+
+  // 2) Motor whine: sawtooth ramping pitch.
+  const motor = c.createOscillator();
+  motor.type = "sawtooth";
+  motor.frequency.setValueAtTime(120, t0);
+  motor.frequency.exponentialRampToValueAtTime(380, t0 + 0.5);
+  motor.frequency.exponentialRampToValueAtTime(180, t0 + dur);
+  const lp = c.createBiquadFilter();
+  lp.type = "lowpass";
+  lp.frequency.value = 1600;
+  const mg = c.createGain();
+  mg.gain.setValueAtTime(0, t0);
+  mg.gain.linearRampToValueAtTime(0.18, t0 + 0.08);
+  mg.gain.exponentialRampToValueAtTime(0.0001, t0 + dur);
+  motor.connect(lp).connect(mg).connect(getMaster(c));
+  motor.start(t0);
+  motor.stop(t0 + dur + 0.05);
+
+  // 3) Big sonic POP at the end of the blend.
+  const popAt = t0 + dur * 0.85;
+  popBubble(c, popAt, 0.6, 0.5);
+  popBubble(c, popAt + 0.04, 1.4, 0.4);
+  // Bubble shower right after the pop.
+  for (let i = 0; i < 14; i++) {
+    popBubble(c, popAt + 0.08 + Math.random() * 0.5, 0.6 + Math.random() * 1.6, 0.16 + Math.random() * 0.08);
+  }
+}
