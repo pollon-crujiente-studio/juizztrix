@@ -1032,16 +1032,9 @@ function Arena({
         setPhase2Splash(true);
         setPhaseFlash(true);
         playBlenderSplash();
-        // Cross-fade music: stop daytime track, start sunset jazz.
-        const day = gameAudioRef.current;
-        const night = nightAudioRef.current;
-        if (day) {
-          try { day.pause(); day.currentTime = 0; } catch {}
-        }
-        if (night && !isMuted()) {
-          night.currentTime = 0;
-          night.play().catch(() => {});
-        }
+        // Music swap is handled by the phase-driven effect once we commit
+        // result.state below — we don't start tracks manually here to avoid
+        // overlapping playback.
         // Flip every occupied cell in the board.
         const flips = new Set<string>();
         for (let y = 0; y < SIZE; y++) {
