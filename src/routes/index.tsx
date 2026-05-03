@@ -21,12 +21,14 @@ import {
   playRotate,
   playSplash,
   playTick,
+  playBlenderSplash,
 } from "@/lib/sounds";
 import { setMuted, isMuted, setVolume, getVolume } from "@/lib/sounds";
 import { registerMusic, unregisterMusic } from "@/lib/sounds";
 import { Settings, X, RotateCcw, LogOut, Volume2, VolumeX, Smartphone, Monitor, Wand2, Sparkles, TreePine, Square } from "lucide-react";
 import introMusicUrl from "@/assets/Fruitrix_Welcome_Splash.mp3";
 import gameMusicUrl from "@/assets/sunshine-preparation.mp3";
+import nightMusicUrl from "@/assets/sunset-smoothie-jazz.mp3";
 import fruitrixLogo from "@/assets/fruitrix-logo.png";
 import { useMobileMode, type MobileOverride } from "@/hooks/use-mobile-mode";
 
