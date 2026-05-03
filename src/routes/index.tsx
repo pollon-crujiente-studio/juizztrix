@@ -60,8 +60,6 @@ function Index() {
 
   // Intro music: plays while on the home/rules screens, stops when the game starts.
   const introAudioRef = useRef<HTMLAudioElement | null>(null);
-  // Game music: plays during the match (all phases, including finale for now).
-  const gameAudioRef = useRef<HTMLAudioElement | null>(null);
   useEffect(() => {
     if (typeof window === "undefined") return;
     if (!introAudioRef.current) {
@@ -70,14 +68,7 @@ function Index() {
       introAudioRef.current = a;
       registerMusic(a);
     }
-    if (!gameAudioRef.current) {
-      const g = new Audio(gameMusicUrl);
-      g.loop = true;
-      gameAudioRef.current = g;
-      registerMusic(g);
-    }
     const audio = introAudioRef.current;
-    const gameAudio = gameAudioRef.current;
     const onIntro = screen !== "game";
     if (onIntro && !isMuted()) {
       audio.play().catch(() => {
@@ -94,20 +85,6 @@ function Index() {
       audio.pause();
       audio.currentTime = 0;
     }
-    if (screen === "game" && !isMuted()) {
-      gameAudio.play().catch(() => {
-        const resume = () => {
-          gameAudio.play().catch(() => {});
-          window.removeEventListener("pointerdown", resume);
-          window.removeEventListener("keydown", resume);
-        };
-        window.addEventListener("pointerdown", resume, { once: true });
-        window.addEventListener("keydown", resume, { once: true });
-      });
-    } else {
-      gameAudio.pause();
-      if (screen !== "game") gameAudio.currentTime = 0;
-    }
     return () => {
       // On unmount, stop music.
       if (screen === "game") return;
@@ -119,11 +96,6 @@ function Index() {
         introAudioRef.current.pause();
         unregisterMusic(introAudioRef.current);
         introAudioRef.current = null;
-      }
-      if (gameAudioRef.current) {
-        gameAudioRef.current.pause();
-        unregisterMusic(gameAudioRef.current);
-        gameAudioRef.current = null;
       }
     };
   }, []);
