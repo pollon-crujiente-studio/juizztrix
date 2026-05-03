@@ -337,6 +337,43 @@
   to { transform: rotate(360deg); }
 }
 
+/* Phase 2 transition: 3D flip on every existing fruit piece. */
+@keyframes phase-flip {
+  0% { transform: perspective(400px) rotateY(0) scale(1); }
+  40% { transform: perspective(400px) rotateY(180deg) scale(1.18); }
+  100% { transform: perspective(400px) rotateY(360deg) scale(1); }
+}
+.animate-phase-flip {
+  animation: phase-flip 0.7s cubic-bezier(.5,1.6,.4,1) both;
+  will-change: transform;
+}
+
+/* Phase 2 transition: full-screen orange juice splash that wipes across. */
+@keyframes juice-splash {
+  0% {
+    opacity: 0;
+    transform: scale(0.2);
+    filter: blur(4px);
+  }
+  20% {
+    opacity: 1;
+    transform: scale(1.4);
+    filter: blur(0);
+  }
+  70% {
+    opacity: 1;
+    transform: scale(2.6);
+  }
+  100% {
+    opacity: 0;
+    transform: scale(3.2);
+  }
+}
+.animate-juice-splash {
+  animation: juice-splash 1.5s cubic-bezier(.3,.9,.4,1) both;
+  will-change: transform, opacity;
+}
+
 /* ===================== Fireworks (finale) ===================== */
 
 @keyframes rocket-rise {
