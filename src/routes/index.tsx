@@ -1512,16 +1512,69 @@ function Arena({
       )}
 
       {/* Phase flash */}
-      {phaseFlash && (
-        <div className="fixed inset-0 z-40 flex items-center justify-center pointer-events-none">
+      {phase2Splash && (
+        <div className="fixed inset-0 z-40 pointer-events-none overflow-hidden">
+          {/* Big radial juice splash that wipes across the screen */}
           <div
-            className="text-display text-5xl md:text-7xl px-10 py-6 rounded-3xl shadow-2xl animate-pop-in"
+            className="absolute left-1/2 top-1/2 animate-juice-splash"
+            style={{
+              width: "60vmax",
+              height: "60vmax",
+              marginLeft: "-30vmax",
+              marginTop: "-30vmax",
+              borderRadius: "50%",
+              background:
+                "radial-gradient(circle at 50% 50%, oklch(0.92 0.2 75) 0%, oklch(0.78 0.22 55) 35%, oklch(0.65 0.24 35) 60%, oklch(0.55 0.22 28 / 0) 80%)",
+              boxShadow:
+                "0 0 120px 40px oklch(0.85 0.22 60 / 0.5)",
+            }}
+          />
+          {/* Bubble pops layered on top */}
+          {Array.from({ length: 18 }).map((_, i) => {
+            const angle = (i / 18) * Math.PI * 2;
+            const dist = 18 + (i % 5) * 6;
+            return (
+              <div
+                key={i}
+                className="absolute rounded-full animate-pop-in"
+                style={{
+                  width: 26 + (i % 4) * 14,
+                  height: 26 + (i % 4) * 14,
+                  left: `calc(50% + ${Math.cos(angle) * dist}vmin)`,
+                  top: `calc(50% + ${Math.sin(angle) * dist}vmin)`,
+                  background:
+                    "radial-gradient(circle at 30% 30%, white 0%, oklch(0.92 0.18 80 / 0.9) 50%, oklch(0.78 0.22 55 / 0.6) 100%)",
+                  animationDelay: `${(i % 6) * 60}ms`,
+                  transform: "translate(-50%, -50%)",
+                  boxShadow: "inset 0 -4px 0 oklch(0 0 0 / 0.08)",
+                }}
+              />
+            );
+          })}
+        </div>
+      )}
+      {phaseFlash && (
+        <div className="fixed inset-0 z-40 flex flex-col items-center justify-center gap-4 pointer-events-none px-4">
+          <div
+            className="text-display text-4xl md:text-7xl px-8 md:px-12 py-5 md:py-7 rounded-3xl shadow-2xl animate-pop-in text-center"
             style={{
               background: "var(--gradient-juice)",
               color: "white",
+              textShadow: "0 4px 0 oklch(0 0 0 / 0.3)",
+              border: "4px solid oklch(1 0 0 / 0.7)",
             }}
           >
-            🌇 ¡GOLDEN HOUR!
+            🌇 FASE 2: ¡GOLDEN HOUR!
+          </div>
+          <div
+            className="text-display text-base md:text-2xl px-6 py-3 rounded-2xl shadow-xl animate-pop-in text-center max-w-[90vw]"
+            style={{
+              background: "oklch(1 0 0 / 0.92)",
+              color: "var(--primary)",
+              animationDelay: "200ms",
+            }}
+          >
+            ¡Ahora puedes solapar y exprimir las frutas del rival!
           </div>
         </div>
       )}
