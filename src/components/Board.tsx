@@ -309,7 +309,12 @@ export default function BoardView({
                   <div
                     className={`relative ${
                       dropping.has(key) ? "animate-fruit-drop" : "animate-pop-in"
-                    }`}
+                    } ${phaseFlipping?.has(key) ? "animate-phase-flip" : ""}`}
+                    style={{
+                      animationDelay: phaseFlipping?.has(key)
+                        ? `${((x + y) % 5) * 60}ms`
+                        : undefined,
+                    }}
                   >
                     <div
                       className="absolute inset-0 rounded-full"
