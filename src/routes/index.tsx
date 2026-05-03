@@ -21,12 +21,14 @@ import {
   playRotate,
   playSplash,
   playTick,
+  playBlenderSplash,
 } from "@/lib/sounds";
 import { setMuted, isMuted, setVolume, getVolume } from "@/lib/sounds";
 import { registerMusic, unregisterMusic } from "@/lib/sounds";
 import { Settings, X, RotateCcw, LogOut, Volume2, VolumeX, Smartphone, Monitor, Wand2, Sparkles, TreePine, Square } from "lucide-react";
 import introMusicUrl from "@/assets/Fruitrix_Welcome_Splash.mp3";
 import gameMusicUrl from "@/assets/sunshine-preparation.mp3";
+import nightMusicUrl from "@/assets/sunset-smoothie-jazz.mp3";
 import fruitrixLogo from "@/assets/fruitrix-logo.png";
 import { useMobileMode, type MobileOverride } from "@/hooks/use-mobile-mode";
 
@@ -58,8 +60,6 @@ function Index() {
 
   // Intro music: plays while on the home/rules screens, stops when the game starts.
   const introAudioRef = useRef<HTMLAudioElement | null>(null);
-  // Game music: plays during the match (all phases, including finale for now).
-  const gameAudioRef = useRef<HTMLAudioElement | null>(null);
   useEffect(() => {
     if (typeof window === "undefined") return;
     if (!introAudioRef.current) {
@@ -68,14 +68,7 @@ function Index() {
       introAudioRef.current = a;
       registerMusic(a);
     }
-    if (!gameAudioRef.current) {
-      const g = new Audio(gameMusicUrl);
-      g.loop = true;
-      gameAudioRef.current = g;
-      registerMusic(g);
-    }
     const audio = introAudioRef.current;
-    const gameAudio = gameAudioRef.current;
     const onIntro = screen !== "game";
     if (onIntro && !isMuted()) {
       audio.play().catch(() => {
@@ -92,20 +85,6 @@ function Index() {
       audio.pause();
       audio.currentTime = 0;
     }
-    if (screen === "game" && !isMuted()) {
-      gameAudio.play().catch(() => {
-        const resume = () => {
-          gameAudio.play().catch(() => {});
-          window.removeEventListener("pointerdown", resume);
-          window.removeEventListener("keydown", resume);
-        };
-        window.addEventListener("pointerdown", resume, { once: true });
-        window.addEventListener("keydown", resume, { once: true });
-      });
-    } else {
-      gameAudio.pause();
-      if (screen !== "game") gameAudio.currentTime = 0;
-    }
     return () => {
       // On unmount, stop music.
       if (screen === "game") return;
@@ -117,11 +96,6 @@ function Index() {
         introAudioRef.current.pause();
         unregisterMusic(introAudioRef.current);
         introAudioRef.current = null;
-      }
-      if (gameAudioRef.current) {
-        gameAudioRef.current.pause();
-        unregisterMusic(gameAudioRef.current);
-        gameAudioRef.current = null;
       }
     };
   }, []);
@@ -710,6 +684,45 @@ function Arena({
   // Finale: when a winner is set, show fireworks/night-beach background first,
   // then reveal the result overlay after a short delay.
   const [showWinOverlay, setShowWinOverlay] = useState(false);
+  // Phase 2 transition: triggered when state.phase flips to "night".
+  const [phaseFlipping, setPhaseFlipping] = useState<Set<string>>(new Set());
+  const [phase2Splash, setPhase2Splash] = useState(false);
+  const gameAudioRef = useRef<HTMLAudioElement | null>(null);
+  const nightAudioRef = useRef<HTMLAudioElement | null>(null);
+
+  // Match music: day track during twilight, sunset jazz during night.
+  // Mounted only while Arena is alive (i.e. during a match).
+  useEffect(() => {
+    if (typeof window === "undefined") return;
+    const day = new Audio(gameMusicUrl);
+    day.loop = true;
+    const night = new Audio(nightMusicUrl);
+    night.loop = true;
+    gameAudioRef.current = day;
+    nightAudioRef.current = night;
+    registerMusic(day);
+    registerMusic(night);
+
+    if (!isMuted()) {
+      day.play().catch(() => {
+        const resume = () => {
+          day.play().catch(() => {});
+          window.removeEventListener("pointerdown", resume);
+          window.removeEventListener("keydown", resume);
+        };
+        window.addEventListener("pointerdown", resume, { once: true });
+        window.addEventListener("keydown", resume, { once: true });
+      });
+    }
+    return () => {
+      day.pause();
+      night.pause();
+      unregisterMusic(day);
+      unregisterMusic(night);
+      gameAudioRef.current = null;
+      nightAudioRef.current = null;
+    };
+  }, []);
 
   // Mobile mode (auto-detected, with manual override stored in localStorage).
   const { mobile, orientation, override, setOverride, vw, vh } = useMobileMode();
@@ -985,12 +998,35 @@ function Arena({
     const wasTwilight = state.phase === "twilight";
     const isNight = result.state.phase === "night";
     if (wasTwilight && isNight) {
+      // Cinematic Juice Splash: fullscreen splash + banner + audio swap +
+      // 3D flip on every existing fruit so they "confirm" they're now squeezable.
       safeTimeout(() => {
+        setPhase2Splash(true);
         setPhaseFlash(true);
-        playPhase();
+        playBlenderSplash();
+        // Cross-fade music: stop daytime track, start sunset jazz.
+        const day = gameAudioRef.current;
+        const night = nightAudioRef.current;
+        if (day) {
+          try { day.pause(); day.currentTime = 0; } catch {}
+        }
+        if (night && !isMuted()) {
+          night.currentTime = 0;
+          night.play().catch(() => {});
+        }
+        // Flip every occupied cell in the board.
+        const flips = new Set<string>();
+        for (let y = 0; y < SIZE; y++) {
+          for (let x = 0; x < SIZE; x++) {
+            if (result.state.board[y]?.[x]) flips.add(`${x},${y}`);
+          }
+        }
+        setPhaseFlipping(flips);
       }, commitDelay);
-      safeTimeout(() => setPhaseFlash(false), commitDelay + 1600);
-      commitDelay += 1600;
+      safeTimeout(() => setPhase2Splash(false), commitDelay + 1500);
+      safeTimeout(() => setPhaseFlash(false), commitDelay + 2600);
+      safeTimeout(() => setPhaseFlipping(new Set()), commitDelay + 3000);
+      commitDelay += 2600;
     }
 
     // STEP 3 — Commit final state (clears applied, turn changed, hand updated).
@@ -1299,6 +1335,7 @@ function Arena({
       selectedShape={selectedShape}
       clearing={clearing}
       flipping={flipping}
+      phaseFlipping={phaseFlipping}
       onPlace={handlePlace}
       cursor={cursor}
       onCursorChange={inputLocked ? () => {} : setCursor}
@@ -1475,16 +1512,69 @@ function Arena({
       )}
 
       {/* Phase flash */}
-      {phaseFlash && (
-        <div className="fixed inset-0 z-40 flex items-center justify-center pointer-events-none">
+      {phase2Splash && (
+        <div className="fixed inset-0 z-40 pointer-events-none overflow-hidden">
+          {/* Big radial juice splash that wipes across the screen */}
           <div
-            className="text-display text-5xl md:text-7xl px-10 py-6 rounded-3xl shadow-2xl animate-pop-in"
+            className="absolute left-1/2 top-1/2 animate-juice-splash"
+            style={{
+              width: "60vmax",
+              height: "60vmax",
+              marginLeft: "-30vmax",
+              marginTop: "-30vmax",
+              borderRadius: "50%",
+              background:
+                "radial-gradient(circle at 50% 50%, oklch(0.92 0.2 75) 0%, oklch(0.78 0.22 55) 35%, oklch(0.65 0.24 35) 60%, oklch(0.55 0.22 28 / 0) 80%)",
+              boxShadow:
+                "0 0 120px 40px oklch(0.85 0.22 60 / 0.5)",
+            }}
+          />
+          {/* Bubble pops layered on top */}
+          {Array.from({ length: 18 }).map((_, i) => {
+            const angle = (i / 18) * Math.PI * 2;
+            const dist = 18 + (i % 5) * 6;
+            return (
+              <div
+                key={i}
+                className="absolute rounded-full animate-pop-in"
+                style={{
+                  width: 26 + (i % 4) * 14,
+                  height: 26 + (i % 4) * 14,
+                  left: `calc(50% + ${Math.cos(angle) * dist}vmin)`,
+                  top: `calc(50% + ${Math.sin(angle) * dist}vmin)`,
+                  background:
+                    "radial-gradient(circle at 30% 30%, white 0%, oklch(0.92 0.18 80 / 0.9) 50%, oklch(0.78 0.22 55 / 0.6) 100%)",
+                  animationDelay: `${(i % 6) * 60}ms`,
+                  transform: "translate(-50%, -50%)",
+                  boxShadow: "inset 0 -4px 0 oklch(0 0 0 / 0.08)",
+                }}
+              />
+            );
+          })}
+        </div>
+      )}
+      {phaseFlash && (
+        <div className="fixed inset-0 z-40 flex flex-col items-center justify-center gap-4 pointer-events-none px-4">
+          <div
+            className="text-display text-4xl md:text-7xl px-8 md:px-12 py-5 md:py-7 rounded-3xl shadow-2xl animate-pop-in text-center"
             style={{
               background: "var(--gradient-juice)",
               color: "white",
+              textShadow: "0 4px 0 oklch(0 0 0 / 0.3)",
+              border: "4px solid oklch(1 0 0 / 0.7)",
             }}
           >
-            🌇 ¡GOLDEN HOUR!
+            🌇 FASE 2: ¡GOLDEN HOUR!
+          </div>
+          <div
+            className="text-display text-base md:text-2xl px-6 py-3 rounded-2xl shadow-xl animate-pop-in text-center max-w-[90vw]"
+            style={{
+              background: "oklch(1 0 0 / 0.92)",
+              color: "var(--primary)",
+              animationDelay: "200ms",
+            }}
+          >
+            ¡Ahora puedes solapar y exprimir las frutas del rival!
           </div>
         </div>
       )}
