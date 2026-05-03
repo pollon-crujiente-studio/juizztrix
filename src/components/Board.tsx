@@ -11,6 +11,8 @@ interface Props {
   selectedShape: TetroShape | null;
   clearing: Map<string, FruitId>;
   flipping: Set<string>;
+  /** Cells that should briefly do a 3D flip (used on phase transition). */
+  phaseFlipping?: Set<string>;
   onPlace: (x: number, y: number) => void;
   cursor?: { x: number; y: number } | null;
   onCursorChange?: (c: { x: number; y: number } | null) => void;
@@ -28,6 +30,7 @@ export default function BoardView({
   selectedShape,
   clearing,
   flipping,
+  phaseFlipping,
   onPlace,
   cursor,
   onCursorChange,
