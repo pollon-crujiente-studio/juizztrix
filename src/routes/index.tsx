@@ -712,6 +712,10 @@ function Arena({
   // Finale: when a winner is set, show fireworks/night-beach background first,
   // then reveal the result overlay after a short delay.
   const [showWinOverlay, setShowWinOverlay] = useState(false);
+  // Phase 2 transition: triggered when state.phase flips to "night".
+  const [phaseFlipping, setPhaseFlipping] = useState<Set<string>>(new Set());
+  const [phase2Splash, setPhase2Splash] = useState(false);
+  const nightAudioRef = useRef<HTMLAudioElement | null>(null);
 
   // Mobile mode (auto-detected, with manual override stored in localStorage).
   const { mobile, orientation, override, setOverride, vw, vh } = useMobileMode();
