@@ -3,6 +3,7 @@ import { useEffect, useRef, useState } from "react";
 import type { FruitId, GameState, TetroShape } from "@/game/types";
 import { createInitialState, place, SIZE, WIN_SCORE, canPlace } from "@/game/engine";
 import { rotateCW } from "@/game/tetrominoes";
+import { shapeBounds } from "@/game/tetrominoes";
 import FruitSlice, { fruitColor, fruitLabel } from "@/components/FruitSlice";
 import BoardView, { type BoardSkin } from "@/components/Board";
 import RecipeCard from "@/components/RecipeCard";
@@ -704,7 +705,8 @@ function Arena({
   const [flipping, setFlipping] = useState<Set<string>>(new Set());
   const [phaseFlash, setPhaseFlash] = useState(false);
   const [error, setError] = useState<string | null>(null);
-  const [cursor, setCursor] = useState<{ x: number; y: number } | null>({ x: 3, y: 3 });
+  // Origin of the current piece (top-left of its bounding box on the board).
+  const [origin, setOrigin] = useState<{ x: number; y: number } | null>(null);
   const [gamepadName, setGamepadName] = useState<string | null>(null);
   const [cpuThinking, setCpuThinking] = useState(false);
   const [menuOpen, setMenuOpen] = useState(false);
@@ -835,22 +837,42 @@ function Arena({
       ? shapeOverride[selectedIdx] ?? currentHand[selectedIdx]
       : null;
 
+  /** Compute the most-centered origin for a shape, biased toward the current
+   *  player's side when the board has an odd remainder. */
+  const centeredOrigin = (shape: TetroShape, player: 1 | 2) => {
+    const { w, h } = shapeBounds(shape);
+    const remX = SIZE - w;
+    const remY = SIZE - h;
+    // Player 1 is on the left → bias to smaller x. Player 2 → bias to larger x.
+    const x = player === 1 ? Math.floor(remX / 2) : Math.ceil(remX / 2);
+    const y = Math.floor(remY / 2);
+    return { x: Math.max(0, x), y: Math.max(0, y) };
+  };
+
+  const clampOriginFor = (shape: TetroShape, x: number, y: number) => {
+    const { w, h } = shapeBounds(shape);
+    return {
+      x: Math.max(0, Math.min(SIZE - w, x)),
+      y: Math.max(0, Math.min(SIZE - h, y)),
+    };
+  };
+
   const handleRotate = () => {
     if (selectedIdx === null) return;
     const cur = shapeOverride[selectedIdx] ?? currentHand[selectedIdx];
-    setShapeOverride({ ...shapeOverride, [selectedIdx]: rotateCW(cur) });
+    const next = rotateCW(cur);
+    setShapeOverride({ ...shapeOverride, [selectedIdx]: next });
+    // Keep the shadow on the board after rotation.
+    setOrigin((o) => (o ? clampOriginFor(next, o.x, o.y) : centeredOrigin(next, state.current)));
     playRotate();
   };
 
-  /** Convert a board cell (where the cursor/finger is) into the shape origin
-   *  (top-left), so the piece is centered on the cursor. */
-  const cursorToOrigin = (shape: TetroShape, x: number, y: number) => {
-    const xs = shape.map((c) => c.x);
-    const ys = shape.map((c) => c.y);
-    const cx = Math.round((Math.min(...xs) + Math.max(...xs)) / 2);
-    const cy = Math.round((Math.min(...ys) + Math.max(...ys)) / 2);
-    return { ox: x - cx, oy: y - cy };
-  };
+  // Reset origin to "as centered as possible" whenever a new turn begins.
+  useEffect(() => {
+    if (!selectedShape) return;
+    setOrigin(centeredOrigin(selectedShape, state.current));
+    // eslint-disable-next-line react-hooks/exhaustive-deps
+  }, [state.current, state.winner, selectedIdx]);
 
   const handlePlace = (x: number, y: number) => {
     if (state.winner) return;
@@ -1055,7 +1077,7 @@ function Arena({
       setState(result.state);
       setShapeOverride({});
       setSelectedIdx(0);
-      setCursor({ x: 3, y: 3 });
+      setOrigin(null); // re-centered by the effect above on the next turn
       setAnimating(false);
     }, commitDelay);
   };
@@ -1066,22 +1088,21 @@ function Arena({
     setSelectedIdx(0);
     setClearing(new Map());
     setFlipping(new Set());
-    setCursor({ x: 3, y: 3 });
+    setOrigin(null);
   };
 
   // Keep latest values in refs for keyboard/gamepad handlers
   const isCpuTurn = !!cpuPlayer && state.current === cpuPlayer && !state.winner;
   const inputLocked = isCpuTurn || animating;
-  const refs = useRef({ cursor, selectedIdx, currentHandLen: currentHand.length, winner: state.winner, locked: inputLocked });
-  refs.current = { cursor, selectedIdx, currentHandLen: currentHand.length, winner: state.winner, locked: inputLocked };
+  const refs = useRef({ origin, selectedIdx, currentHandLen: currentHand.length, winner: state.winner, locked: inputLocked });
+  refs.current = { origin, selectedIdx, currentHandLen: currentHand.length, winner: state.winner, locked: inputLocked };
 
   const moveCursor = (dx: number, dy: number) => {
-    setCursor((c) => {
-      const cur = c ?? { x: 3, y: 3 };
-      return {
-        x: Math.max(0, Math.min(SIZE - 1, cur.x + dx)),
-        y: Math.max(0, Math.min(SIZE - 1, cur.y + dy)),
-      };
+    setOrigin((c) => {
+      const shape = selectedShape;
+      if (!shape) return c;
+      const cur = c ?? centeredOrigin(shape, state.current);
+      return clampOriginFor(shape, cur.x + dx, cur.y + dy);
     });
   };
 
@@ -1111,9 +1132,8 @@ function Arena({
           e.preventDefault(); handleRotate(); break;
         case "x": case "X": case "Enter": case " ":
           e.preventDefault();
-          if (refs.current.cursor && selectedShape) {
-            const { ox, oy } = cursorToOrigin(selectedShape, refs.current.cursor.x, refs.current.cursor.y);
-            handlePlace(ox, oy);
+          if (refs.current.origin && selectedShape) {
+            handlePlace(refs.current.origin.x, refs.current.origin.y);
           }
           break;
         // Card cycling removed: only the first queued card is playable.
@@ -1176,9 +1196,8 @@ function Arena({
         // A (0) -> place, B (1) -> rotate, X (2) -> rotate, Y (3) -> place
         // LB (4) prev card, RB (5) next card, Start (9) reset cursor
         if (justPressed(0) || justPressed(3)) {
-          if (refs.current.cursor && !refs.current.winner && selectedShape) {
-            const { ox, oy } = cursorToOrigin(selectedShape, refs.current.cursor.x, refs.current.cursor.y);
-            handlePlace(ox, oy);
+          if (refs.current.origin && !refs.current.winner && selectedShape) {
+            handlePlace(refs.current.origin.x, refs.current.origin.y);
           }
         }
         if (justPressed(1) || justPressed(2)) handleRotate();
@@ -1220,7 +1239,7 @@ function Arena({
           // Highlight the AI's target before placing
           setSelectedIdx(move.handIndex);
           setShapeOverride({ [move.handIndex]: move.shape });
-          setCursor({ x: move.x, y: move.y });
+          setOrigin({ x: move.x, y: move.y });
           setTimeout(() => {
             if (cancelled) return;
             placeShape(move.shape, move.handIndex, move.x, move.y);
@@ -1358,8 +1377,8 @@ function Arena({
       flipping={flipping}
       phaseFlipping={phaseFlipping}
       onPlace={handlePlace}
-      cursor={cursor}
-      onCursorChange={inputLocked ? () => {} : setCursor}
+      origin={origin}
+      onOriginChange={inputLocked ? () => {} : setOrigin}
       onRotate={inputLocked ? () => {} : handleRotate}
       boardWidth={mobile ? mobileBoardSize : undefined}
       touchMode={mobile}
