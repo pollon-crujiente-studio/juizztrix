@@ -1,6 +1,7 @@
 import { useEffect, useRef, useState } from "react";
 import type { Board, FruitId, GameState, TetroShape } from "@/game/types";
 import { SIZE, canPlace, getPlacementCells } from "@/game/engine";
+import { shapeBounds } from "@/game/tetrominoes";
 import FruitSlice, { fruitColor } from "./FruitSlice";
 import LiquidSplash from "./LiquidSplash";
 
@@ -13,13 +14,16 @@ interface Props {
   flipping: Set<string>;
   /** Cells that should briefly do a 3D flip (used on phase transition). */
   phaseFlipping?: Set<string>;
+  /** Place piece at origin (ox,oy). */
   onPlace: (x: number, y: number) => void;
-  cursor?: { x: number; y: number } | null;
-  onCursorChange?: (c: { x: number; y: number } | null) => void;
+  /** Origin (top-left) of the current shadow piece. */
+  origin?: { x: number; y: number } | null;
+  /** Fired when the user wants to move the shadow to a new origin. */
+  onOriginChange?: (o: { x: number; y: number } | null) => void;
   onRotate?: () => void;
   /** When set, overrides the default responsive width with a fixed pixel size. */
   boardWidth?: number;
-  /** Enable touch-drag-to-place + two-finger-rotate gesture handling. */
+  /** Enable touch handling (drag-to-move + double-tap-to-confirm + 2-finger rotate). */
   touchMode?: boolean;
   /** Visual style of the board frame and cells. */
   skin?: BoardSkin;
@@ -32,33 +36,23 @@ export default function BoardView({
   flipping,
   phaseFlipping,
   onPlace,
-  cursor,
-  onCursorChange,
+  origin,
+  onOriginChange,
   onRotate,
   boardWidth,
   touchMode,
   skin = "glass",
 }: Props) {
-  const [hoverInternal, setHoverInternal] = useState<{ x: number; y: number } | null>(null);
-  const hover = cursor !== undefined ? cursor : hoverInternal;
-  const setHover = (c: { x: number; y: number } | null) => {
-    if (onCursorChange) onCursorChange(c);
-    else setHoverInternal(c);
-  };
   const gridRef = useRef<HTMLDivElement | null>(null);
   const board: Board = state.board;
 
-  // Measure the actual cell size so fruits fit perfectly inside (touching the
-  // cell walls but never overflowing them — overflow was deforming the board
-  // on narrow mobile portrait viewports).
+  // Measure cell size so fruits/preview fit perfectly.
   const [cellPx, setCellPx] = useState<number>(0);
   useEffect(() => {
     const grid = gridRef.current;
     if (!grid) return;
     const update = () => {
       const r = grid.getBoundingClientRect();
-      // grid uses gap-1 (4px) on mobile, gap-1.5 (6px) on md+. Approximate via
-      // computed style for accuracy.
       const cs = window.getComputedStyle(grid);
       const gap = parseFloat(cs.columnGap || cs.gap || "0") || 0;
       const inner = r.width - gap * (SIZE - 1);
@@ -74,8 +68,7 @@ export default function BoardView({
     };
   }, []);
 
-  // Track which cells are "newly placed" so we can run the drop animation
-  // only on freshly-added fruits, not on re-renders.
+  // Track newly-placed cells for the drop animation.
   const prevBoardRef = useRef<Board | null>(null);
   const [dropping, setDropping] = useState<Set<string>>(new Set());
   useEffect(() => {
@@ -100,44 +93,34 @@ export default function BoardView({
     }
   }, [board]);
 
-  // Compute the geometric center of the selected shape so that the cursor/finger
-  // sits at the middle of the piece instead of its top-left corner.
-  const shapeCenter = (() => {
-    if (!selectedShape || selectedShape.length === 0) return { cx: 0, cy: 0 };
-    const xs = selectedShape.map((c) => c.x);
-    const ys = selectedShape.map((c) => c.y);
-    const minX = Math.min(...xs);
-    const maxX = Math.max(...xs);
-    const minY = Math.min(...ys);
-    const maxY = Math.max(...ys);
-    return {
-      cx: Math.round((minX + maxX) / 2),
-      cy: Math.round((minY + maxY) / 2),
-    };
-  })();
-
-  const originFromHover = (h: { x: number; y: number }) => ({
-    ox: h.x - shapeCenter.cx,
-    oy: h.y - shapeCenter.cy,
-  });
-
+  // ---- Preview computation ----
+  // Origin is the top-left cell (already normalized to 0,0). The mouse cell
+  // becomes the origin directly (the piece appears with its top-left anchored
+  // at the mouse tip).
   const previewCells = (() => {
-    if (!selectedShape || !hover) return null;
-    const { ox, oy } = originFromHover(hover);
-    const cells = getPlacementCells(selectedShape, ox, oy);
-    const check = canPlace(state, selectedShape, ox, oy);
+    if (!selectedShape || !origin) return null;
+    const cells = getPlacementCells(selectedShape, origin.x, origin.y);
+    const check = canPlace(state, selectedShape, origin.x, origin.y);
     return { cells, ok: check.ok, reason: check.reason };
   })();
 
   const playerColor = state.current === 1 ? "var(--player1)" : "var(--player2)";
+  // Player 1 cup is on the left → stripes go up-left. Player 2 on the right →
+  // stripes go up-right. Angles chosen so the stripes scroll *toward* the
+  // current player's side of the board.
+  const stripeAngle = state.current === 1 ? "135deg" : "45deg";
+  const stripeAnimClass = "preview-stripes-up";
 
-  // ---------- Touch handling ----------
-  const dragRef = useRef<{ active: boolean; rotateFiredFor: Set<number> }>({
-    active: false,
-    rotateFiredFor: new Set(),
-  });
+  // ---- Touch handling: 2-step placement ----
+  // Step 1: drag → moves the shadow. Releasing only commits the shadow position.
+  // Step 2: a NEW touch on the shadow → confirms placement.
+  // 2-finger tap (anywhere) → rotate (each new second-finger tap rotates once).
+  const dragRef = useRef<{
+    mode: "idle" | "drag" | "confirm";
+    rotateFiredFor: Set<number>;
+  }>({ mode: "idle", rotateFiredFor: new Set() });
 
-  const cellFromTouch = (clientX: number, clientY: number): { x: number; y: number } | null => {
+  const cellFromClient = (clientX: number, clientY: number): { x: number; y: number } | null => {
     const grid = gridRef.current;
     if (!grid) return null;
     const r = grid.getBoundingClientRect();
@@ -151,10 +134,24 @@ export default function BoardView({
     return { x, y };
   };
 
+  /** Clamp a desired origin so the whole shape stays inside the board. */
+  const clampOrigin = (shape: TetroShape, x: number, y: number) => {
+    const { w, h } = shapeBounds(shape);
+    return {
+      x: Math.max(0, Math.min(SIZE - w, x)),
+      y: Math.max(0, Math.min(SIZE - h, y)),
+    };
+  };
+
+  const isOnShadow = (cell: { x: number; y: number }) => {
+    if (!previewCells) return false;
+    return previewCells.cells.some((c) => c.x === cell.x && c.y === cell.y);
+  };
+
   const onTouchStart = (e: React.TouchEvent) => {
-    if (!touchMode) return;
-    // If we're already dragging and a second finger lands, rotate (once per touch id).
-    if (dragRef.current.active && e.touches.length >= 2) {
+    if (!touchMode || !selectedShape) return;
+    // Second (or later) finger lands → rotate, once per touch id.
+    if (e.touches.length >= 2) {
       for (let i = 0; i < e.changedTouches.length; i++) {
         const t = e.changedTouches[i];
         if (!dragRef.current.rotateFiredFor.has(t.identifier)) {
@@ -165,39 +162,68 @@ export default function BoardView({
       e.preventDefault();
       return;
     }
-    // First finger: start drag.
     const t = e.touches[0];
-    const cell = cellFromTouch(t.clientX, t.clientY);
-    if (cell) {
-      dragRef.current.active = true;
-      dragRef.current.rotateFiredFor = new Set();
-      setHover(cell);
-      e.preventDefault();
+    const cell = cellFromClient(t.clientX, t.clientY);
+    if (!cell) return;
+    // If touch starts on the existing shadow → confirm mode.
+    if (origin && isOnShadow(cell)) {
+      dragRef.current.mode = "confirm";
+    } else {
+      dragRef.current.mode = "drag";
+      const clamped = clampOrigin(selectedShape, cell.x, cell.y);
+      onOriginChange?.(clamped);
     }
+    dragRef.current.rotateFiredFor = new Set();
+    e.preventDefault();
   };
 
   const onTouchMove = (e: React.TouchEvent) => {
-    if (!touchMode || !dragRef.current.active) return;
+    if (!touchMode || !selectedShape) return;
+    if (dragRef.current.mode === "idle") return;
     const t = e.touches[0];
     if (!t) return;
-    const cell = cellFromTouch(t.clientX, t.clientY);
-    if (cell) setHover(cell);
+    const cell = cellFromClient(t.clientX, t.clientY);
+    if (!cell) return;
+    // Any movement converts a "confirm" tap into a drag.
+    dragRef.current.mode = "drag";
+    const clamped = clampOrigin(selectedShape, cell.x, cell.y);
+    onOriginChange?.(clamped);
     e.preventDefault();
   };
 
   const onTouchEnd = (e: React.TouchEvent) => {
-    if (!touchMode) return;
-    // Only commit the placement when ALL fingers have lifted.
-    if (e.touches.length === 0 && dragRef.current.active) {
-      dragRef.current.active = false;
-      dragRef.current.rotateFiredFor.clear();
-      const last = e.changedTouches[0];
-      const cell = last ? cellFromTouch(last.clientX, last.clientY) : hover;
-      if (cell && selectedShape) {
-        const { ox, oy } = originFromHover(cell);
-        onPlace(ox, oy);
-      }
+    if (!touchMode || !selectedShape) return;
+    if (e.touches.length !== 0) return;
+    const mode = dragRef.current.mode;
+    dragRef.current.mode = "idle";
+    dragRef.current.rotateFiredFor.clear();
+    if (mode === "confirm" && origin) {
+      onPlace(origin.x, origin.y);
     }
+    // mode === "drag" → leave the shadow where it is, do NOT place.
+  };
+
+  // ---- Mouse handling ----
+  const onMouseMove = (e: React.MouseEvent) => {
+    if (touchMode || !selectedShape) return;
+    const cell = cellFromClient(e.clientX, e.clientY);
+    if (!cell) return;
+    const clamped = clampOrigin(selectedShape, cell.x, cell.y);
+    if (!origin || origin.x !== clamped.x || origin.y !== clamped.y) {
+      onOriginChange?.(clamped);
+    }
+  };
+
+  const onMouseLeave = () => {
+    // Keep the shadow visible when the mouse leaves so the user keeps context.
+  };
+
+  const onClick = (e: React.MouseEvent) => {
+    if (touchMode || !selectedShape) return;
+    const cell = cellFromClient(e.clientX, e.clientY);
+    if (!cell) return;
+    const clamped = clampOrigin(selectedShape, cell.x, cell.y);
+    onPlace(clamped.x, clamped.y);
   };
 
   const gridStyle: React.CSSProperties = {
@@ -206,11 +232,24 @@ export default function BoardView({
     touchAction: touchMode ? "none" : undefined,
   };
 
+  // Computed pixel rect for the marching-ants box around the bounding box.
+  const marchingBox = (() => {
+    if (!selectedShape || !origin || cellPx <= 0) return null;
+    const grid = gridRef.current;
+    const cs = grid ? window.getComputedStyle(grid) : null;
+    const gap = cs ? parseFloat(cs.columnGap || cs.gap || "0") || 0 : 0;
+    const { w, h } = shapeBounds(selectedShape);
+    const left = origin.x * (cellPx + gap);
+    const top = origin.y * (cellPx + gap);
+    const width = w * cellPx + (w - 1) * gap;
+    const height = h * cellPx + (h - 1) * gap;
+    return { left, top, width, height };
+  })();
+
   return (
     <div className="relative">
       <div
         className="absolute inset-0 overflow-hidden rounded-3xl pointer-events-none"
-        // Background bubbles: cheaper on mobile (fewer + simpler).
         style={{ contain: "strict" }}
       >
         {Array.from({ length: typeof window !== "undefined" && window.innerWidth < 768 ? 6 : 14 }).map((_, i) => (
@@ -237,9 +276,11 @@ export default function BoardView({
       >
         <div
           ref={gridRef}
-          className="grid gap-1 md:gap-1.5 mx-auto"
+          className="grid gap-1 md:gap-1.5 mx-auto relative"
           style={gridStyle}
-          onMouseLeave={() => !touchMode && setHover(null)}
+          onMouseMove={onMouseMove}
+          onMouseLeave={onMouseLeave}
+          onClick={onClick}
           onContextMenu={(e) => {
             e.preventDefault();
             onRotate?.();
@@ -261,41 +302,14 @@ export default function BoardView({
             const isFlipping = flipping.has(key);
 
             return (
-              <button
+              <div
                 key={key}
-                type="button"
                 data-cell={`${x},${y}`}
-                onMouseEnter={() => !touchMode && setHover({ x, y })}
-                onClick={() => {
-                  if (touchMode) return; // touch handles placement via touchend
-                  if (selectedShape) {
-                    const { ox, oy } = originFromHover({ x, y });
-                    onPlace(ox, oy);
-                  } else {
-                    onPlace(x, y);
-                  }
-                }}
-                onContextMenu={(e) => {
-                  e.preventDefault();
-                  setHover({ x, y });
-                  onRotate?.();
-                }}
                 className={`aspect-square rounded-lg relative flex items-center justify-center ${
                   !isPreview && skin !== "glass" ? "cell-base" : ""
                 }`}
                 style={
-                  isPreview
-                    ? {
-                        background: previewOk
-                          ? `color-mix(in oklab, ${playerColor} 35%, white)`
-                          : "oklch(0.85 0.15 25 / 0.5)",
-                        border: `1.5px solid ${
-                          previewOk ? playerColor : "oklch(0.6 0.2 25)"
-                        }`,
-                        boxShadow:
-                          "inset 0 -2px 0 oklch(0 0 0 / 0.05), inset 0 2px 0 oklch(1 0 0 / 0.5)",
-                      }
-                    : skin === "glass"
+                  skin === "glass"
                     ? {
                         background: "oklch(1 0 0 / 0.35)",
                         border: "1.5px solid oklch(1 0 0 / 0.6)",
@@ -305,6 +319,22 @@ export default function BoardView({
                     : { borderWidth: "1.5px", borderStyle: "solid" }
                 }
               >
+                {/* Preview stripes overlay (per cell of the shadow) */}
+                {isPreview && (
+                  <div
+                    className={`absolute inset-0 rounded-lg pointer-events-none preview-stripes ${stripeAnimClass}`}
+                    style={
+                      {
+                        ["--stripe-color" as any]: previewOk ? playerColor : "oklch(0.6 0.2 25)",
+                        ["--stripe-angle" as any]: stripeAngle,
+                        backgroundColor: previewOk
+                          ? `color-mix(in oklab, ${playerColor} 18%, transparent)`
+                          : "oklch(0.85 0.15 25 / 0.25)",
+                        border: `1.5px solid ${previewOk ? playerColor : "oklch(0.6 0.2 25)"}`,
+                      } as React.CSSProperties
+                    }
+                  />
+                )}
                 {cell && (
                   <div
                     className={`relative ${
@@ -346,9 +376,25 @@ export default function BoardView({
                     <LiquidSplash color={fruitColor(clearingFruit!)} size={70} />
                   </div>
                 )}
-              </button>
+              </div>
             );
           })}
+
+          {/* Marching-ants dashed bounding box around the shadow */}
+          {marchingBox && previewCells && (
+            <div
+              className="absolute pointer-events-none preview-march"
+              style={
+                {
+                  left: marchingBox.left,
+                  top: marchingBox.top,
+                  width: marchingBox.width,
+                  height: marchingBox.height,
+                  ["--march-color" as any]: previewCells.ok ? playerColor : "oklch(0.6 0.2 25)",
+                } as React.CSSProperties
+              }
+            />
+          )}
         </div>
       </div>
     </div>
