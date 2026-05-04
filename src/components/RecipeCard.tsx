@@ -40,7 +40,16 @@ export default function RecipeCard({ shape, selected, onClick, onRotate, color, 
           ? "bg-white ring-4 ring-accent scale-105 shadow-lg"
           : "bg-white/70 hover:bg-white hover:scale-[1.03] shadow-md"
       } ${disabled ? "opacity-40 pointer-events-none" : ""}`}
-      onClick={onClick}
+      onClick={() => {
+        // If this card is the active one and a rotate handler exists,
+        // tapping/clicking the card rotates it. Otherwise it behaves as a
+        // selector.
+        if (selected && onRotate) {
+          onRotate();
+        } else if (onClick) {
+          onClick();
+        }
+      }}
     >
       <div
         className="relative mx-auto flex items-center justify-center"
