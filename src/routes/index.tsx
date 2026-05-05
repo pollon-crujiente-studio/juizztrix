@@ -360,7 +360,8 @@ function Home(props: {
                 delay={0.08}
                 onClick={() => {
                   props.setVsCpu(true);
-                  goTo("fruits");
+                  // No auto-advance: muestra el selector de dificultad y deja
+                  // que el usuario confirme con el botón "Continuar".
                 }}
               />
               <ModeCard
@@ -394,6 +395,15 @@ function Home(props: {
                       <div className="text-[10px] opacity-60 leading-tight mt-0.5">{DIFFICULTY_DESC[d]}</div>
                     </button>
                   ))}
+                </div>
+                <div className="flex justify-center mt-4">
+                  <button
+                    onClick={() => goTo("fruits")}
+                    className="text-display text-lg px-7 py-3 rounded-full text-primary-foreground shadow-lg hover:scale-105 active:scale-95 transition-transform"
+                    style={{ background: "var(--gradient-juice)" }}
+                  >
+                    Continuar →
+                  </button>
                 </div>
               </div>
             )}
