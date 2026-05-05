@@ -4,7 +4,7 @@ import type { FruitId, GameState, TetroShape } from "@/game/types";
 import { createInitialState, place, SIZE, WIN_SCORE, canPlace } from "@/game/engine";
 import { rotateCW, shapeBounds } from "@/game/tetrominoes";
 import FruitSlice, { fruitColor, fruitLabel } from "@/components/FruitSlice";
-import BoardView, { type BoardSkin } from "@/components/Board";
+import BoardView, { type BoardSkin, type PreviewStyle } from "@/components/Board";
 import RecipeCard from "@/components/RecipeCard";
 import SmoothieCup from "@/components/SmoothieCup";
 import LiquidSplash from "@/components/LiquidSplash";
@@ -25,7 +25,7 @@ import {
 } from "@/lib/sounds";
 import { setMuted, isMuted, setVolume, getVolume } from "@/lib/sounds";
 import { registerMusic, unregisterMusic } from "@/lib/sounds";
-import { Settings, X, RotateCcw, LogOut, Volume2, VolumeX, Smartphone, Monitor, Wand2, Sparkles, TreePine, Square } from "lucide-react";
+import { Settings, X, RotateCcw, LogOut, Volume2, VolumeX, Smartphone, Monitor, Wand2, Sparkles, TreePine, Square, Waves, Slice } from "lucide-react";
 import introMusicUrl from "@/assets/Fruitrix_Welcome_Splash.mp3";
 import gameMusicUrl from "@/assets/sunshine-preparation.mp3";
 import nightMusicUrl from "@/assets/sunset-smoothie-jazz.mp3";
@@ -85,6 +85,17 @@ function Index() {
     setBoardSkinState(s);
     if (typeof window !== "undefined") {
       window.localStorage.setItem("fruitrix:board-skin", s);
+    }
+  };
+  const [previewStyle, setPreviewStyleState] = useState<PreviewStyle>(() => {
+    if (typeof window === "undefined") return "wave";
+    const v = window.localStorage.getItem("fruitrix:preview-style");
+    return v === "slice" || v === "wave" ? v : "wave";
+  });
+  const setPreviewStyle = (s: PreviewStyle) => {
+    setPreviewStyleState(s);
+    if (typeof window !== "undefined") {
+      window.localStorage.setItem("fruitrix:preview-style", s);
     }
   };
 
@@ -165,6 +176,8 @@ function Index() {
           difficulty={difficulty}
           boardSkin={boardSkin}
           setBoardSkin={setBoardSkin}
+          previewStyle={previewStyle}
+          setPreviewStyle={setPreviewStyle}
           onExit={() => setScreen("home")}
         />
       )}
