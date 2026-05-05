@@ -1725,6 +1725,8 @@ function SettingsMenu({
   onScreenModeChange,
   boardSkin,
   onBoardSkinChange,
+  previewStyle,
+  onPreviewStyleChange,
   onMuteToggle,
   onVolumeChange,
   onReset,
@@ -1739,6 +1741,8 @@ function SettingsMenu({
   onScreenModeChange: (v: MobileOverride) => void;
   boardSkin: BoardSkin;
   onBoardSkinChange: (v: BoardSkin) => void;
+  previewStyle: PreviewStyle;
+  onPreviewStyleChange: (v: PreviewStyle) => void;
   onMuteToggle: () => void;
   onVolumeChange: (v: number) => void;
   onReset: () => void;
