@@ -380,6 +380,30 @@
 .preview-stripes-up { animation: preview-stripes-up 0.9s linear infinite; }
 .preview-stripes-down { animation: preview-stripes-down 0.9s linear infinite; }
 
+/* Wave preview style — sinusoidal "sea wave" bands scrolling sideways.
+   The space between waves is white at 70% opacity.
+   Implemented with an inline SVG so we don't need a custom <canvas> or
+   complex masking. */
+.preview-wave {
+  background-color: oklch(1 0 0 / 0.7);
+  background-image: url("data:image/svg+xml;utf8,<svg xmlns='http://www.w3.org/2000/svg' width='44' height='22' viewBox='0 0 44 22'><path d='M0 11 Q 5.5 1 11 11 T 22 11 T 33 11 T 44 11' fill='none' stroke='currentColor' stroke-width='5' stroke-linecap='round'/><path d='M0 18 Q 5.5 8 11 18 T 22 18 T 33 18 T 44 18' fill='none' stroke='currentColor' stroke-width='5' stroke-linecap='round'/></svg>");
+  background-size: 44px 22px;
+  background-repeat: repeat;
+  color: var(--wave-color);
+  animation: preview-wave-scroll 1.4s linear infinite;
+  will-change: background-position;
+}
+@keyframes preview-wave-scroll {
+  to { background-position: -44px 0; }
+}
+
+/* Forbidden-overlap blink, applied on top of either preview style. */
+@keyframes preview-blink {
+  0%, 100% { opacity: 1; }
+  50% { opacity: 0.35; }
+}
+.preview-blink { animation: preview-blink 0.55s ease-in-out infinite; }
+
 /* Phase 2 transition: 3D flip on every existing fruit piece. */
 @keyframes phase-flip {
   0% { transform: perspective(400px) rotateY(0) scale(1); }
