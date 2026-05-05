@@ -6,6 +6,7 @@ import FruitSlice, { fruitColor } from "./FruitSlice";
 import LiquidSplash from "./LiquidSplash";
 
 export type BoardSkin = "glass" | "wood" | "slate";
+export type PreviewStyle = "wave" | "slice";
 
 interface Props {
   state: GameState;
@@ -27,6 +28,8 @@ interface Props {
   touchMode?: boolean;
   /** Visual style of the board frame and cells. */
   skin?: BoardSkin;
+  /** Visual style of the placement shadow. */
+  previewStyle?: PreviewStyle;
 }
 
 export default function BoardView({
@@ -42,6 +45,7 @@ export default function BoardView({
   boardWidth,
   touchMode,
   skin = "glass",
+  previewStyle = "wave",
 }: Props) {
   const gridRef = useRef<HTMLDivElement | null>(null);
   const board: Board = state.board;
@@ -104,12 +108,16 @@ export default function BoardView({
     return { cells, ok: check.ok, reason: check.reason };
   })();
 
-  const playerColor = state.current === 1 ? "var(--player1)" : "var(--player2)";
+  // Use the CURRENT player's fruit color for the shadow (not the team color).
+  const playerFruit = state.players[state.current].fruit;
+  const playerFruitColor = fruitColor(playerFruit);
   // Player 1 cup is on the left → stripes go up-left. Player 2 on the right →
   // stripes go up-right. Angles chosen so the stripes scroll *toward* the
   // current player's side of the board.
   const stripeAngle = state.current === 1 ? "135deg" : "45deg";
   const stripeAnimClass = "preview-stripes-up";
+  // The error/forbidden tint, kept identical for both styles.
+  const errorColor = "oklch(0.62 0.22 25)";
 
   // ---- Touch handling: 2-step placement ----
   // Step 1: drag → moves the shadow. Releasing only commits the shadow position.
@@ -297,6 +305,29 @@ export default function BoardView({
             const key = `${x},${y}`;
             const isPreview = previewCells?.cells.some((c) => c.x === x && c.y === y);
             const previewOk = previewCells?.ok;
+            // Per-cell semantics: a preview cell can be empty, an allowed
+            // overlap (Night), or a forbidden overlap (Twilight or > FLIP_LIMIT).
+            const overlapsExisting = isPreview && !!cell;
+            const cellAllowed = isPreview && previewOk;
+            // intense → empty preview cell
+            // dark → allowed overlap
+            // red blinking → forbidden overlap (or any cell when the whole
+            // placement is rejected and this cell is on top of a fruit)
+            const previewKind: "intense" | "dark" | "forbidden" | null = !isPreview
+              ? null
+              : !cellAllowed && overlapsExisting
+                ? "forbidden"
+                : !cellAllowed
+                  ? "intense"
+                  : overlapsExisting
+                    ? "dark"
+                    : "intense";
+            const stripeColor =
+              previewKind === "forbidden"
+                ? errorColor
+                : previewKind === "dark"
+                  ? `color-mix(in oklab, ${playerFruitColor} 55%, black)`
+                  : playerFruitColor;
             const clearingFruit = clearing.get(key);
             const isClearing = !!clearingFruit;
             const isFlipping = flipping.has(key);
@@ -319,22 +350,6 @@ export default function BoardView({
                     : { borderWidth: "1.5px", borderStyle: "solid" }
                 }
               >
-                {/* Preview stripes overlay (per cell of the shadow) */}
-                {isPreview && (
-                  <div
-                    className={`absolute inset-0 rounded-lg pointer-events-none preview-stripes ${stripeAnimClass}`}
-                    style={
-                      {
-                        ["--stripe-color" as any]: previewOk ? playerColor : "oklch(0.6 0.2 25)",
-                        ["--stripe-angle" as any]: stripeAngle,
-                        backgroundColor: previewOk
-                          ? `color-mix(in oklab, ${playerColor} 18%, transparent)`
-                          : "oklch(0.85 0.15 25 / 0.25)",
-                        border: `1.5px solid ${previewOk ? playerColor : "oklch(0.6 0.2 25)"}`,
-                      } as React.CSSProperties
-                    }
-                  />
-                )}
                 {cell && (
                   <div
                     className={`relative ${
@@ -344,6 +359,8 @@ export default function BoardView({
                       animationDelay: phaseFlipping?.has(key)
                         ? `${((x + y) % 5) * 60}ms`
                         : undefined,
+                      opacity: overlapsExisting ? 0.5 : undefined,
+                      transition: "opacity 120ms ease-out",
                     }}
                   >
                     <div
@@ -371,6 +388,42 @@ export default function BoardView({
                     )}
                   </div>
                 )}
+                {/* Preview overlay — rendered ABOVE the fruit so the shadow
+                    visually covers the slice underneath. */}
+                {isPreview && (
+                  previewStyle === "wave" ? (
+                    <div
+                      className={`absolute inset-0 rounded-lg pointer-events-none preview-wave ${
+                        previewKind === "forbidden" ? "preview-blink" : ""
+                      }`}
+                      style={
+                        {
+                          ["--wave-color" as any]: stripeColor,
+                          border: `1.5px solid ${stripeColor}`,
+                          zIndex: 5,
+                        } as React.CSSProperties
+                      }
+                    />
+                  ) : (
+                    <div
+                      className={`absolute inset-0 rounded-lg pointer-events-none preview-stripes ${stripeAnimClass} ${
+                        previewKind === "forbidden" ? "preview-blink" : ""
+                      }`}
+                      style={
+                        {
+                          ["--stripe-color" as any]: stripeColor,
+                          ["--stripe-angle" as any]: stripeAngle,
+                          backgroundColor:
+                            previewKind === "forbidden"
+                              ? "oklch(0.85 0.15 25 / 0.25)"
+                              : `color-mix(in oklab, ${stripeColor} 18%, transparent)`,
+                          border: `1.5px solid ${stripeColor}`,
+                          zIndex: 5,
+                        } as React.CSSProperties
+                      }
+                    />
+                  )
+                )}
                 {isClearing && (
                   <div className="pointer-events-none absolute inset-0 flex items-center justify-center">
                     <LiquidSplash color={fruitColor(clearingFruit!)} size={70} />
@@ -390,7 +443,7 @@ export default function BoardView({
                   top: marchingBox.top,
                   width: marchingBox.width,
                   height: marchingBox.height,
-                  ["--march-color" as any]: previewCells.ok ? playerColor : "oklch(0.6 0.2 25)",
+                  ["--march-color" as any]: previewCells.ok ? playerFruitColor : errorColor,
                 } as React.CSSProperties
               }
             />
