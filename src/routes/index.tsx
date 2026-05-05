@@ -1885,6 +1885,31 @@ function SettingsMenu({
                 </div>
               </div>
 
+              <div className="mb-4">
+                <div className="text-display text-sm text-foreground/70 mb-2">Sombra</div>
+                <div className="grid grid-cols-2 gap-1 p-1 rounded-xl bg-white/60">
+                  {(
+                    [
+                      { v: "wave" as const, label: "Wave", Icon: Waves },
+                      { v: "slice" as const, label: "Slice", Icon: Slice },
+                    ]
+                  ).map(({ v, label, Icon }) => (
+                    <button
+                      key={v}
+                      onClick={() => onPreviewStyleChange(v)}
+                      className={`text-display text-xs px-2 py-1.5 rounded-lg flex flex-col items-center gap-0.5 transition-all ${
+                        previewStyle === v
+                          ? "bg-primary text-primary-foreground shadow"
+                          : "text-foreground/70 hover:bg-white"
+                      }`}
+                    >
+                      <Icon size={14} />
+                      {label}
+                    </button>
+                  ))}
+                </div>
+              </div>
+
               <div className="flex flex-col gap-2">
                 <button
                   onClick={onReset}
