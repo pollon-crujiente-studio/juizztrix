@@ -4,7 +4,7 @@ import type { FruitId, GameState, TetroShape } from "@/game/types";
 import { createInitialState, place, SIZE, WIN_SCORE, canPlace } from "@/game/engine";
 import { rotateCW, shapeBounds } from "@/game/tetrominoes";
 import FruitSlice, { fruitColor, fruitLabel } from "@/components/FruitSlice";
-import BoardView, { type BoardSkin } from "@/components/Board";
+import BoardView, { type BoardSkin, type PreviewStyle } from "@/components/Board";
 import RecipeCard from "@/components/RecipeCard";
 import SmoothieCup from "@/components/SmoothieCup";
 import LiquidSplash from "@/components/LiquidSplash";
@@ -25,7 +25,7 @@ import {
 } from "@/lib/sounds";
 import { setMuted, isMuted, setVolume, getVolume } from "@/lib/sounds";
 import { registerMusic, unregisterMusic } from "@/lib/sounds";
-import { Settings, X, RotateCcw, LogOut, Volume2, VolumeX, Smartphone, Monitor, Wand2, Sparkles, TreePine, Square } from "lucide-react";
+import { Settings, X, RotateCcw, LogOut, Volume2, VolumeX, Smartphone, Monitor, Wand2, Sparkles, TreePine, Square, Waves, Slice } from "lucide-react";
 import introMusicUrl from "@/assets/Fruitrix_Welcome_Splash.mp3";
 import gameMusicUrl from "@/assets/sunshine-preparation.mp3";
 import nightMusicUrl from "@/assets/sunset-smoothie-jazz.mp3";
@@ -85,6 +85,17 @@ function Index() {
     setBoardSkinState(s);
     if (typeof window !== "undefined") {
       window.localStorage.setItem("fruitrix:board-skin", s);
+    }
+  };
+  const [previewStyle, setPreviewStyleState] = useState<PreviewStyle>(() => {
+    if (typeof window === "undefined") return "wave";
+    const v = window.localStorage.getItem("fruitrix:preview-style");
+    return v === "slice" || v === "wave" ? v : "wave";
+  });
+  const setPreviewStyle = (s: PreviewStyle) => {
+    setPreviewStyleState(s);
+    if (typeof window !== "undefined") {
+      window.localStorage.setItem("fruitrix:preview-style", s);
     }
   };
 
@@ -165,6 +176,8 @@ function Index() {
           difficulty={difficulty}
           boardSkin={boardSkin}
           setBoardSkin={setBoardSkin}
+          previewStyle={previewStyle}
+          setPreviewStyle={setPreviewStyle}
           onExit={() => setScreen("home")}
         />
       )}
@@ -360,7 +373,8 @@ function Home(props: {
                 delay={0.08}
                 onClick={() => {
                   props.setVsCpu(true);
-                  goTo("fruits");
+                  // No auto-advance: muestra el selector de dificultad y deja
+                  // que el usuario confirme con el botón "Continuar".
                 }}
               />
               <ModeCard
@@ -394,6 +408,15 @@ function Home(props: {
                       <div className="text-[10px] opacity-60 leading-tight mt-0.5">{DIFFICULTY_DESC[d]}</div>
                     </button>
                   ))}
+                </div>
+                <div className="flex justify-center mt-4">
+                  <button
+                    onClick={() => goTo("fruits")}
+                    className="text-display text-lg px-7 py-3 rounded-full text-primary-foreground shadow-lg hover:scale-105 active:scale-95 transition-transform"
+                    style={{ background: "var(--gradient-juice)" }}
+                  >
+                    Continuar →
+                  </button>
                 </div>
               </div>
             )}
@@ -685,6 +708,8 @@ function Arena({
   difficulty,
   boardSkin,
   setBoardSkin,
+  previewStyle,
+  setPreviewStyle,
   onExit,
 }: {
   p1Fruit: FruitId;
@@ -695,6 +720,8 @@ function Arena({
   difficulty: Difficulty;
   boardSkin: BoardSkin;
   setBoardSkin: (s: BoardSkin) => void;
+  previewStyle: PreviewStyle;
+  setPreviewStyle: (s: PreviewStyle) => void;
   onExit: () => void;
 }) {
   const [state, setState] = useState<GameState>(() => createInitialState(p1Fruit, p2Fruit));
@@ -1382,6 +1409,7 @@ function Arena({
       boardWidth={mobile ? mobileBoardSize : undefined}
       touchMode={mobile}
       skin={boardSkin}
+      previewStyle={previewStyle}
     />
   );
 
@@ -1410,6 +1438,8 @@ function Arena({
         onScreenModeChange={setOverride}
         boardSkin={boardSkin}
         onBoardSkinChange={setBoardSkin}
+        previewStyle={previewStyle}
+        onPreviewStyleChange={setPreviewStyle}
         onMuteToggle={() => {
           const nv = !muted;
           setMutedState(nv);
@@ -1695,6 +1725,8 @@ function SettingsMenu({
   onScreenModeChange,
   boardSkin,
   onBoardSkinChange,
+  previewStyle,
+  onPreviewStyleChange,
   onMuteToggle,
   onVolumeChange,
   onReset,
@@ -1709,6 +1741,8 @@ function SettingsMenu({
   onScreenModeChange: (v: MobileOverride) => void;
   boardSkin: BoardSkin;
   onBoardSkinChange: (v: BoardSkin) => void;
+  previewStyle: PreviewStyle;
+  onPreviewStyleChange: (v: PreviewStyle) => void;
   onMuteToggle: () => void;
   onVolumeChange: (v: number) => void;
   onReset: () => void;
@@ -1840,6 +1874,31 @@ function SettingsMenu({
                       onClick={() => onBoardSkinChange(v)}
                       className={`text-display text-xs px-2 py-1.5 rounded-lg flex flex-col items-center gap-0.5 transition-all ${
                         boardSkin === v
+                          ? "bg-primary text-primary-foreground shadow"
+                          : "text-foreground/70 hover:bg-white"
+                      }`}
+                    >
+                      <Icon size={14} />
+                      {label}
+                    </button>
+                  ))}
+                </div>
+              </div>
+
+              <div className="mb-4">
+                <div className="text-display text-sm text-foreground/70 mb-2">Sombra</div>
+                <div className="grid grid-cols-2 gap-1 p-1 rounded-xl bg-white/60">
+                  {(
+                    [
+                      { v: "wave" as const, label: "Wave", Icon: Waves },
+                      { v: "slice" as const, label: "Slice", Icon: Slice },
+                    ]
+                  ).map(({ v, label, Icon }) => (
+                    <button
+                      key={v}
+                      onClick={() => onPreviewStyleChange(v)}
+                      className={`text-display text-xs px-2 py-1.5 rounded-lg flex flex-col items-center gap-0.5 transition-all ${
+                        previewStyle === v
                           ? "bg-primary text-primary-foreground shadow"
                           : "text-foreground/70 hover:bg-white"
                       }`}

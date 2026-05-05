@@ -380,6 +380,43 @@
 .preview-stripes-up { animation: preview-stripes-up 0.9s linear infinite; }
 .preview-stripes-down { animation: preview-stripes-down 0.9s linear infinite; }
 
+/* Wave preview style — wide sinusoidal "sea wave" bands scrolling sideways.
+   Background = white at 70% (the spaces between waves). The colored waves
+   are drawn on a ::before layer using a mask-image so they tint with the
+   per-player wave color. */
+.preview-wave {
+  background-color: oklch(1 0 0 / 0.7);
+  position: absolute;
+  overflow: hidden;
+}
+.preview-wave::before {
+  content: "";
+  position: absolute;
+  inset: 0;
+  background-color: var(--wave-color);
+  -webkit-mask-image: url("data:image/svg+xml;utf8,<svg xmlns='http://www.w3.org/2000/svg' width='44' height='22' viewBox='0 0 44 22'><path d='M-2 8 Q 5.5 -2 11 8 T 22 8 T 33 8 T 46 8' fill='none' stroke='black' stroke-width='5' stroke-linecap='round'/><path d='M-2 17 Q 5.5 7 11 17 T 22 17 T 33 17 T 46 17' fill='none' stroke='black' stroke-width='5' stroke-linecap='round'/></svg>");
+          mask-image: url("data:image/svg+xml;utf8,<svg xmlns='http://www.w3.org/2000/svg' width='44' height='22' viewBox='0 0 44 22'><path d='M-2 8 Q 5.5 -2 11 8 T 22 8 T 33 8 T 46 8' fill='none' stroke='black' stroke-width='5' stroke-linecap='round'/><path d='M-2 17 Q 5.5 7 11 17 T 22 17 T 33 17 T 46 17' fill='none' stroke='black' stroke-width='5' stroke-linecap='round'/></svg>");
+  -webkit-mask-size: 44px 22px;
+          mask-size: 44px 22px;
+  -webkit-mask-repeat: repeat;
+          mask-repeat: repeat;
+  animation: preview-wave-scroll 1.4s linear infinite;
+  will-change: -webkit-mask-position, mask-position;
+}
+@keyframes preview-wave-scroll {
+  to {
+    -webkit-mask-position: -44px 0;
+            mask-position: -44px 0;
+  }
+}
+
+/* Forbidden-overlap blink, applied on top of either preview style. */
+@keyframes preview-blink {
+  0%, 100% { opacity: 1; }
+  50% { opacity: 0.35; }
+}
+.preview-blink { animation: preview-blink 0.55s ease-in-out infinite; }
+
 /* Phase 2 transition: 3D flip on every existing fruit piece. */
 @keyframes phase-flip {
   0% { transform: perspective(400px) rotateY(0) scale(1); }
