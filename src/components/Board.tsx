@@ -381,7 +381,7 @@ export default function BoardView({
                       <div
                         className="absolute inset-[-30%] rounded-full pointer-events-none"
                         style={{
-                          background: `radial-gradient(circle, ${playerColor} 0%, transparent 70%)`,
+                          background: `radial-gradient(circle, ${playerFruitColor} 0%, transparent 70%)`,
                           animation: "splash 0.6s ease-out forwards",
                         }}
                       />
