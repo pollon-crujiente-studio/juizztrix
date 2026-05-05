@@ -108,16 +108,17 @@ export default function BoardView({
     return { cells, ok: check.ok, reason: check.reason };
   })();
 
-  // Use the CURRENT player's fruit color for the shadow (not the team color).
+  // Use the CURRENT player's fruit color for the shadow fill (not the team color).
   const playerFruit = state.players[state.current].fruit;
   const playerFruitColor = fruitColor(playerFruit);
-  // Player 1 cup is on the left → stripes go up-left. Player 2 on the right →
-  // stripes go up-right. Angles chosen so the stripes scroll *toward* the
-  // current player's side of the board.
+  // Diagonal stripes / waves scroll toward the current player's side.
   const stripeAngle = state.current === 1 ? "135deg" : "45deg";
   const stripeAnimClass = "preview-stripes-up";
-  // The error/forbidden tint, kept identical for both styles.
+  // Forbidden / error tint (red).
   const errorColor = "oklch(0.62 0.22 25)";
+  // Marching-ants dashed border color: intense sky blue for both players,
+  // red when the placement is not allowed.
+  const marchColor = "oklch(0.7 0.18 235)";
 
   // ---- Touch handling: 2-step placement ----
   // Step 1: drag → moves the shadow. Releasing only commits the shadow position.
@@ -326,7 +327,7 @@ export default function BoardView({
               previewKind === "forbidden"
                 ? errorColor
                 : previewKind === "dark"
-                  ? `color-mix(in oklab, ${playerFruitColor} 55%, black)`
+                  ? `color-mix(in oklab, ${playerFruitColor} 70%, white)`
                   : playerFruitColor;
             const clearingFruit = clearing.get(key);
             const isClearing = !!clearingFruit;
@@ -399,7 +400,9 @@ export default function BoardView({
                       style={
                         {
                           ["--wave-color" as any]: stripeColor,
-                          border: `1.5px solid ${stripeColor}`,
+                          ["--wave-bg" as any]: overlapsExisting
+                            ? "transparent"
+                            : "oklch(1 0 0 / 0.7)",
                           zIndex: 5,
                         } as React.CSSProperties
                       }
@@ -413,11 +416,7 @@ export default function BoardView({
                         {
                           ["--stripe-color" as any]: stripeColor,
                           ["--stripe-angle" as any]: stripeAngle,
-                          backgroundColor:
-                            previewKind === "forbidden"
-                              ? "oklch(0.85 0.15 25 / 0.25)"
-                              : `color-mix(in oklab, ${stripeColor} 18%, transparent)`,
-                          border: `1.5px solid ${stripeColor}`,
+                          backgroundColor: "transparent",
                           zIndex: 5,
                         } as React.CSSProperties
                       }
@@ -443,7 +442,7 @@ export default function BoardView({
                   top: marchingBox.top,
                   width: marchingBox.width,
                   height: marchingBox.height,
-                  ["--march-color" as any]: previewCells.ok ? playerFruitColor : errorColor,
+                  ["--march-color" as any]: previewCells.ok ? marchColor : errorColor,
                 } as React.CSSProperties
               }
             />
