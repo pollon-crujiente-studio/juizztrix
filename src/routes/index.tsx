@@ -1409,6 +1409,7 @@ function Arena({
       boardWidth={mobile ? mobileBoardSize : undefined}
       touchMode={mobile}
       skin={boardSkin}
+      previewStyle={previewStyle}
     />
   );
 
@@ -1437,6 +1438,8 @@ function Arena({
         onScreenModeChange={setOverride}
         boardSkin={boardSkin}
         onBoardSkinChange={setBoardSkin}
+        previewStyle={previewStyle}
+        onPreviewStyleChange={setPreviewStyle}
         onMuteToggle={() => {
           const nv = !muted;
           setMutedState(nv);
