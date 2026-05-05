@@ -708,6 +708,8 @@ function Arena({
   difficulty,
   boardSkin,
   setBoardSkin,
+  previewStyle,
+  setPreviewStyle,
   onExit,
 }: {
   p1Fruit: FruitId;
@@ -718,6 +720,8 @@ function Arena({
   difficulty: Difficulty;
   boardSkin: BoardSkin;
   setBoardSkin: (s: BoardSkin) => void;
+  previewStyle: PreviewStyle;
+  setPreviewStyle: (s: PreviewStyle) => void;
   onExit: () => void;
 }) {
   const [state, setState] = useState<GameState>(() => createInitialState(p1Fruit, p2Fruit));
