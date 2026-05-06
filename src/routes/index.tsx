@@ -89,6 +89,9 @@ function Index() {
   const [p2Name, setP2Name] = useState("Jugador 2");
   const [vsCpu, setVsCpu] = useState(false);
   const [difficulty, setDifficulty] = useState<Difficulty>(2);
+  const [gameMode, setGameMode] = useState<GameMode>("classic");
+  const [sunsetDay, setSunsetDay] = useState<SunsetDay>(3);
+  const [sunsetAILevel, setSunsetAILevel] = useState<SunsetAILevel>(4);
   const [boardSkin, setBoardSkinState] = useState<BoardSkin>(() => {
     if (typeof window === "undefined") return "glass";
     const v = window.localStorage.getItem("fruitrix:board-skin");
@@ -174,6 +177,12 @@ function Index() {
           setDifficulty={setDifficulty}
           boardSkin={boardSkin}
           setBoardSkin={setBoardSkin}
+          gameMode={gameMode}
+          setGameMode={setGameMode}
+          sunsetDay={sunsetDay}
+          setSunsetDay={setSunsetDay}
+          sunsetAILevel={sunsetAILevel}
+          setSunsetAILevel={setSunsetAILevel}
           onStart={() => setScreen("game")}
           onRules={() => setScreen("rules")}
         />
@@ -184,9 +193,18 @@ function Index() {
           p1Fruit={p1Fruit}
           p2Fruit={p2Fruit}
           p1Name={p1Name}
-          p2Name={vsCpu ? `CPU · ${DIFFICULTY_LABELS[difficulty]}` : p2Name}
+          p2Name={
+            vsCpu
+              ? gameMode === "sunset"
+                ? `CPU · ${SUNSET_AI_LABELS[sunsetAILevel]}`
+                : `CPU · ${DIFFICULTY_LABELS[difficulty]}`
+              : p2Name
+          }
           cpuPlayer={vsCpu ? 2 : null}
           difficulty={difficulty}
+          gameMode={gameMode}
+          sunsetDay={sunsetDay}
+          sunsetAILevel={sunsetAILevel}
           boardSkin={boardSkin}
           setBoardSkin={setBoardSkin}
           previewStyle={previewStyle}
