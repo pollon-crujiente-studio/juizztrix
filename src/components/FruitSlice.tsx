@@ -17,6 +17,8 @@ const STYLES: Record<
   lemon: { rind: "var(--fruit-lemon-dark)", flesh: "var(--fruit-lemon)", flesh2: "oklch(0.97 0.1 100)", seed: "oklch(0.97 0.08 95)", label: "Limón" },
   melon: { rind: "oklch(0.6 0.14 60)", flesh: "oklch(0.78 0.16 55)", flesh2: "oklch(0.86 0.14 65)", seed: "oklch(0.95 0.05 80)", label: "Melón" },
   grapefruit: { rind: "var(--fruit-grapefruit-dark)", flesh: "var(--fruit-grapefruit)", flesh2: "oklch(0.88 0.12 25)", seed: "oklch(0.95 0.06 30)", label: "Pomelo" },
+  dragon: { rind: "oklch(0.45 0.18 350)", flesh: "oklch(0.92 0.04 300)", flesh2: "oklch(0.7 0.22 350)", seed: "oklch(0.2 0.02 280)", label: "Fruta del Dragón" },
+  rainbow: { rind: "oklch(0.5 0.05 280)", flesh: "oklch(0.92 0.05 320)", flesh2: "oklch(0.85 0.1 200)", label: "Sorbete Arcoíris" },
 };
 
 export function fruitLabel(f: FruitId) {
@@ -29,6 +31,13 @@ export function fruitColor(f: FruitId) {
 
 export default function FruitSlice({ fruit, size = 48, className = "", faded }: Props) {
   const s = STYLES[fruit];
+  // Special-case the two new exclusive sprites.
+  if (fruit === "dragon") {
+    return <DragonFruit size={size} className={className} faded={faded} />;
+  }
+  if (fruit === "rainbow") {
+    return <RainbowSherbet size={size} className={className} faded={faded} />;
+  }
   const r = 50;
   // wedges
   const wedges = [];
@@ -102,6 +111,108 @@ export default function FruitSlice({ fruit, size = 48, className = "", faded }: 
       {/* highlight */}
       <ellipse cx="36" cy="30" rx="14" ry="7" fill="white" opacity="0.55" />
       <ellipse cx="30" cy="26" rx="5" ry="2.5" fill="white" opacity="0.85" />
+    </svg>
+  );
+}
+
+/* ---------------- DRAGON FRUIT ---------------- */
+function DragonFruit({ size, className, faded }: { size: number; className?: string; faded?: boolean }) {
+  return (
+    <svg
+      viewBox="0 0 100 100"
+      width={size}
+      height={size}
+      className={className}
+      style={{ opacity: faded ? 0.5 : 1, filter: "drop-shadow(0 2px 3px rgba(0,0,0,0.18))" }}
+      aria-label="Fruta del Dragón"
+    >
+      {/* Outer pink rind */}
+      <circle cx="50" cy="50" r="48" fill="oklch(0.7 0.22 350)" />
+      <circle cx="50" cy="50" r="44" fill="oklch(0.78 0.2 355)" />
+      {/* Green leaf "spikes" sprouting from the rind */}
+      {Array.from({ length: 6 }).map((_, i) => {
+        const a = (i / 6) * Math.PI * 2 - Math.PI / 2;
+        const cx = 50 + Math.cos(a) * 42;
+        const cy = 50 + Math.sin(a) * 42;
+        const rot = (a * 180) / Math.PI + 90;
+        return (
+          <path
+            key={i}
+            d="M0,-14 Q6,-4 0,8 Q-6,-4 0,-14 Z"
+            transform={`translate(${cx} ${cy}) rotate(${rot})`}
+            fill="oklch(0.7 0.18 145)"
+            stroke="oklch(0.5 0.16 145)"
+            strokeWidth="1"
+          />
+        );
+      })}
+      {/* White flesh */}
+      <circle cx="50" cy="50" r="32" fill="oklch(0.97 0.02 320)" stroke="oklch(0.85 0.1 350)" strokeWidth="1.2" />
+      {/* Black seeds dotted across the flesh */}
+      {Array.from({ length: 28 }).map((_, i) => {
+        // pseudo-random distribution
+        const a = i * 2.399;
+        const r = Math.sqrt((i + 0.5) / 28) * 28;
+        const cx = 50 + Math.cos(a) * r;
+        const cy = 50 + Math.sin(a) * r;
+        return <ellipse key={i} cx={cx} cy={cy} rx="1.4" ry="2" fill="oklch(0.18 0.02 280)" />;
+      })}
+      {/* highlight */}
+      <ellipse cx="38" cy="34" rx="10" ry="5" fill="white" opacity="0.55" />
+    </svg>
+  );
+}
+
+/* ---------------- RAINBOW SHERBET ---------------- */
+function RainbowSherbet({ size, className, faded }: { size: number; className?: string; faded?: boolean }) {
+  const stripes = [
+    "oklch(0.7 0.22 25)",   // red
+    "oklch(0.8 0.2 60)",    // orange
+    "oklch(0.9 0.18 95)",   // yellow
+    "oklch(0.78 0.2 145)",  // green
+    "oklch(0.7 0.18 230)",  // blue
+    "oklch(0.68 0.2 305)",  // purple
+  ];
+  return (
+    <svg
+      viewBox="0 0 100 100"
+      width={size}
+      height={size}
+      className={className}
+      style={{ opacity: faded ? 0.5 : 1, filter: "drop-shadow(0 2px 3px rgba(0,0,0,0.2))" }}
+      aria-label="Sorbete Arcoíris"
+    >
+      <defs>
+        <clipPath id="rb-scoop">
+          <circle cx="50" cy="50" r="44" />
+        </clipPath>
+      </defs>
+      <circle cx="50" cy="50" r="46" fill="oklch(0.95 0.02 80)" />
+      <g clipPath="url(#rb-scoop)">
+        {stripes.map((c, i) => (
+          <rect
+            key={i}
+            x="0"
+            y={(100 / stripes.length) * i}
+            width="100"
+            height={100 / stripes.length + 0.5}
+            fill={c}
+          />
+        ))}
+        {/* Shimmer overlay */}
+        <path d="M0,30 Q50,10 100,30 L100,55 Q50,35 0,55 Z" fill="white" opacity="0.25" />
+      </g>
+      {/* Tiny sparkle stars */}
+      {[
+        { x: 28, y: 30 },
+        { x: 70, y: 40 },
+        { x: 50, y: 70 },
+      ].map((p, i) => (
+        <g key={i} transform={`translate(${p.x} ${p.y})`}>
+          <path d="M0,-5 L1.4,-1.4 L5,0 L1.4,1.4 L0,5 L-1.4,1.4 L-5,0 L-1.4,-1.4 Z" fill="white" opacity="0.95" />
+        </g>
+      ))}
+      <circle cx="50" cy="50" r="46" fill="none" stroke="oklch(0.5 0.05 280)" strokeWidth="1.5" />
     </svg>
   );
 }

@@ -1,7 +1,14 @@
 import { createFileRoute } from "@tanstack/react-router";
 import { useEffect, useRef, useState } from "react";
-import type { FruitId, GameState, TetroShape } from "@/game/types";
-import { createInitialState, place, SIZE, WIN_SCORE, canPlace } from "@/game/engine";
+import type { FruitId, GameMode, GameState, SunsetDay, TetroShape } from "@/game/types";
+import {
+  createInitialState,
+  place,
+  SIZE,
+  WIN_SCORE,
+  canPlace,
+  SUNSET_INITIAL_MS,
+} from "@/game/engine";
 import { rotateCW, shapeBounds } from "@/game/tetrominoes";
 import FruitSlice, { fruitColor, fruitLabel } from "@/components/FruitSlice";
 import BoardView, { type BoardSkin, type PreviewStyle } from "@/components/Board";
@@ -11,6 +18,12 @@ import LiquidSplash from "@/components/LiquidSplash";
 import RadiationLines from "@/components/RadiationLines";
 import Fireworks from "@/components/Fireworks";
 import { getBestMove, thinkDelayMs, DIFFICULTY_LABELS, DIFFICULTY_DESC, type Difficulty } from "@/game/enemyEngine";
+import {
+  getBestSunsetMove,
+  sunsetThinkDelayMs,
+  SUNSET_AI_LABELS,
+  type SunsetAILevel,
+} from "@/game/sunsetEnemy";
 import {
   playApplause,
   playBubble,
@@ -76,6 +89,9 @@ function Index() {
   const [p2Name, setP2Name] = useState("Jugador 2");
   const [vsCpu, setVsCpu] = useState(false);
   const [difficulty, setDifficulty] = useState<Difficulty>(2);
+  const [gameMode, setGameMode] = useState<GameMode>("classic");
+  const [sunsetDay, setSunsetDay] = useState<SunsetDay>(3);
+  const [sunsetAILevel, setSunsetAILevel] = useState<SunsetAILevel>(4);
   const [boardSkin, setBoardSkinState] = useState<BoardSkin>(() => {
     if (typeof window === "undefined") return "glass";
     const v = window.localStorage.getItem("fruitrix:board-skin");
@@ -161,6 +177,12 @@ function Index() {
           setDifficulty={setDifficulty}
           boardSkin={boardSkin}
           setBoardSkin={setBoardSkin}
+          gameMode={gameMode}
+          setGameMode={setGameMode}
+          sunsetDay={sunsetDay}
+          setSunsetDay={setSunsetDay}
+          sunsetAILevel={sunsetAILevel}
+          setSunsetAILevel={setSunsetAILevel}
           onStart={() => setScreen("game")}
           onRules={() => setScreen("rules")}
         />
@@ -171,9 +193,18 @@ function Index() {
           p1Fruit={p1Fruit}
           p2Fruit={p2Fruit}
           p1Name={p1Name}
-          p2Name={vsCpu ? `CPU · ${DIFFICULTY_LABELS[difficulty]}` : p2Name}
+          p2Name={
+            vsCpu
+              ? gameMode === "sunset"
+                ? `CPU · ${SUNSET_AI_LABELS[sunsetAILevel]}`
+                : `CPU · ${DIFFICULTY_LABELS[difficulty]}`
+              : p2Name
+          }
           cpuPlayer={vsCpu ? 2 : null}
           difficulty={difficulty}
+          gameMode={gameMode}
+          sunsetDay={sunsetDay}
+          sunsetAILevel={sunsetAILevel}
           boardSkin={boardSkin}
           setBoardSkin={setBoardSkin}
           previewStyle={previewStyle}
@@ -259,7 +290,7 @@ function BoardSkinPreview({ skin }: { skin: BoardSkin }) {
   );
 }
 
-type HomeStage = "welcome" | "mode" | "fruits" | "board" | "ready";
+type HomeStage = "welcome" | "mode" | "variant" | "fruits" | "board" | "ready";
 
 function Home(props: {
   p1Fruit: FruitId;
@@ -276,6 +307,12 @@ function Home(props: {
   setDifficulty: (d: Difficulty) => void;
   boardSkin: BoardSkin;
   setBoardSkin: (s: BoardSkin) => void;
+  gameMode: GameMode;
+  setGameMode: (m: GameMode) => void;
+  sunsetDay: SunsetDay;
+  setSunsetDay: (d: SunsetDay) => void;
+  sunsetAILevel: SunsetAILevel;
+  setSunsetAILevel: (l: SunsetAILevel) => void;
   onStart: () => void;
   onRules: () => void;
 }) {
@@ -295,7 +332,7 @@ function Home(props: {
   };
 
   const goBack = () => {
-    const order: HomeStage[] = ["welcome", "mode", "fruits", "board", "ready"];
+    const order: HomeStage[] = ["welcome", "mode", "variant", "fruits", "board", "ready"];
     const idx = order.indexOf(stage);
     if (idx > 0) goTo(order[idx - 1]);
   };

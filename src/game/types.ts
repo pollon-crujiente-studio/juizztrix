@@ -1,6 +1,19 @@
-export type FruitId = "orange" | "kiwi" | "watermelon" | "lemon" | "melon" | "grapefruit";
+export type FruitId =
+  | "orange"
+  | "kiwi"
+  | "watermelon"
+  | "lemon"
+  | "melon"
+  | "grapefruit"
+  | "dragon"
+  | "rainbow";
 export type Player = 1 | 2;
 export type Phase = "twilight" | "night";
+
+/** Modo de juego (variante de "Sunny Splash"). */
+export type GameMode = "classic" | "rainbow" | "sunset";
+/** Dificultad-Sunset: días de la semana en inglés (1..7). */
+export type SunsetDay = 1 | 2 | 3 | 4 | 5 | 6 | 7;
 
 export interface Cell {
   owner: Player;
@@ -30,4 +43,8 @@ export interface GameState {
   winner: Player | null;
   flipsThisTurn: number;
   message: string;
+  /** Modo de juego activo. */
+  mode: GameMode;
+  /** Sunset Rush: temporizador (ms restantes) por jugador. */
+  timers?: Record<Player, number>;
 }

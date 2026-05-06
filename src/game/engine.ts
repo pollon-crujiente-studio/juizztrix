@@ -1,4 +1,4 @@
-import type { Board, GameState, Player, TetroShape, FruitId } from "./types";
+import type { Board, Cell, GameState, Player, TetroShape, FruitId, GameMode, SunsetDay } from "./types";
 import { randomShape, rotateCW } from "./tetrominoes";
 
 export const SIZE = 7;
@@ -6,16 +6,80 @@ export const LINE_LEN = 7; // full row/column from edge to edge
 export const WIN_SCORE = 5;
 export const FLIP_LIMIT = 3;
 
+/** Sunset Rush: tiempo inicial por jugador (3 minutos en ms). */
+export const SUNSET_INITIAL_MS = 3 * 60 * 1000;
+/** Sunset Rush: bonus por línea (15 s). */
+export const SUNSET_LINE_BONUS_MS = 15 * 1000;
+/** Sunset Rush: bonus por reemplazar fruta del dragón (+25 s). */
+export const SUNSET_DRAGON_BONUS_MS = 25 * 1000;
+
 export function emptyBoard(): Board {
   return Array.from({ length: SIZE }, () => Array<null>(SIZE).fill(null));
+}
+
+/** ¿La celda actúa como vacía para el sistema de líneas? */
+function isLineWildcard(cell: Cell | null, fruit: FruitId): boolean {
+  if (!cell) return false;
+  if (cell.fruit === "rainbow") return true;
+  return cell.fruit === fruit;
+}
+/** Dragon counts as empty for line scanning. */
+function isLineEmpty(cell: Cell | null): boolean {
+  return !cell || cell.fruit === "dragon";
+}
+
+const ALL_FRUITS_PLAYER: FruitId[] = ["orange", "kiwi", "watermelon", "lemon", "melon", "grapefruit"];
+
+function sunsetPrefillCount(day: SunsetDay): number {
+  const x = 7 * day;
+  return x % 2 === 0 ? x + 1 : x;
+}
+
+function buildSunsetPrefill(p1Fruit: FruitId, p2Fruit: FruitId, day: SunsetDay): Board {
+  const board = emptyBoard();
+  const total = Math.min(SIZE * SIZE, sunsetPrefillCount(day));
+  // pick distinct random cells
+  const all: { x: number; y: number }[] = [];
+  for (let y = 0; y < SIZE; y++) for (let x = 0; x < SIZE; x++) all.push({ x, y });
+  // shuffle
+  for (let i = all.length - 1; i > 0; i--) {
+    const j = Math.floor(Math.random() * (i + 1));
+    [all[i], all[j]] = [all[j], all[i]];
+  }
+  for (let i = 0; i < total; i++) {
+    const c = all[i];
+    const owner: Player = i % 2 === 0 ? 1 : 2;
+    board[c.y][c.x] = { owner, fruit: owner === 1 ? p1Fruit : p2Fruit };
+  }
+  return board;
 }
 
 export function createInitialState(
   p1Fruit: FruitId,
   p2Fruit: FruitId,
   starter?: Player,
+  options?: { mode?: GameMode; sunsetDay?: SunsetDay },
 ): GameState {
   const first: Player = starter ?? (Math.random() < 0.5 ? 1 : 2);
+  const mode: GameMode = options?.mode ?? "classic";
+  if (mode === "sunset") {
+    const day = options?.sunsetDay ?? 3;
+    return {
+      board: buildSunsetPrefill(p1Fruit, p2Fruit, day),
+      current: first,
+      phase: "twilight",
+      winner: null,
+      flipsThisTurn: 0,
+      message: `🌇 Sunset Rush · ${first === 1 ? "J1" : "J2"} empieza`,
+      players: {
+        1: { fruit: p1Fruit, score: 0 },
+        2: { fruit: p2Fruit, score: 0 },
+      },
+      sharedHand: [randomShape(), randomShape(), randomShape()],
+      mode,
+      timers: { 1: SUNSET_INITIAL_MS, 2: SUNSET_INITIAL_MS },
+    };
+  }
   return {
     board: emptyBoard(),
     current: first,
@@ -28,6 +92,7 @@ export function createInitialState(
       2: { fruit: p2Fruit, score: 0 },
     },
     sharedHand: [randomShape(), randomShape(), randomShape()],
+    mode,
   };
 }
 
@@ -51,14 +116,20 @@ export function canPlace(
   }
   if (state.phase === "twilight") {
     for (const c of cells) {
-      if (state.board[c.y][c.x]) return { ok: false, reason: "No se puede solapar en Crepúsculo", flipsOpponent: 0 };
+      const ex = state.board[c.y][c.x];
+      if (!ex) continue;
+      // Dragon fruit acts as an empty slot (placing on it is encouraged).
+      if (ex.fruit === "dragon") continue;
+      return { ok: false, reason: "No se puede solapar en Sunshine!", flipsOpponent: 0 };
     }
     return { ok: true, flipsOpponent: 0 };
   }
-  // Night: count opponent overlaps
+  // Night: count opponent overlaps. Rainbow & dragon don't count.
   let flipsOpp = 0;
   for (const c of cells) {
     const cell = state.board[c.y][c.x];
+    if (!cell) continue;
+    if (cell.fruit === "rainbow" || cell.fruit === "dragon") continue;
     if (cell && cell.owner !== state.current) flipsOpp++;
   }
   if (flipsOpp > FLIP_LIMIT) {
@@ -85,29 +156,36 @@ export function canPlayerPlaceAnywhere(state: GameState, player: Player): boolea
   return false;
 }
 
-function scanLines(board: Board): { fruit: FruitId; cells: { x: number; y: number }[] }[] {
+function scanLines(
+  board: Board,
+  fruits: FruitId[],
+): { fruit: FruitId; cells: { x: number; y: number }[] }[] {
   const found: { fruit: FruitId; cells: { x: number; y: number }[] }[] = [];
-  // Full rows (edge to edge, 7 of same fruit)
-  for (let y = 0; y < SIZE; y++) {
-    const first = board[y][0];
-    if (!first) continue;
-    let ok = true;
-    for (let x = 1; x < SIZE; x++) {
-      const c = board[y][x];
-      if (!c || c.fruit !== first.fruit) { ok = false; break; }
+  for (const fruit of fruits) {
+    // Rows
+    for (let y = 0; y < SIZE; y++) {
+      let ok = true;
+      for (let x = 0; x < SIZE; x++) {
+        const c = board[y][x];
+        if (!c) { ok = false; break; }
+        if (c.fruit === "dragon") { ok = false; break; }
+        if (c.fruit === "rainbow") continue;
+        if (c.fruit !== fruit) { ok = false; break; }
+      }
+      if (ok) found.push({ fruit, cells: Array.from({ length: SIZE }, (_, x) => ({ x, y })) });
     }
-    if (ok) found.push({ fruit: first.fruit, cells: Array.from({ length: SIZE }, (_, x) => ({ x, y })) });
-  }
-  // Full columns (edge to edge, 7 of same fruit)
-  for (let x = 0; x < SIZE; x++) {
-    const first = board[0][x];
-    if (!first) continue;
-    let ok = true;
-    for (let y = 1; y < SIZE; y++) {
-      const c = board[y][x];
-      if (!c || c.fruit !== first.fruit) { ok = false; break; }
+    // Columns
+    for (let x = 0; x < SIZE; x++) {
+      let ok = true;
+      for (let y = 0; y < SIZE; y++) {
+        const c = board[y][x];
+        if (!c) { ok = false; break; }
+        if (c.fruit === "dragon") { ok = false; break; }
+        if (c.fruit === "rainbow") continue;
+        if (c.fruit !== fruit) { ok = false; break; }
+      }
+      if (ok) found.push({ fruit, cells: Array.from({ length: SIZE }, (_, y) => ({ x, y })) });
     }
-    if (ok) found.push({ fruit: first.fruit, cells: Array.from({ length: SIZE }, (_, y) => ({ x, y })) });
   }
   return found;
 }
@@ -121,6 +199,12 @@ export interface PlaceResult {
   /** Board snapshot AFTER the piece is placed but BEFORE any line is cleared.
    *  Useful to show the placement animation before the splash. */
   preClearBoard: Board;
+  /** Sunset Rush: bonus de tiempo (ms) ganado por el jugador que coloca. */
+  timeBonusMs?: number;
+  /** Cells that became "rainbow" sherbet during this placement (phase 2 fill). */
+  rainbowFilled?: { x: number; y: number }[];
+  /** Cells where a new dragon fruit was added after lines cleared. */
+  dragonAdded?: { x: number; y: number }[];
 }
 
 export function place(
@@ -139,9 +223,18 @@ export function place(
   const opponent: Player = player === 1 ? 2 : 1;
   const oppFruit = state.players[opponent].fruit;
   const cells = getPlacementCells(shape, ox, oy);
+  let timeBonusMs = 0;
 
   for (const c of cells) {
     const existing = board[c.y][c.x];
+    // Rainbow sherbet always prevails; the slice "vanishes" on top.
+    if (existing && existing.fruit === "rainbow") continue;
+    // Dragon fruit (Sunset Rush): replaced by the player's slice and grants +25s.
+    if (existing && existing.fruit === "dragon") {
+      board[c.y][c.x] = { owner: player, fruit: myFruit };
+      timeBonusMs += SUNSET_DRAGON_BONUS_MS;
+      continue;
+    }
     if (state.phase === "night" && existing && existing.owner === player) {
       // Overlapping your OWN slice in Night: it gets turned into the rival's slice
       board[c.y][c.x] = { owner: opponent, fruit: oppFruit };
@@ -157,7 +250,8 @@ export function place(
   // Find scoring lines (any color). Owner of cleared line owns the score:
   // Per rules, the line is "your" line if it's of your fruit.
   // We score the player matching the fruit (in this 2-player setup current player's fruit).
-  const lines = scanLines(board);
+  const fruitsToScan: FruitId[] = [state.players[1].fruit, state.players[2].fruit];
+  const lines = scanLines(board, fruitsToScan);
   const cleared: { x: number; y: number }[] = [];
   const clearedKeys = new Set<string>();
   let scoringPlayer: Player | null = null;
@@ -177,6 +271,9 @@ export function place(
         if (scoringPlayer === null || owner === player) scoringPlayer = owner;
       }
       for (const c of ln.cells) {
+        const cur = board[c.y][c.x];
+        // Rainbow sherbet stays; only fruit cells clear.
+        if (cur && cur.fruit === "rainbow") continue;
         board[c.y][c.x] = null;
         const k = `${c.x},${c.y}`;
         if (!clearedKeys.has(k)) {
@@ -201,7 +298,9 @@ export function place(
   // Determine phase transition: if next player can't place in twilight, switch to night
   const next: Player = player === 1 ? 2 : 1;
   let phase = state.phase;
-  let message = state.phase === "twilight" ? "Fase Crepúsculo: sin solapar" : "Fase Noche: solapa con cuidado";
+  let message = state.phase === "twilight" ? "Sunshine!: sin solapar" : "Golden Hour: solapa con cuidado";
+  let rainbowFilled: { x: number; y: number }[] | undefined;
+  let dragonAdded: { x: number; y: number }[] | undefined;
 
   const draft: GameState = {
     ...state,
@@ -218,18 +317,55 @@ export function place(
   if (phase === "twilight" && !canPlayerPlaceAnywhere(draft, next)) {
     phase = "night";
     message = "¡La barra se descontrola! Fase NOCHE: ahora puedes solapar (máx 3 rodajas rivales).";
+    // Rainbow Sherbet mode: fill empty cells with rainbow on transition.
+    if (state.mode === "rainbow") {
+      rainbowFilled = [];
+      for (let y = 0; y < SIZE; y++) {
+        for (let x = 0; x < SIZE; x++) {
+          if (!board[y][x]) {
+            board[y][x] = { owner: 1, fruit: "rainbow" };
+            rainbowFilled.push({ x, y });
+          }
+        }
+      }
+    }
+  }
+
+  // Sunset Rush: bonus de tiempo por líneas y bonus dragón. Añadir dragon en hueco.
+  let timers = state.timers;
+  if (state.mode === "sunset") {
+    const linesCount = lines.length;
+    timeBonusMs += linesCount * SUNSET_LINE_BONUS_MS;
+    if (timers) {
+      timers = { ...timers, [player]: timers[player] + timeBonusMs } as Record<Player, number>;
+    }
+    if (linesCount > 0) {
+      // pick a random empty cell for a new dragon fruit
+      const empties: { x: number; y: number }[] = [];
+      for (let y = 0; y < SIZE; y++) for (let x = 0; x < SIZE; x++) if (!board[y][x]) empties.push({ x, y });
+      if (empties.length > 0) {
+        const pick = empties[Math.floor(Math.random() * empties.length)];
+        board[pick.y][pick.x] = { owner: player, fruit: "dragon" };
+        dragonAdded = [pick];
+      }
+    }
   }
 
   // Win check
   let winner: Player | null = null;
-  if (players[1].score >= WIN_SCORE) winner = 1;
-  else if (players[2].score >= WIN_SCORE) winner = 2;
+  if (state.mode !== "sunset") {
+    if (players[1].score >= WIN_SCORE) winner = 1;
+    else if (players[2].score >= WIN_SCORE) winner = 2;
+  }
 
   return {
-    state: { ...draft, phase, message, winner },
+    state: { ...draft, board, phase, message, winner, timers },
     clearedCells: cleared,
     scoringPlayer,
     linesCleared: lines.length,
     preClearBoard,
+    timeBonusMs: timeBonusMs > 0 ? timeBonusMs : undefined,
+    rainbowFilled,
+    dragonAdded,
   };
 }
