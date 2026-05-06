@@ -1,7 +1,14 @@
 import { createFileRoute } from "@tanstack/react-router";
 import { useEffect, useRef, useState } from "react";
-import type { FruitId, GameState, TetroShape } from "@/game/types";
-import { createInitialState, place, SIZE, WIN_SCORE, canPlace } from "@/game/engine";
+import type { FruitId, GameMode, GameState, SunsetDay, TetroShape } from "@/game/types";
+import {
+  createInitialState,
+  place,
+  SIZE,
+  WIN_SCORE,
+  canPlace,
+  SUNSET_INITIAL_MS,
+} from "@/game/engine";
 import { rotateCW, shapeBounds } from "@/game/tetrominoes";
 import FruitSlice, { fruitColor, fruitLabel } from "@/components/FruitSlice";
 import BoardView, { type BoardSkin, type PreviewStyle } from "@/components/Board";
@@ -11,6 +18,12 @@ import LiquidSplash from "@/components/LiquidSplash";
 import RadiationLines from "@/components/RadiationLines";
 import Fireworks from "@/components/Fireworks";
 import { getBestMove, thinkDelayMs, DIFFICULTY_LABELS, DIFFICULTY_DESC, type Difficulty } from "@/game/enemyEngine";
+import {
+  getBestSunsetMove,
+  sunsetThinkDelayMs,
+  SUNSET_AI_LABELS,
+  type SunsetAILevel,
+} from "@/game/sunsetEnemy";
 import {
   playApplause,
   playBubble,
