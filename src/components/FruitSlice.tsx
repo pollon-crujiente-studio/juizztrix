@@ -17,6 +17,8 @@ const STYLES: Record<
   lemon: { rind: "var(--fruit-lemon-dark)", flesh: "var(--fruit-lemon)", flesh2: "oklch(0.97 0.1 100)", seed: "oklch(0.97 0.08 95)", label: "Limón" },
   melon: { rind: "oklch(0.6 0.14 60)", flesh: "oklch(0.78 0.16 55)", flesh2: "oklch(0.86 0.14 65)", seed: "oklch(0.95 0.05 80)", label: "Melón" },
   grapefruit: { rind: "var(--fruit-grapefruit-dark)", flesh: "var(--fruit-grapefruit)", flesh2: "oklch(0.88 0.12 25)", seed: "oklch(0.95 0.06 30)", label: "Pomelo" },
+  dragon: { rind: "oklch(0.45 0.18 350)", flesh: "oklch(0.92 0.04 300)", flesh2: "oklch(0.7 0.22 350)", seed: "oklch(0.2 0.02 280)", label: "Fruta del Dragón" },
+  rainbow: { rind: "oklch(0.5 0.05 280)", flesh: "oklch(0.92 0.05 320)", flesh2: "oklch(0.85 0.1 200)", label: "Sorbete Arcoíris" },
 };
 
 export function fruitLabel(f: FruitId) {
@@ -29,6 +31,13 @@ export function fruitColor(f: FruitId) {
 
 export default function FruitSlice({ fruit, size = 48, className = "", faded }: Props) {
   const s = STYLES[fruit];
+  // Special-case the two new exclusive sprites.
+  if (fruit === "dragon") {
+    return <DragonFruit size={size} className={className} faded={faded} />;
+  }
+  if (fruit === "rainbow") {
+    return <RainbowSherbet size={size} className={className} faded={faded} />;
+  }
   const r = 50;
   // wedges
   const wedges = [];
