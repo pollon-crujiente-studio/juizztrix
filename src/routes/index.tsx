@@ -290,7 +290,7 @@ function BoardSkinPreview({ skin }: { skin: BoardSkin }) {
   );
 }
 
-type HomeStage = "welcome" | "mode" | "fruits" | "board" | "ready";
+type HomeStage = "welcome" | "mode" | "variant" | "fruits" | "board" | "ready";
 
 function Home(props: {
   p1Fruit: FruitId;
@@ -307,6 +307,12 @@ function Home(props: {
   setDifficulty: (d: Difficulty) => void;
   boardSkin: BoardSkin;
   setBoardSkin: (s: BoardSkin) => void;
+  gameMode: GameMode;
+  setGameMode: (m: GameMode) => void;
+  sunsetDay: SunsetDay;
+  setSunsetDay: (d: SunsetDay) => void;
+  sunsetAILevel: SunsetAILevel;
+  setSunsetAILevel: (l: SunsetAILevel) => void;
   onStart: () => void;
   onRules: () => void;
 }) {
@@ -326,7 +332,7 @@ function Home(props: {
   };
 
   const goBack = () => {
-    const order: HomeStage[] = ["welcome", "mode", "fruits", "board", "ready"];
+    const order: HomeStage[] = ["welcome", "mode", "variant", "fruits", "board", "ready"];
     const idx = order.indexOf(stage);
     if (idx > 0) goTo(order[idx - 1]);
   };
