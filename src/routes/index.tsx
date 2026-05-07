@@ -1448,6 +1448,27 @@ function Arena({
     // eslint-disable-next-line react-hooks/exhaustive-deps
   }, [state.current, state.winner, cpuPlayer, difficulty, gameMode, sunsetAILevel]);
 
+  // ---------- Sunset Rush: timer del jugador en turno ----------
+  useEffect(() => {
+    if (gameMode !== "sunset") return;
+    if (state.winner) return;
+    if (!state.timers) return;
+    const id = setInterval(() => {
+      setState((s) => {
+        if (s.winner || !s.timers || s.mode !== "sunset") return s;
+        const cur = s.current;
+        const remaining = s.timers[cur] - 200;
+        const newTimers = { ...s.timers, [cur]: Math.max(0, remaining) } as Record<1 | 2, number>;
+        if (remaining <= 0) {
+          const win: 1 | 2 = cur === 1 ? 2 : 1;
+          return { ...s, timers: newTimers, winner: win, message: `⏰ Tiempo de J${cur} agotado` };
+        }
+        return { ...s, timers: newTimers };
+      });
+    }, 200);
+    return () => clearInterval(id);
+  }, [gameMode, state.winner, state.current, state.timers !== undefined]);
+
   // Cup component reused in both layouts
   const cup1 = (compact = false) => (
     <div ref={cup1Ref} className="shrink-0">
