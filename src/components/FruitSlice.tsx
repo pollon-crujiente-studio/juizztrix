@@ -165,13 +165,14 @@ function DragonFruit({ size, className, faded }: { size: number; className?: str
 
 /* ---------------- RAINBOW SHERBET ---------------- */
 function RainbowSherbet({ size, className, faded }: { size: number; className?: string; faded?: boolean }) {
-  const stripes = [
-    "oklch(0.7 0.22 25)",   // red
-    "oklch(0.8 0.2 60)",    // orange
-    "oklch(0.9 0.18 95)",   // yellow
-    "oklch(0.78 0.2 145)",  // green
-    "oklch(0.7 0.18 230)",  // blue
-    "oklch(0.68 0.2 305)",  // purple
+  const uid = "rb";
+  const sparkles = [
+    { x: 28, y: 30, d: 0 },
+    { x: 70, y: 38, d: 0.6 },
+    { x: 50, y: 68, d: 1.2 },
+    { x: 36, y: 62, d: 1.8 },
+    { x: 64, y: 58, d: 0.3 },
+    { x: 44, y: 40, d: 1.5 },
   ];
   return (
     <svg
@@ -183,35 +184,58 @@ function RainbowSherbet({ size, className, faded }: { size: number; className?: 
       aria-label="Sorbete Arcoíris"
     >
       <defs>
-        <clipPath id="rb-scoop">
+        <clipPath id={`${uid}-scoop`}>
           <circle cx="50" cy="50" r="44" />
         </clipPath>
+        <radialGradient id={`${uid}-red`} cx="20%" cy="20%" r="60%">
+          <stop offset="0%" stopColor="oklch(0.78 0.22 25)" stopOpacity="1" />
+          <stop offset="100%" stopColor="oklch(0.78 0.22 25)" stopOpacity="0" />
+        </radialGradient>
+        <radialGradient id={`${uid}-orange`} cx="80%" cy="25%" r="60%">
+          <stop offset="0%" stopColor="oklch(0.85 0.2 60)" stopOpacity="1" />
+          <stop offset="100%" stopColor="oklch(0.85 0.2 60)" stopOpacity="0" />
+        </radialGradient>
+        <radialGradient id={`${uid}-yellow`} cx="50%" cy="15%" r="55%">
+          <stop offset="0%" stopColor="oklch(0.92 0.18 95)" stopOpacity="1" />
+          <stop offset="100%" stopColor="oklch(0.92 0.18 95)" stopOpacity="0" />
+        </radialGradient>
+        <radialGradient id={`${uid}-green`} cx="80%" cy="75%" r="60%">
+          <stop offset="0%" stopColor="oklch(0.82 0.2 145)" stopOpacity="1" />
+          <stop offset="100%" stopColor="oklch(0.82 0.2 145)" stopOpacity="0" />
+        </radialGradient>
+        <radialGradient id={`${uid}-blue`} cx="20%" cy="80%" r="60%">
+          <stop offset="0%" stopColor="oklch(0.75 0.18 230)" stopOpacity="1" />
+          <stop offset="100%" stopColor="oklch(0.75 0.18 230)" stopOpacity="0" />
+        </radialGradient>
+        <radialGradient id={`${uid}-purple`} cx="50%" cy="85%" r="55%">
+          <stop offset="0%" stopColor="oklch(0.72 0.2 305)" stopOpacity="1" />
+          <stop offset="100%" stopColor="oklch(0.72 0.2 305)" stopOpacity="0" />
+        </radialGradient>
+        <filter id={`${uid}-blur`} x="-10%" y="-10%" width="120%" height="120%">
+          <feGaussianBlur stdDeviation="6" />
+        </filter>
       </defs>
-      <circle cx="50" cy="50" r="46" fill="oklch(0.95 0.02 80)" />
-      <g clipPath="url(#rb-scoop)">
-        {stripes.map((c, i) => (
-          <rect
-            key={i}
-            x="0"
-            y={(100 / stripes.length) * i}
-            width="100"
-            height={100 / stripes.length + 0.5}
-            fill={c}
-          />
-        ))}
-        {/* Shimmer overlay */}
-        <path d="M0,30 Q50,10 100,30 L100,55 Q50,35 0,55 Z" fill="white" opacity="0.25" />
-      </g>
-      {/* Tiny sparkle stars */}
-      {[
-        { x: 28, y: 30 },
-        { x: 70, y: 40 },
-        { x: 50, y: 70 },
-      ].map((p, i) => (
-        <g key={i} transform={`translate(${p.x} ${p.y})`}>
-          <path d="M0,-5 L1.4,-1.4 L5,0 L1.4,1.4 L0,5 L-1.4,1.4 L-5,0 L-1.4,-1.4 Z" fill="white" opacity="0.95" />
+      <circle cx="50" cy="50" r="46" fill="oklch(0.97 0.02 80)" />
+      <g clipPath={`url(#${uid}-scoop)`}>
+        <g filter={`url(#${uid}-blur)`}>
+          <rect x="0" y="0" width="100" height="100" fill={`url(#${uid}-red)`} />
+          <rect x="0" y="0" width="100" height="100" fill={`url(#${uid}-orange)`} />
+          <rect x="0" y="0" width="100" height="100" fill={`url(#${uid}-yellow)`} />
+          <rect x="0" y="0" width="100" height="100" fill={`url(#${uid}-green)`} />
+          <rect x="0" y="0" width="100" height="100" fill={`url(#${uid}-blue)`} />
+          <rect x="0" y="0" width="100" height="100" fill={`url(#${uid}-purple)`} />
         </g>
-      ))}
+        <path d="M0,28 Q50,8 100,28 L100,50 Q50,32 0,50 Z" fill="white" opacity="0.28" />
+        {sparkles.map((p, i) => (
+          <g
+            key={i}
+            transform={`translate(${p.x} ${p.y})`}
+            style={{ animation: `rb-twinkle 1.6s ease-in-out ${p.d}s infinite`, transformOrigin: "center" }}
+          >
+            <path d="M0,-5 L1.2,-1.2 L5,0 L1.2,1.2 L0,5 L-1.2,1.2 L-5,0 L-1.2,-1.2 Z" fill="white" />
+          </g>
+        ))}
+      </g>
       <circle cx="50" cy="50" r="46" fill="none" stroke="oklch(0.5 0.05 280)" strokeWidth="1.5" />
     </svg>
   );
