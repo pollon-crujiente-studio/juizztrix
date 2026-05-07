@@ -58,13 +58,13 @@ function scoreMove(state: GameState, m: AIMove, ai: Player, level: SunsetAILevel
   const cells = getPlacementCells(m.shape, m.x, m.y);
   const board: Board = state.board.map((r) => r.slice());
 
-  let dragonBonus = 0;
+  let dragonPenalty = 0;
   let selfOverlapPenalty = 0;
   let flipBonus = 0;
 
   for (const c of cells) {
     const ex = board[c.y][c.x];
-    if (ex && ex.fruit === "dragon") dragonBonus += 250; // +25s vale mucho
+    if (ex && ex.fruit === "dragon") dragonPenalty += 400; // -10s, evítalo siempre
     if (ex && ex.fruit !== "dragon" && ex.fruit !== "rainbow") {
       if (ex.owner === ai) selfOverlapPenalty += 200;
       else if (ex.owner === human) flipBonus += 30;
@@ -127,7 +127,7 @@ function scoreMove(state: GameState, m: AIMove, ai: Player, level: SunsetAILevel
   }
 
   let score = 0;
-  score += dragonBonus;
+  score -= dragonPenalty;
   score += myLines * 5000;
   score += bestRun * 60;
   score += flipBonus;

@@ -10,8 +10,8 @@ export const FLIP_LIMIT = 3;
 export const SUNSET_INITIAL_MS = 3 * 60 * 1000;
 /** Sunset Rush: bonus por línea (15 s). */
 export const SUNSET_LINE_BONUS_MS = 15 * 1000;
-/** Sunset Rush: bonus por reemplazar fruta del dragón (+25 s). */
-export const SUNSET_DRAGON_BONUS_MS = 25 * 1000;
+/** Sunset Rush: penalización por colocar sobre fruta del dragón (-10 s). */
+export const SUNSET_DRAGON_BONUS_MS = -10 * 1000;
 
 export function emptyBoard(): Board {
   return Array.from({ length: SIZE }, () => Array<null>(SIZE).fill(null));
@@ -67,10 +67,10 @@ export function createInitialState(
     return {
       board: buildSunsetPrefill(p1Fruit, p2Fruit, day),
       current: first,
-      phase: "twilight",
+      phase: "night",
       winner: null,
       flipsThisTurn: 0,
-      message: `🌇 Sunset Rush · ${first === 1 ? "J1" : "J2"} empieza`,
+      message: `🌇 Sunset Rush · Golden Hour · ${first === 1 ? "J1" : "J2"} empieza`,
       players: {
         1: { fruit: p1Fruit, score: 0 },
         2: { fruit: p2Fruit, score: 0 },
@@ -320,12 +320,45 @@ export function place(
     // Rainbow Sherbet mode: fill empty cells with rainbow on transition.
     if (state.mode === "rainbow") {
       rainbowFilled = [];
+      const empties: { x: number; y: number }[] = [];
       for (let y = 0; y < SIZE; y++) {
         for (let x = 0; x < SIZE; x++) {
-          if (!board[y][x]) {
-            board[y][x] = { owner: 1, fruit: "rainbow" };
-            rainbowFilled.push({ x, y });
-          }
+          if (!board[y][x]) empties.push({ x, y });
+        }
+      }
+      // shuffle
+      for (let i = empties.length - 1; i > 0; i--) {
+        const j = Math.floor(Math.random() * (i + 1));
+        [empties[i], empties[j]] = [empties[j], empties[i]];
+      }
+      const MAX_RAINBOW = 5;
+      const isAdjRainbow = (x: number, y: number) => {
+        const ds = [[1,0],[-1,0],[0,1],[0,-1]];
+        for (const [dx,dy] of ds) {
+          const nx = x+dx, ny = y+dy;
+          if (nx<0||ny<0||nx>=SIZE||ny>=SIZE) continue;
+          const c = board[ny][nx];
+          if (c && c.fruit === "rainbow") return true;
+        }
+        return false;
+      };
+      // Pass 1: only non-adjacent
+      for (const e of empties) {
+        if (rainbowFilled.length >= MAX_RAINBOW) break;
+        if (isAdjRainbow(e.x, e.y)) continue;
+        board[e.y][e.x] = { owner: 1, fruit: "rainbow" };
+        rainbowFilled.push(e);
+      }
+      // Pass 2: if board has no other empties left and we still need more, allow adjacency
+      if (rainbowFilled.length < MAX_RAINBOW) {
+        const stillEmpty = empties.filter((e) => !board[e.y][e.x]);
+        // Only relax when no truly-empty cells remain elsewhere (i.e., we already considered all)
+        // Per rules: solo se permite tocar si no hubiera más hueco.
+        // Si quedan huecos pero todos son adyacentes a un sorbete, los usamos.
+        for (const e of stillEmpty) {
+          if (rainbowFilled.length >= MAX_RAINBOW) break;
+          board[e.y][e.x] = { owner: 1, fruit: "rainbow" };
+          rainbowFilled.push(e);
         }
       }
     }
