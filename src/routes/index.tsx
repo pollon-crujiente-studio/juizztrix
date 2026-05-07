@@ -1411,13 +1411,17 @@ function Arena({
     if (state.current !== cpuPlayer) return;
 
     setCpuThinking(true);
-    const delay = thinkDelayMs(difficulty);
+    const delay = gameMode === "sunset"
+      ? sunsetThinkDelayMs(sunsetAILevel)
+      : thinkDelayMs(difficulty);
     let cancelled = false;
 
     const t = setTimeout(() => {
       if (cancelled) return;
       try {
-        const move = getBestMove(state, difficulty, cpuPlayer);
+        const move = gameMode === "sunset"
+          ? getBestSunsetMove(state, sunsetAILevel, cpuPlayer)
+          : getBestMove(state, difficulty, cpuPlayer);
         if (move) {
           // Highlight the AI's target before placing
           setSelectedIdx(move.handIndex);
