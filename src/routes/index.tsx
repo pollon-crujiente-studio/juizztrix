@@ -1446,7 +1446,7 @@ function Arena({
       clearTimeout(t);
     };
     // eslint-disable-next-line react-hooks/exhaustive-deps
-  }, [state.current, state.winner, cpuPlayer, difficulty]);
+  }, [state.current, state.winner, cpuPlayer, difficulty, gameMode, sunsetAILevel]);
 
   // Cup component reused in both layouts
   const cup1 = (compact = false) => (
