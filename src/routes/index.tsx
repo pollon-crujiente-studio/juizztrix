@@ -399,7 +399,7 @@ function Home(props: {
                 delay={0}
                 onClick={() => {
                   props.setVsCpu(false);
-                  goTo("fruits");
+                  goTo("variant");
                 }}
               />
               <ModeCard
@@ -448,7 +448,7 @@ function Home(props: {
                 </div>
                 <div className="flex justify-center mt-4">
                   <button
-                    onClick={() => goTo("fruits")}
+                    onClick={() => goTo("variant")}
                     className="text-display text-lg px-7 py-3 rounded-full text-primary-foreground shadow-lg hover:scale-105 active:scale-95 transition-transform"
                     style={{ background: "var(--gradient-juice)" }}
                   >
