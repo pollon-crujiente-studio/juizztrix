@@ -1266,7 +1266,7 @@ function Arena({
   };
 
   const reset = () => {
-    setState(createInitialState(p1Fruit, p2Fruit));
+    setState(createInitialState(p1Fruit, p2Fruit, undefined, { mode: gameMode, sunsetDay }));
     setShapeOverride({});
     setSelectedIdx(0);
     setClearing(new Map());
