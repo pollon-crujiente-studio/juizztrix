@@ -855,6 +855,9 @@ function Arena({
   p2Name,
   cpuPlayer,
   difficulty,
+  gameMode,
+  sunsetDay,
+  sunsetAILevel,
   boardSkin,
   setBoardSkin,
   previewStyle,
@@ -867,13 +870,18 @@ function Arena({
   p2Name: string;
   cpuPlayer: 1 | 2 | null;
   difficulty: Difficulty;
+  gameMode: GameMode;
+  sunsetDay: SunsetDay;
+  sunsetAILevel: SunsetAILevel;
   boardSkin: BoardSkin;
   setBoardSkin: (s: BoardSkin) => void;
   previewStyle: PreviewStyle;
   setPreviewStyle: (s: PreviewStyle) => void;
   onExit: () => void;
 }) {
-  const [state, setState] = useState<GameState>(() => createInitialState(p1Fruit, p2Fruit));
+  const [state, setState] = useState<GameState>(() =>
+    createInitialState(p1Fruit, p2Fruit, undefined, { mode: gameMode, sunsetDay }),
+  );
   const [selectedIdx, setSelectedIdx] = useState<number | null>(0);
   const [shapeOverride, setShapeOverride] = useState<Record<number, TetroShape>>({});
   const [clearing, setClearing] = useState<Map<string, FruitId>>(new Map());
