@@ -10,8 +10,8 @@ export const FLIP_LIMIT = 3;
 export const SUNSET_INITIAL_MS = 3 * 60 * 1000;
 /** Sunset Rush: bonus por línea (15 s). */
 export const SUNSET_LINE_BONUS_MS = 15 * 1000;
-/** Sunset Rush: bonus por reemplazar fruta del dragón (+25 s). */
-export const SUNSET_DRAGON_BONUS_MS = 25 * 1000;
+/** Sunset Rush: penalización por colocar sobre fruta del dragón (-10 s). */
+export const SUNSET_DRAGON_BONUS_MS = -10 * 1000;
 
 export function emptyBoard(): Board {
   return Array.from({ length: SIZE }, () => Array<null>(SIZE).fill(null));
@@ -67,10 +67,10 @@ export function createInitialState(
     return {
       board: buildSunsetPrefill(p1Fruit, p2Fruit, day),
       current: first,
-      phase: "twilight",
+      phase: "night",
       winner: null,
       flipsThisTurn: 0,
-      message: `🌇 Sunset Rush · ${first === 1 ? "J1" : "J2"} empieza`,
+      message: `🌇 Sunset Rush · Golden Hour · ${first === 1 ? "J1" : "J2"} empieza`,
       players: {
         1: { fruit: p1Fruit, score: 0 },
         2: { fruit: p2Fruit, score: 0 },
