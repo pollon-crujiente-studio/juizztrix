@@ -1688,6 +1688,7 @@ function Arena({
               {cup1(true)}
               <div className="flex flex-col items-center gap-1.5 flex-1">
                 {phaseBadge}
+              {timersBadge}
                 {turnBadge(true)}
               </div>
               {cup2(true)}
@@ -1710,6 +1711,7 @@ function Arena({
             {/* Left side: cups + phase/turn stacked */}
             <div className="flex flex-col items-center gap-2 shrink-0">
               {phaseBadge}
+              {timersBadge}
               {turnBadge(true)}
               <div className="flex gap-1">
                 {cup1(true)}
@@ -1759,6 +1761,7 @@ function Arena({
 
         <div className="flex flex-col items-center gap-3 self-center">
           {phaseBadge}
+              {timersBadge}
           {turnBadge(false)}
         </div>
       </div>
