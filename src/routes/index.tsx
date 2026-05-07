@@ -399,7 +399,7 @@ function Home(props: {
                 delay={0}
                 onClick={() => {
                   props.setVsCpu(false);
-                  goTo("fruits");
+                  goTo("variant");
                 }}
               />
               <ModeCard
@@ -448,7 +448,7 @@ function Home(props: {
                 </div>
                 <div className="flex justify-center mt-4">
                   <button
-                    onClick={() => goTo("fruits")}
+                    onClick={() => goTo("variant")}
                     className="text-display text-lg px-7 py-3 rounded-full text-primary-foreground shadow-lg hover:scale-105 active:scale-95 transition-transform"
                     style={{ background: "var(--gradient-juice)" }}
                   >
@@ -459,6 +459,118 @@ function Home(props: {
             )}
 
             <BackButton onClick={goBack} />
+          </div>
+        )}
+
+        {stage === "variant" && (
+          <div key="variant" className={`${stageClass} w-full flex flex-col items-center`}>
+            <h2 className="text-display text-2xl md:text-4xl mb-6 text-center" style={{ color: "var(--primary)" }}>
+              ¿Qué variante quieres jugar?
+            </h2>
+            <div className="grid grid-cols-1 md:grid-cols-3 gap-4 w-full">
+              <ModeCard
+                emoji="☀️"
+                title="Sunny Splash"
+                subtitle="Clásico · 2 fases"
+                gradient="linear-gradient(135deg, oklch(0.85 0.18 75), oklch(0.78 0.2 50))"
+                delay={0}
+                onClick={() => {
+                  props.setGameMode("classic");
+                  if (!props.vsCpu) goTo("fruits");
+                }}
+              />
+              <ModeCard
+                emoji="🌈"
+                title="Rainbow Sherbet"
+                subtitle="Comodines arcoíris"
+                gradient="linear-gradient(135deg, oklch(0.78 0.2 320), oklch(0.78 0.2 200))"
+                delay={0.08}
+                onClick={() => {
+                  props.setGameMode("rainbow");
+                  if (!props.vsCpu) goTo("fruits");
+                }}
+              />
+              <ModeCard
+                emoji="🌇"
+                title="Sunset Rush"
+                subtitle="Contrarreloj · Dragón"
+                gradient="linear-gradient(135deg, oklch(0.72 0.2 30), oklch(0.6 0.18 350))"
+                delay={0.16}
+                onClick={() => {
+                  props.setGameMode("sunset");
+                  if (!props.vsCpu) goTo("fruits");
+                }}
+              />
+            </div>
+
+            {/* Highlight selected card */}
+            <div className="mt-3 text-display text-sm text-foreground/70">
+              Seleccionado:{" "}
+              <b>
+                {props.gameMode === "classic"
+                  ? "Sunny Splash"
+                  : props.gameMode === "rainbow"
+                  ? "Rainbow Sherbet"
+                  : "Sunset Rush"}
+              </b>
+            </div>
+
+            {props.gameMode === "sunset" && (
+              <div className="anim-float-in mt-5 w-full">
+                <div className="text-display text-sm text-foreground/70 text-center mb-2">
+                  Día (más prefill = más difícil)
+                </div>
+                <div className="grid grid-cols-7 gap-2">
+                  {([1, 2, 3, 4, 5, 6, 7] as SunsetDay[]).map((d) => (
+                    <button
+                      key={d}
+                      onClick={() => props.setSunsetDay(d)}
+                      className={`text-display py-2 rounded-xl transition-all ${
+                        props.sunsetDay === d
+                          ? "bg-accent ring-2 ring-foreground/30 scale-[1.05] shadow"
+                          : "bg-white/70 hover:bg-white"
+                      }`}
+                    >
+                      <div className="text-xs">Día {d}</div>
+                    </button>
+                  ))}
+                </div>
+
+                {props.vsCpu && (
+                  <div className="mt-4">
+                    <div className="text-display text-sm text-foreground/70 text-center mb-2">
+                      CPU Sunset
+                    </div>
+                    <div className="grid grid-cols-2 md:grid-cols-7 gap-2">
+                      {([1, 2, 3, 4, 5, 6, 7] as SunsetAILevel[]).map((l) => (
+                        <button
+                          key={l}
+                          onClick={() => props.setSunsetAILevel(l)}
+                          className={`text-display px-2 py-2 rounded-xl text-left transition-all ${
+                            props.sunsetAILevel === l
+                              ? "bg-accent ring-2 ring-foreground/30 scale-[1.03] shadow"
+                              : "bg-white/70 hover:bg-white"
+                          }`}
+                        >
+                          <div className="text-[11px] leading-tight">{SUNSET_AI_LABELS[l]}</div>
+                        </button>
+                      ))}
+                    </div>
+                  </div>
+                )}
+              </div>
+            )}
+
+            <div className="flex gap-3 mt-6">
+              <BackButton onClick={goBack} inline />
+              <button
+                onClick={() => goTo("fruits")}
+                className="text-display text-lg px-7 py-3 rounded-full text-primary-foreground shadow-lg hover:scale-105 active:scale-95 transition-transform"
+                style={{ background: "var(--gradient-juice)" }}
+              >
+                Continuar →
+              </button>
+            </div>
           </div>
         )}
 
@@ -743,6 +855,9 @@ function Arena({
   p2Name,
   cpuPlayer,
   difficulty,
+  gameMode,
+  sunsetDay,
+  sunsetAILevel,
   boardSkin,
   setBoardSkin,
   previewStyle,
@@ -755,13 +870,18 @@ function Arena({
   p2Name: string;
   cpuPlayer: 1 | 2 | null;
   difficulty: Difficulty;
+  gameMode: GameMode;
+  sunsetDay: SunsetDay;
+  sunsetAILevel: SunsetAILevel;
   boardSkin: BoardSkin;
   setBoardSkin: (s: BoardSkin) => void;
   previewStyle: PreviewStyle;
   setPreviewStyle: (s: PreviewStyle) => void;
   onExit: () => void;
 }) {
-  const [state, setState] = useState<GameState>(() => createInitialState(p1Fruit, p2Fruit));
+  const [state, setState] = useState<GameState>(() =>
+    createInitialState(p1Fruit, p2Fruit, undefined, { mode: gameMode, sunsetDay }),
+  );
   const [selectedIdx, setSelectedIdx] = useState<number | null>(0);
   const [shapeOverride, setShapeOverride] = useState<Record<number, TetroShape>>({});
   const [clearing, setClearing] = useState<Map<string, FruitId>>(new Map());
@@ -1146,7 +1266,7 @@ function Arena({
   };
 
   const reset = () => {
-    setState(createInitialState(p1Fruit, p2Fruit));
+    setState(createInitialState(p1Fruit, p2Fruit, undefined, { mode: gameMode, sunsetDay }));
     setShapeOverride({});
     setSelectedIdx(0);
     setClearing(new Map());
@@ -1291,13 +1411,17 @@ function Arena({
     if (state.current !== cpuPlayer) return;
 
     setCpuThinking(true);
-    const delay = thinkDelayMs(difficulty);
+    const delay = gameMode === "sunset"
+      ? sunsetThinkDelayMs(sunsetAILevel)
+      : thinkDelayMs(difficulty);
     let cancelled = false;
 
     const t = setTimeout(() => {
       if (cancelled) return;
       try {
-        const move = getBestMove(state, difficulty, cpuPlayer);
+        const move = gameMode === "sunset"
+          ? getBestSunsetMove(state, sunsetAILevel, cpuPlayer)
+          : getBestMove(state, difficulty, cpuPlayer);
         if (move) {
           // Highlight the AI's target before placing
           setSelectedIdx(move.handIndex);
@@ -1322,7 +1446,28 @@ function Arena({
       clearTimeout(t);
     };
     // eslint-disable-next-line react-hooks/exhaustive-deps
-  }, [state.current, state.winner, cpuPlayer, difficulty]);
+  }, [state.current, state.winner, cpuPlayer, difficulty, gameMode, sunsetAILevel]);
+
+  // ---------- Sunset Rush: timer del jugador en turno ----------
+  useEffect(() => {
+    if (gameMode !== "sunset") return;
+    if (state.winner) return;
+    if (!state.timers) return;
+    const id = setInterval(() => {
+      setState((s) => {
+        if (s.winner || !s.timers || s.mode !== "sunset") return s;
+        const cur = s.current;
+        const remaining = s.timers[cur] - 200;
+        const newTimers = { ...s.timers, [cur]: Math.max(0, remaining) } as Record<1 | 2, number>;
+        if (remaining <= 0) {
+          const win: 1 | 2 = cur === 1 ? 2 : 1;
+          return { ...s, timers: newTimers, winner: win, message: `⏰ Tiempo de J${cur} agotado` };
+        }
+        return { ...s, timers: newTimers };
+      });
+    }, 200);
+    return () => clearInterval(id);
+  }, [gameMode, state.winner, state.current, state.timers !== undefined]);
 
   // Cup component reused in both layouts
   const cup1 = (compact = false) => (
@@ -1360,9 +1505,40 @@ function Arena({
           : "bg-primary text-primary-foreground"
       }`}
     >
-      {state.phase === "twilight" ? "☀️ Sunny Splash!" : "🌇 Golden Hour"}
+      {gameMode === "sunset"
+        ? `🌇 Sunset Rush · Día ${sunsetDay}`
+        : gameMode === "rainbow"
+        ? state.phase === "twilight"
+          ? "🌈 Sunshine!"
+          : "🌈 Rainbow Hour"
+        : state.phase === "twilight"
+        ? "☀️ Sunshine!"
+        : "🌇 Golden Hour"}
     </div>
   );
+
+  const fmtTime = (ms: number) => {
+    const total = Math.max(0, Math.ceil(ms / 1000));
+    const m = Math.floor(total / 60);
+    const s = total % 60;
+    return `${m}:${s.toString().padStart(2, "0")}`;
+  };
+  const timersBadge = gameMode === "sunset" && state.timers ? (
+    <div className="flex gap-2 text-display text-xs">
+      <div
+        className={`px-2 py-1 rounded-full shadow ${state.current === 1 ? "ring-2 ring-foreground/30" : ""}`}
+        style={{ background: "color-mix(in oklab, var(--player1) 30%, white)", border: "1px solid var(--player1)" }}
+      >
+        ⏱ {fmtTime(state.timers[1])}
+      </div>
+      <div
+        className={`px-2 py-1 rounded-full shadow ${state.current === 2 ? "ring-2 ring-foreground/30" : ""}`}
+        style={{ background: "color-mix(in oklab, var(--player2) 30%, white)", border: "1px solid var(--player2)" }}
+      >
+        ⏱ {fmtTime(state.timers[2])}
+      </div>
+    </div>
+  ) : null;
   const turnBadge = (compact = false) => (
     <div
       className={`text-display ${
@@ -1512,6 +1688,7 @@ function Arena({
               {cup1(true)}
               <div className="flex flex-col items-center gap-1.5 flex-1">
                 {phaseBadge}
+              {timersBadge}
                 {turnBadge(true)}
               </div>
               {cup2(true)}
@@ -1534,6 +1711,7 @@ function Arena({
             {/* Left side: cups + phase/turn stacked */}
             <div className="flex flex-col items-center gap-2 shrink-0">
               {phaseBadge}
+              {timersBadge}
               {turnBadge(true)}
               <div className="flex gap-1">
                 {cup1(true)}
@@ -1583,6 +1761,7 @@ function Arena({
 
         <div className="flex flex-col items-center gap-3 self-center">
           {phaseBadge}
+              {timersBadge}
           {turnBadge(false)}
         </div>
       </div>
