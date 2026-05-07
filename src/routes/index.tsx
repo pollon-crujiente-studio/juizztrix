@@ -1505,9 +1505,40 @@ function Arena({
           : "bg-primary text-primary-foreground"
       }`}
     >
-      {state.phase === "twilight" ? "☀️ Sunny Splash!" : "🌇 Golden Hour"}
+      {gameMode === "sunset"
+        ? `🌇 Sunset Rush · Día ${sunsetDay}`
+        : gameMode === "rainbow"
+        ? state.phase === "twilight"
+          ? "🌈 Sunshine!"
+          : "🌈 Rainbow Hour"
+        : state.phase === "twilight"
+        ? "☀️ Sunshine!"
+        : "🌇 Golden Hour"}
     </div>
   );
+
+  const fmtTime = (ms: number) => {
+    const total = Math.max(0, Math.ceil(ms / 1000));
+    const m = Math.floor(total / 60);
+    const s = total % 60;
+    return `${m}:${s.toString().padStart(2, "0")}`;
+  };
+  const timersBadge = gameMode === "sunset" && state.timers ? (
+    <div className="flex gap-2 text-display text-xs">
+      <div
+        className={`px-2 py-1 rounded-full shadow ${state.current === 1 ? "ring-2 ring-foreground/30" : ""}`}
+        style={{ background: "color-mix(in oklab, var(--player1) 30%, white)", border: "1px solid var(--player1)" }}
+      >
+        ⏱ {fmtTime(state.timers[1])}
+      </div>
+      <div
+        className={`px-2 py-1 rounded-full shadow ${state.current === 2 ? "ring-2 ring-foreground/30" : ""}`}
+        style={{ background: "color-mix(in oklab, var(--player2) 30%, white)", border: "1px solid var(--player2)" }}
+      >
+        ⏱ {fmtTime(state.timers[2])}
+      </div>
+    </div>
+  ) : null;
   const turnBadge = (compact = false) => (
     <div
       className={`text-display ${
