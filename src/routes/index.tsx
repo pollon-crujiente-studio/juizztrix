@@ -38,10 +38,14 @@ import {
 } from "@/lib/sounds";
 import { setMuted, isMuted, setVolume, getVolume } from "@/lib/sounds";
 import { registerMusic, unregisterMusic } from "@/lib/sounds";
-import { Settings, X, RotateCcw, LogOut, Volume2, VolumeX, Smartphone, Monitor, Wand2, Sparkles, TreePine, Square, Waves, Slice } from "lucide-react";
+import { Settings, X, RotateCcw, LogOut, Volume2, VolumeX, Smartphone, Monitor, Wand2, Sparkles, TreePine, Square, Waves, Slice, Music, Shuffle } from "lucide-react";
 import introMusicUrl from "@/assets/Fruitrix_Welcome_Splash.mp3";
 import gameMusicUrl from "@/assets/sunshine-preparation.mp3";
 import nightMusicUrl from "@/assets/sunset-smoothie-jazz.mp3";
+import gameMusicUrl002 from "@/assets/sunshine-preparation-002.mp3";
+import nightMusicUrl002 from "@/assets/sunset-smoothie-jazz-002.mp3";
+import gameMusicUrl003 from "@/assets/sunshine-preparation-003.mp3";
+import nightMusicUrl003 from "@/assets/sunset-smoothie-jazz-003.mp3";
 import fruitrixLogo from "@/assets/fruitrix-logo.png";
 import { useMobileMode, type MobileOverride } from "@/hooks/use-mobile-mode";
 
@@ -51,34 +55,49 @@ export const Route = createFileRoute("/")({
 
 const ALL_FRUITS: FruitId[] = ["orange", "kiwi", "watermelon", "lemon", "melon", "grapefruit"];
 
+/* ---------------- MUSIC PAIRS ---------------- */
+
+type MusicPairId = "pair1" | "pair2" | "pair3";
+type MusicPairChoice = "auto" | MusicPairId;
+
+const MUSIC_PAIRS: { id: MusicPairId; label: string; day: string; night: string }[] = [
+  { id: "pair1", label: "Pareja 1", day: gameMusicUrl, night: nightMusicUrl },
+  { id: "pair2", label: "Pareja 2", day: gameMusicUrl002, night: nightMusicUrl002 },
+  { id: "pair3", label: "Pareja 3", day: gameMusicUrl003, night: nightMusicUrl003 },
+];
+
+function randomPairId(exclude?: MusicPairId): MusicPairId {
+  const pool = exclude ? MUSIC_PAIRS.filter((p) => p.id !== exclude) : MUSIC_PAIRS;
+  return pool[Math.floor(Math.random() * pool.length)].id;
+}
+
 /**
  * Module-level singletons for match music. We keep them outside the React
  * tree so React 19 StrictMode (double mount in dev) cannot create duplicate
  * tracks playing on top of each other.
  */
-let dayMusicEl: HTMLAudioElement | null = null;
-let nightMusicEl: HTMLAudioElement | null = null;
-function getDayMusic() {
+const pairAudioCache = new Map<MusicPairId, { day: HTMLAudioElement; night: HTMLAudioElement }>();
+function getPairAudio(id: MusicPairId): { day: HTMLAudioElement; night: HTMLAudioElement } | null {
   if (typeof window === "undefined") return null;
-  if (!dayMusicEl) {
-    dayMusicEl = new Audio(gameMusicUrl);
-    dayMusicEl.loop = true;
-    registerMusic(dayMusicEl);
+  let entry = pairAudioCache.get(id);
+  if (!entry) {
+    const def = MUSIC_PAIRS.find((p) => p.id === id)!;
+    const day = new Audio(def.day);
+    day.loop = true;
+    registerMusic(day);
+    const night = new Audio(def.night);
+    night.loop = true;
+    registerMusic(night);
+    entry = { day, night };
+    pairAudioCache.set(id, entry);
   }
-  return dayMusicEl;
-}
-function getNightMusic() {
-  if (typeof window === "undefined") return null;
-  if (!nightMusicEl) {
-    nightMusicEl = new Audio(nightMusicUrl);
-    nightMusicEl.loop = true;
-    registerMusic(nightMusicEl);
-  }
-  return nightMusicEl;
+  return entry;
 }
 function stopAllMatchMusic() {
-  if (dayMusicEl) { dayMusicEl.pause(); dayMusicEl.currentTime = 0; }
-  if (nightMusicEl) { nightMusicEl.pause(); nightMusicEl.currentTime = 0; }
+  for (const { day, night } of pairAudioCache.values()) {
+    day.pause(); day.currentTime = 0;
+    night.pause(); night.currentTime = 0;
+  }
 }
 
 function Index() {
