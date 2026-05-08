@@ -2144,6 +2144,40 @@ function SettingsMenu({
               </div>
 
               <div className="mb-4">
+                <div className="text-display text-sm text-foreground/70 mb-2 flex items-center gap-1.5">
+                  <Music size={14} /> Música
+                  {musicPair === "auto" && (
+                    <span className="text-[10px] text-foreground/50 ml-auto">
+                      Sonando: {MUSIC_PAIRS.find((p) => p.id === activePair)?.label}
+                    </span>
+                  )}
+                </div>
+                <div className="grid grid-cols-4 gap-1 p-1 rounded-xl bg-white/60">
+                  {(
+                    [
+                      { v: "auto" as const, label: "Auto", Icon: Shuffle },
+                      { v: "pair1" as const, label: "1", Icon: Music },
+                      { v: "pair2" as const, label: "2", Icon: Music },
+                      { v: "pair3" as const, label: "3", Icon: Music },
+                    ]
+                  ).map(({ v, label, Icon }) => (
+                    <button
+                      key={v}
+                      onClick={() => onMusicPairChange(v)}
+                      className={`text-display text-xs px-2 py-1.5 rounded-lg flex flex-col items-center gap-0.5 transition-all ${
+                        musicPair === v
+                          ? "bg-primary text-primary-foreground shadow"
+                          : "text-foreground/70 hover:bg-white"
+                      }`}
+                    >
+                      <Icon size={14} />
+                      {label}
+                    </button>
+                  ))}
+                </div>
+              </div>
+
+              <div className="mb-4">
                 <div className="text-display text-sm text-foreground/70 mb-2">Pantalla</div>
                 <div className="grid grid-cols-3 gap-1 p-1 rounded-xl bg-white/60">
                   {(
