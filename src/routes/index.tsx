@@ -38,10 +38,14 @@ import {
 } from "@/lib/sounds";
 import { setMuted, isMuted, setVolume, getVolume } from "@/lib/sounds";
 import { registerMusic, unregisterMusic } from "@/lib/sounds";
-import { Settings, X, RotateCcw, LogOut, Volume2, VolumeX, Smartphone, Monitor, Wand2, Sparkles, TreePine, Square, Waves, Slice } from "lucide-react";
+import { Settings, X, RotateCcw, LogOut, Volume2, VolumeX, Smartphone, Monitor, Wand2, Sparkles, TreePine, Square, Waves, Slice, Music, Shuffle } from "lucide-react";
 import introMusicUrl from "@/assets/Fruitrix_Welcome_Splash.mp3";
 import gameMusicUrl from "@/assets/sunshine-preparation.mp3";
 import nightMusicUrl from "@/assets/sunset-smoothie-jazz.mp3";
+import gameMusicUrl002 from "@/assets/sunshine-preparation-002.mp3";
+import nightMusicUrl002 from "@/assets/sunset-smoothie-jazz-002.mp3";
+import gameMusicUrl003 from "@/assets/sunshine-preparation-003.mp3";
+import nightMusicUrl003 from "@/assets/sunset-smoothie-jazz-003.mp3";
 import fruitrixLogo from "@/assets/fruitrix-logo.png";
 import { useMobileMode, type MobileOverride } from "@/hooks/use-mobile-mode";
 
@@ -51,35 +55,53 @@ export const Route = createFileRoute("/")({
 
 const ALL_FRUITS: FruitId[] = ["orange", "kiwi", "watermelon", "lemon", "melon", "grapefruit"];
 
+/* ---------------- MUSIC PAIRS ---------------- */
+
+type MusicPairId = "pair1" | "pair2" | "pair3";
+type MusicPairChoice = "auto" | MusicPairId;
+
+const MUSIC_PAIRS: { id: MusicPairId; label: string; day: string; night: string }[] = [
+  { id: "pair1", label: "Pareja 1", day: gameMusicUrl, night: nightMusicUrl },
+  { id: "pair2", label: "Pareja 2", day: gameMusicUrl002, night: nightMusicUrl002 },
+  { id: "pair3", label: "Pareja 3", day: gameMusicUrl003, night: nightMusicUrl003 },
+];
+
+function randomPairId(exclude?: MusicPairId): MusicPairId {
+  const pool = exclude ? MUSIC_PAIRS.filter((p) => p.id !== exclude) : MUSIC_PAIRS;
+  return pool[Math.floor(Math.random() * pool.length)].id;
+}
+
 /**
  * Module-level singletons for match music. We keep them outside the React
  * tree so React 19 StrictMode (double mount in dev) cannot create duplicate
  * tracks playing on top of each other.
  */
-let dayMusicEl: HTMLAudioElement | null = null;
-let nightMusicEl: HTMLAudioElement | null = null;
-function getDayMusic() {
+const pairAudioCache = new Map<MusicPairId, { day: HTMLAudioElement; night: HTMLAudioElement }>();
+function getPairAudio(id: MusicPairId): { day: HTMLAudioElement; night: HTMLAudioElement } | null {
   if (typeof window === "undefined") return null;
-  if (!dayMusicEl) {
-    dayMusicEl = new Audio(gameMusicUrl);
-    dayMusicEl.loop = true;
-    registerMusic(dayMusicEl);
+  let entry = pairAudioCache.get(id);
+  if (!entry) {
+    const def = MUSIC_PAIRS.find((p) => p.id === id)!;
+    const day = new Audio(def.day);
+    day.loop = true;
+    registerMusic(day);
+    const night = new Audio(def.night);
+    night.loop = true;
+    registerMusic(night);
+    entry = { day, night };
+    pairAudioCache.set(id, entry);
   }
-  return dayMusicEl;
-}
-function getNightMusic() {
-  if (typeof window === "undefined") return null;
-  if (!nightMusicEl) {
-    nightMusicEl = new Audio(nightMusicUrl);
-    nightMusicEl.loop = true;
-    registerMusic(nightMusicEl);
-  }
-  return nightMusicEl;
+  return entry;
 }
 function stopAllMatchMusic() {
-  if (dayMusicEl) { dayMusicEl.pause(); dayMusicEl.currentTime = 0; }
-  if (nightMusicEl) { nightMusicEl.pause(); nightMusicEl.currentTime = 0; }
+  for (const { day, night } of pairAudioCache.values()) {
+    day.pause(); day.currentTime = 0;
+    night.pause(); night.currentTime = 0;
+  }
 }
+
+/** Last pair used (module-level) to avoid immediate repeats on auto. */
+let lastPlayedPair: MusicPairId | null = null;
 
 function Index() {
   const [screen, setScreen] = useState<"splash" | "home" | "game" | "rules">("splash");
@@ -92,6 +114,17 @@ function Index() {
   const [gameMode, setGameMode] = useState<GameMode>("classic");
   const [sunsetDay, setSunsetDay] = useState<SunsetDay>(3);
   const [sunsetAILevel, setSunsetAILevel] = useState<SunsetAILevel>(4);
+  const [musicPair, setMusicPairState] = useState<MusicPairChoice>(() => {
+    if (typeof window === "undefined") return "auto";
+    const v = window.localStorage.getItem("fruitrix:music-pair");
+    return v === "auto" || v === "pair1" || v === "pair2" || v === "pair3" ? (v as MusicPairChoice) : "auto";
+  });
+  const setMusicPair = (v: MusicPairChoice) => {
+    setMusicPairState(v);
+    if (typeof window !== "undefined") {
+      window.localStorage.setItem("fruitrix:music-pair", v);
+    }
+  };
   const [boardSkin, setBoardSkinState] = useState<BoardSkin>(() => {
     if (typeof window === "undefined") return "glass";
     const v = window.localStorage.getItem("fruitrix:board-skin");
@@ -183,6 +216,8 @@ function Index() {
           setSunsetDay={setSunsetDay}
           sunsetAILevel={sunsetAILevel}
           setSunsetAILevel={setSunsetAILevel}
+          musicPair={musicPair}
+          setMusicPair={setMusicPair}
           onStart={() => setScreen("game")}
           onRules={() => setScreen("rules")}
         />
@@ -205,6 +240,8 @@ function Index() {
           gameMode={gameMode}
           sunsetDay={sunsetDay}
           sunsetAILevel={sunsetAILevel}
+          musicPair={musicPair}
+          setMusicPair={setMusicPair}
           boardSkin={boardSkin}
           setBoardSkin={setBoardSkin}
           previewStyle={previewStyle}
@@ -313,6 +350,8 @@ function Home(props: {
   setSunsetDay: (d: SunsetDay) => void;
   sunsetAILevel: SunsetAILevel;
   setSunsetAILevel: (l: SunsetAILevel) => void;
+  musicPair: MusicPairChoice;
+  setMusicPair: (v: MusicPairChoice) => void;
   onStart: () => void;
   onRules: () => void;
 }) {
@@ -858,6 +897,8 @@ function Arena({
   gameMode,
   sunsetDay,
   sunsetAILevel,
+  musicPair,
+  setMusicPair,
   boardSkin,
   setBoardSkin,
   previewStyle,
@@ -873,6 +914,8 @@ function Arena({
   gameMode: GameMode;
   sunsetDay: SunsetDay;
   sunsetAILevel: SunsetAILevel;
+  musicPair: MusicPairChoice;
+  setMusicPair: (v: MusicPairChoice) => void;
   boardSkin: BoardSkin;
   setBoardSkin: (s: BoardSkin) => void;
   previewStyle: PreviewStyle;
@@ -903,12 +946,34 @@ function Arena({
   const [phaseFlipping, setPhaseFlipping] = useState<Set<string>>(new Set());
   const [phase2Splash, setPhase2Splash] = useState(false);
 
-  // Match music: drive both tracks from the current phase. Singletons live
-  // at module scope so StrictMode cannot stack duplicate tracks.
+  // Resolve the active pair for this match. "auto" picks a random pair (avoiding
+  // an immediate repeat of the previously played one) and locks it for the
+  // duration of the match — until reset/exit triggers a re-pick.
+  const [activePair, setActivePair] = useState<MusicPairId>(() => {
+    if (musicPair !== "auto") return musicPair;
+    const id = randomPairId(lastPlayedPair ?? undefined);
+    lastPlayedPair = id;
+    return id;
+  });
+  // If the user manually changes the pair from the in-game menu, switch live.
   useEffect(() => {
-    const day = getDayMusic();
-    const night = getNightMusic();
-    if (!day || !night) return;
+    if (musicPair !== "auto") setActivePair(musicPair);
+  }, [musicPair]);
+
+  // Match music: drive both tracks from the current phase using the active
+  // pair. Pair audio elements live in a module-level cache so StrictMode
+  // cannot stack duplicate tracks.
+  useEffect(() => {
+    const pair = getPairAudio(activePair);
+    if (!pair) return;
+    const { day, night } = pair;
+    // Pause every other pair to ensure only the active one can play.
+    for (const [id, entry] of pairAudioCache.entries()) {
+      if (id !== activePair) {
+        entry.day.pause();
+        entry.night.pause();
+      }
+    }
     const isFinale = !!state.winner;
     const wantNight = state.phase === "night" || isFinale;
     const target = wantNight ? night : day;
@@ -930,7 +995,7 @@ function Arena({
       // We can't tell from inside the effect if this is unmount vs phase
       // change, so we only fully stop on unmount via the second effect below.
     };
-  }, [state.phase, state.winner]);
+  }, [state.phase, state.winner, activePair]);
 
   // Stop ALL match music when Arena unmounts (returning to home).
   useEffect(() => {
@@ -1272,6 +1337,14 @@ function Arena({
     setClearing(new Map());
     setFlipping(new Set());
     setOrigin(null);
+    if (musicPair === "auto") {
+      const next = randomPairId(activePair);
+      lastPlayedPair = next;
+      // Stop the current pair before swapping so there's no overlap.
+      const cur = pairAudioCache.get(activePair);
+      if (cur) { cur.day.pause(); cur.day.currentTime = 0; cur.night.pause(); cur.night.currentTime = 0; }
+      setActivePair(next);
+    }
   };
 
   // Keep latest values in refs for keyboard/gamepad handlers
@@ -1653,6 +1726,21 @@ function Arena({
         onBoardSkinChange={setBoardSkin}
         previewStyle={previewStyle}
         onPreviewStyleChange={setPreviewStyle}
+        musicPair={musicPair}
+        activePair={activePair}
+        onMusicPairChange={(v) => {
+          setMusicPair(v);
+          if (v !== "auto") {
+            // Stop currently playing tracks for the previous pair.
+            const cur = pairAudioCache.get(activePair);
+            if (cur && v !== activePair) {
+              cur.day.pause(); cur.day.currentTime = 0;
+              cur.night.pause(); cur.night.currentTime = 0;
+            }
+            setActivePair(v);
+            lastPlayedPair = v;
+          }
+        }}
         onMuteToggle={() => {
           const nv = !muted;
           setMutedState(nv);
@@ -1943,6 +2031,9 @@ function SettingsMenu({
   onBoardSkinChange,
   previewStyle,
   onPreviewStyleChange,
+  musicPair,
+  activePair,
+  onMusicPairChange,
   onMuteToggle,
   onVolumeChange,
   onReset,
@@ -1959,6 +2050,9 @@ function SettingsMenu({
   onBoardSkinChange: (v: BoardSkin) => void;
   previewStyle: PreviewStyle;
   onPreviewStyleChange: (v: PreviewStyle) => void;
+  musicPair: MusicPairChoice;
+  activePair: MusicPairId;
+  onMusicPairChange: (v: MusicPairChoice) => void;
   onMuteToggle: () => void;
   onVolumeChange: (v: number) => void;
   onReset: () => void;
@@ -2047,6 +2141,40 @@ function SettingsMenu({
                   className="w-full accent-primary"
                   disabled={muted}
                 />
+              </div>
+
+              <div className="mb-4">
+                <div className="text-display text-sm text-foreground/70 mb-2 flex items-center gap-1.5">
+                  <Music size={14} /> Música
+                  {musicPair === "auto" && (
+                    <span className="text-[10px] text-foreground/50 ml-auto">
+                      Sonando: {MUSIC_PAIRS.find((p) => p.id === activePair)?.label}
+                    </span>
+                  )}
+                </div>
+                <div className="grid grid-cols-4 gap-1 p-1 rounded-xl bg-white/60">
+                  {(
+                    [
+                      { v: "auto" as const, label: "Auto", Icon: Shuffle },
+                      { v: "pair1" as const, label: "1", Icon: Music },
+                      { v: "pair2" as const, label: "2", Icon: Music },
+                      { v: "pair3" as const, label: "3", Icon: Music },
+                    ]
+                  ).map(({ v, label, Icon }) => (
+                    <button
+                      key={v}
+                      onClick={() => onMusicPairChange(v)}
+                      className={`text-display text-xs px-2 py-1.5 rounded-lg flex flex-col items-center gap-0.5 transition-all ${
+                        musicPair === v
+                          ? "bg-primary text-primary-foreground shadow"
+                          : "text-foreground/70 hover:bg-white"
+                      }`}
+                    >
+                      <Icon size={14} />
+                      {label}
+                    </button>
+                  ))}
+                </div>
               </div>
 
               <div className="mb-4">
