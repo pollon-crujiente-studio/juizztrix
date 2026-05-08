@@ -861,19 +861,157 @@ function FruitPicker({
 }
 
 function Rules({ onBack }: { onBack: () => void }) {
+  const [tab, setTab] = useState<"basics" | "classic" | "rainbow" | "sunset">("basics");
+  const tabs: { id: typeof tab; label: string; emoji: string }[] = [
+    { id: "basics", label: "Cómo se juega", emoji: "📖" },
+    { id: "classic", label: "Sunny Splash", emoji: "🍊" },
+    { id: "rainbow", label: "Rainbow Sherbet", emoji: "🌈" },
+    { id: "sunset", label: "Sunset Rush", emoji: "🌅" },
+  ];
   return (
-    <div className="min-h-screen px-4 py-10 flex flex-col items-center">
-      <div className="glass-board rounded-3xl p-8 max-w-2xl w-full">
-        <h2 className="text-display text-4xl mb-4" style={{ color: "var(--primary)" }}>
+    <div className="min-h-screen px-4 py-8 flex flex-col items-center">
+      <div className="glass-board rounded-3xl p-6 md:p-8 max-w-3xl w-full">
+        <h2 className="text-display text-3xl md:text-4xl mb-4" style={{ color: "var(--primary)" }}>
           Cómo se juega
         </h2>
-        <ol className="space-y-3 text-foreground/80 list-decimal list-inside">
-          <li><b>Objetivo:</b> sé el primero en preparar 5 smoothies maestros (5 líneas de 5 rodajas iguales).</li>
-          <li><b>Tabla 7×7:</b> en tu turno, elige una carta de receta (tetromino), rótala con ↻ y colócala en la tabla.</li>
-          <li><b>Sunny Splash!:</b> no se pueden solapar rodajas. Corte limpio.</li>
-          <li><b>Golden Hour:</b> cuando ya no se puede colocar sin solapar, ¡la barra explota! Ahora puedes solapar, pero solo exprimir <b>3 rodajas rivales</b> por turno.</li>
-          <li><b>Línea de 5:</b> al alinear 5 rodajas iguales en fila o columna, las frutas caen en la licuadora y sumas un smoothie.</li>
-        </ol>
+
+        <div className="flex flex-wrap gap-1 p-1 rounded-2xl bg-white/60 mb-5">
+          {tabs.map((t) => (
+            <button
+              key={t.id}
+              onClick={() => setTab(t.id)}
+              className={`text-display text-xs md:text-sm px-3 py-2 rounded-xl flex-1 min-w-[120px] flex items-center justify-center gap-1.5 transition-all ${
+                tab === t.id
+                  ? "bg-primary text-primary-foreground shadow"
+                  : "text-foreground/70 hover:bg-white"
+              }`}
+            >
+              <span>{t.emoji}</span>
+              <span>{t.label}</span>
+            </button>
+          ))}
+        </div>
+
+        <div className="text-foreground/85 text-sm md:text-base space-y-4 leading-relaxed">
+          {tab === "basics" && (
+            <>
+              <Section title="🎯 Objetivo">
+                Prepara antes que tu rival <b>5 smoothies maestros</b>. Consigues uno cada
+                vez que alineas <b>5 rodajas iguales</b> en una fila, columna o diagonal
+                completa de la tabla.
+              </Section>
+              <Section title="🍉 Tu fruta">
+                Antes de empezar cada jugador elige su fruta. Solo cuentan para tu
+                marcador las líneas hechas con tu propia fruta.
+              </Section>
+              <Section title="🃏 Cartas y tablero">
+                El tablero es de <b>7×7</b> casillas. En tu turno tienes 3 cartas
+                (formas tipo tetromino: I, L, S, T, cuadrado…). Elige una, <b>rótala</b>
+                con el botón ↻ (o clic derecho / tecla Z) y colócala en el tablero.
+                Cada celda de la pieza se convierte en una rodaja de tu fruta.
+              </Section>
+              <Section title="🌞 Fase 1 — Sunshine!">
+                No se pueden solapar rodajas: la pieza tiene que caber en huecos vacíos.
+                Si nadie puede colocar sin solapar, llega el atardecer.
+              </Section>
+              <Section title="🌅 Fase 2 — Golden Hour">
+                Una licuadora gigante mezcla la tabla y entras en Golden Hour: ahora
+                <b> sí puedes solapar</b>, pero como máximo <b>3 rodajas rivales</b>
+                por jugada. No puedes solapar tus propias rodajas.
+              </Section>
+              <Section title="✨ Línea hecha">
+                Cuando completas 5 iguales en línea, esas frutas vuelan a tu licuadora
+                y sumas un smoothie. Si una jugada cierra varias líneas a la vez,
+                ¡todas cuentan! (Multi-line bonus).
+              </Section>
+              <Section title="🎮 Controles">
+                <ul className="list-disc list-inside space-y-1">
+                  <li><b>Ratón:</b> clic izq. coloca · clic der. rota.</li>
+                  <li><b>Teclado:</b> flechas mueven · <b>Z</b> rota · <b>X / Enter</b> coloca.</li>
+                  <li><b>Mando:</b> stick / cruceta mueven · A coloca · B rota · LB/RB cambian de carta.</li>
+                </ul>
+              </Section>
+            </>
+          )}
+
+          {tab === "classic" && (
+            <>
+              <Section title="🍊 Sunny Splash">
+                El modo clásico. Dos fases (Sunshine! y Golden Hour) con las
+                reglas básicas tal cual.
+              </Section>
+              <Section title="Fase 1 · Sunshine!">
+                Tablero vacío. Coloca piezas sin solapar nada. Las líneas de 5 rodajas
+                tuyas se licuan al instante.
+              </Section>
+              <Section title="Fase 2 · Golden Hour">
+                Cuando el tablero se atasca, salta el efecto licuadora y comienza la
+                fase 2: solapamiento permitido (máx. 3 rivales por jugada, nunca tus
+                propias rodajas).
+              </Section>
+              <Section title="🏆 Victoria">
+                Gana quien antes consiga <b>5 smoothies</b>. Ideal para partidas
+                tranquilas cara a cara o contra la CPU en cualquiera de sus 7 niveles.
+              </Section>
+            </>
+          )}
+
+          {tab === "rainbow" && (
+            <>
+              <Section title="🌈 Rainbow Sherbet">
+                Variante con <b>sorbetes arcoíris</b>: rodajas comodín que cuentan
+                como cualquier fruta para completar líneas.
+              </Section>
+              <Section title="🍧 Cómo aparecen">
+                Al pasar a Golden Hour, además del licuado, se reparten hasta
+                <b> 5 sorbetes</b> en huecos libres. Procuran <b>no tocarse entre sí</b>
+                (solo se pegan si no queda más sitio).
+              </Section>
+              <Section title="🎨 Comodín universal">
+                Un sorbete sirve a los dos jugadores: si tu línea de 5 incluye un
+                sorbete, vale como si fuera tu fruta. Tras licuar la línea, el
+                sorbete <b>se queda</b> en el tablero y puede reutilizarse.
+              </Section>
+              <Section title="🧠 Estrategia">
+                Aprovecha los sorbetes para cerrar varias líneas con una misma jugada.
+                Negar al rival el acceso a un sorbete clave puede ser tan importante
+                como usarlo tú.
+              </Section>
+            </>
+          )}
+
+          {tab === "sunset" && (
+            <>
+              <Section title="🌅 Sunset Rush">
+                Variante a <b>contrarreloj</b>. La partida empieza directamente en
+                Golden Hour con el tablero ya pre-rellenado, y cada jugador tiene su
+                propio reloj.
+              </Section>
+              <Section title="⏱ El reloj">
+                Empiezas con <b>3:00 minutos</b>. Tu reloj solo corre en tu turno.
+                Si llegas a 0, pierdes la partida automáticamente.
+              </Section>
+              <Section title="🐉 Fruta del dragón">
+                Aparece sembrada en el tablero según el <b>día</b> elegido (1–7:
+                a más día, más dragón). Colocar una rodaja sobre fruta del dragón
+                <b> te resta 10 segundos</b>: evítala salvo que la jugada compense.
+              </Section>
+              <Section title="✨ Bonus por línea">
+                Cada línea completada te <b>regala 15 segundos</b>. Encadenar
+                multi-líneas es la mejor manera de remontar.
+              </Section>
+              <Section title="🤖 CPU dedicada">
+                En solitario juegas contra una IA específica de Sunset Rush
+                (7 niveles) que prioriza líneas y esquiva el dragón.
+              </Section>
+              <Section title="🏁 Victoria">
+                Gana quien llegue antes a <b>5 smoothies</b>… o cuyo rival se
+                quede sin tiempo.
+              </Section>
+            </>
+          )}
+        </div>
+
         <button
           onClick={onBack}
           className="mt-6 text-display text-lg px-6 py-3 rounded-full bg-primary text-primary-foreground shadow hover:scale-105 transition-transform"
@@ -881,6 +1019,17 @@ function Rules({ onBack }: { onBack: () => void }) {
           Volver
         </button>
       </div>
+    </div>
+  );
+}
+
+function Section({ title, children }: { title: string; children: React.ReactNode }) {
+  return (
+    <div className="rounded-2xl bg-white/55 px-4 py-3 border border-white/70">
+      <div className="text-display text-base md:text-lg mb-1" style={{ color: "var(--primary)" }}>
+        {title}
+      </div>
+      <div>{children}</div>
     </div>
   );
 }
