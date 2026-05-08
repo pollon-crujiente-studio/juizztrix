@@ -1337,6 +1337,14 @@ function Arena({
     setClearing(new Map());
     setFlipping(new Set());
     setOrigin(null);
+    if (musicPair === "auto") {
+      const next = randomPairId(activePair);
+      lastPlayedPair = next;
+      // Stop the current pair before swapping so there's no overlap.
+      const cur = pairAudioCache.get(activePair);
+      if (cur) { cur.day.pause(); cur.day.currentTime = 0; cur.night.pause(); cur.night.currentTime = 0; }
+      setActivePair(next);
+    }
   };
 
   // Keep latest values in refs for keyboard/gamepad handlers
