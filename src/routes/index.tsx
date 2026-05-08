@@ -1726,6 +1726,21 @@ function Arena({
         onBoardSkinChange={setBoardSkin}
         previewStyle={previewStyle}
         onPreviewStyleChange={setPreviewStyle}
+        musicPair={musicPair}
+        activePair={activePair}
+        onMusicPairChange={(v) => {
+          setMusicPair(v);
+          if (v !== "auto") {
+            // Stop currently playing tracks for the previous pair.
+            const cur = pairAudioCache.get(activePair);
+            if (cur && v !== activePair) {
+              cur.day.pause(); cur.day.currentTime = 0;
+              cur.night.pause(); cur.night.currentTime = 0;
+            }
+            setActivePair(v);
+            lastPlayedPair = v;
+          }
+        }}
         onMuteToggle={() => {
           const nv = !muted;
           setMutedState(nv);
