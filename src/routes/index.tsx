@@ -2031,6 +2031,9 @@ function SettingsMenu({
   onBoardSkinChange,
   previewStyle,
   onPreviewStyleChange,
+  musicPair,
+  activePair,
+  onMusicPairChange,
   onMuteToggle,
   onVolumeChange,
   onReset,
@@ -2047,6 +2050,9 @@ function SettingsMenu({
   onBoardSkinChange: (v: BoardSkin) => void;
   previewStyle: PreviewStyle;
   onPreviewStyleChange: (v: PreviewStyle) => void;
+  musicPair: MusicPairChoice;
+  activePair: MusicPairId;
+  onMusicPairChange: (v: MusicPairChoice) => void;
   onMuteToggle: () => void;
   onVolumeChange: (v: number) => void;
   onReset: () => void;
