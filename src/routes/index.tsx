@@ -100,6 +100,9 @@ function stopAllMatchMusic() {
   }
 }
 
+/** Last pair used (module-level) to avoid immediate repeats on auto. */
+let lastPlayedPair: MusicPairId | null = null;
+
 function Index() {
   const [screen, setScreen] = useState<"splash" | "home" | "game" | "rules">("splash");
   const [p1Fruit, setP1Fruit] = useState<FruitId>("watermelon");
