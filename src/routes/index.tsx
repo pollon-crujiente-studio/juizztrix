@@ -350,6 +350,8 @@ function Home(props: {
   setSunsetDay: (d: SunsetDay) => void;
   sunsetAILevel: SunsetAILevel;
   setSunsetAILevel: (l: SunsetAILevel) => void;
+  musicPair: MusicPairChoice;
+  setMusicPair: (v: MusicPairChoice) => void;
   onStart: () => void;
   onRules: () => void;
 }) {
