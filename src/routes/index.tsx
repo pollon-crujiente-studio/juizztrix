@@ -114,6 +114,17 @@ function Index() {
   const [gameMode, setGameMode] = useState<GameMode>("classic");
   const [sunsetDay, setSunsetDay] = useState<SunsetDay>(3);
   const [sunsetAILevel, setSunsetAILevel] = useState<SunsetAILevel>(4);
+  const [musicPair, setMusicPairState] = useState<MusicPairChoice>(() => {
+    if (typeof window === "undefined") return "auto";
+    const v = window.localStorage.getItem("fruitrix:music-pair");
+    return v === "auto" || v === "pair1" || v === "pair2" || v === "pair3" ? (v as MusicPairChoice) : "auto";
+  });
+  const setMusicPair = (v: MusicPairChoice) => {
+    setMusicPairState(v);
+    if (typeof window !== "undefined") {
+      window.localStorage.setItem("fruitrix:music-pair", v);
+    }
+  };
   const [boardSkin, setBoardSkinState] = useState<BoardSkin>(() => {
     if (typeof window === "undefined") return "glass";
     const v = window.localStorage.getItem("fruitrix:board-skin");
@@ -205,6 +216,8 @@ function Index() {
           setSunsetDay={setSunsetDay}
           sunsetAILevel={sunsetAILevel}
           setSunsetAILevel={setSunsetAILevel}
+          musicPair={musicPair}
+          setMusicPair={setMusicPair}
           onStart={() => setScreen("game")}
           onRules={() => setScreen("rules")}
         />
@@ -227,6 +240,8 @@ function Index() {
           gameMode={gameMode}
           sunsetDay={sunsetDay}
           sunsetAILevel={sunsetAILevel}
+          musicPair={musicPair}
+          setMusicPair={setMusicPair}
           boardSkin={boardSkin}
           setBoardSkin={setBoardSkin}
           previewStyle={previewStyle}
