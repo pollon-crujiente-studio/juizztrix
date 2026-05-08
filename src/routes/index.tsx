@@ -895,6 +895,8 @@ function Arena({
   gameMode,
   sunsetDay,
   sunsetAILevel,
+  musicPair,
+  setMusicPair,
   boardSkin,
   setBoardSkin,
   previewStyle,
@@ -910,6 +912,8 @@ function Arena({
   gameMode: GameMode;
   sunsetDay: SunsetDay;
   sunsetAILevel: SunsetAILevel;
+  musicPair: MusicPairChoice;
+  setMusicPair: (v: MusicPairChoice) => void;
   boardSkin: BoardSkin;
   setBoardSkin: (s: BoardSkin) => void;
   previewStyle: PreviewStyle;
@@ -940,12 +944,34 @@ function Arena({
   const [phaseFlipping, setPhaseFlipping] = useState<Set<string>>(new Set());
   const [phase2Splash, setPhase2Splash] = useState(false);
 
-  // Match music: drive both tracks from the current phase. Singletons live
-  // at module scope so StrictMode cannot stack duplicate tracks.
+  // Resolve the active pair for this match. "auto" picks a random pair (avoiding
+  // an immediate repeat of the previously played one) and locks it for the
+  // duration of the match — until reset/exit triggers a re-pick.
+  const [activePair, setActivePair] = useState<MusicPairId>(() => {
+    if (musicPair !== "auto") return musicPair;
+    const id = randomPairId(lastPlayedPair ?? undefined);
+    lastPlayedPair = id;
+    return id;
+  });
+  // If the user manually changes the pair from the in-game menu, switch live.
   useEffect(() => {
-    const day = getDayMusic();
-    const night = getNightMusic();
-    if (!day || !night) return;
+    if (musicPair !== "auto") setActivePair(musicPair);
+  }, [musicPair]);
+
+  // Match music: drive both tracks from the current phase using the active
+  // pair. Pair audio elements live in a module-level cache so StrictMode
+  // cannot stack duplicate tracks.
+  useEffect(() => {
+    const pair = getPairAudio(activePair);
+    if (!pair) return;
+    const { day, night } = pair;
+    // Pause every other pair to ensure only the active one can play.
+    for (const [id, entry] of pairAudioCache.entries()) {
+      if (id !== activePair) {
+        entry.day.pause();
+        entry.night.pause();
+      }
+    }
     const isFinale = !!state.winner;
     const wantNight = state.phase === "night" || isFinale;
     const target = wantNight ? night : day;
@@ -967,7 +993,7 @@ function Arena({
       // We can't tell from inside the effect if this is unmount vs phase
       // change, so we only fully stop on unmount via the second effect below.
     };
-  }, [state.phase, state.winner]);
+  }, [state.phase, state.winner, activePair]);
 
   // Stop ALL match music when Arena unmounts (returning to home).
   useEffect(() => {
