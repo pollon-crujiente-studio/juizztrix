@@ -210,6 +210,8 @@ export interface PlaceResult {
   rainbowFilled?: { x: number; y: number }[];
   /** Cells where a new dragon fruit was added after lines cleared. */
   dragonAdded?: { x: number; y: number }[];
+  /** Cells where a new coconut was dropped (phase transition or line clears). */
+  coconutsAdded?: { x: number; y: number }[];
 }
 
 export function place(
@@ -232,6 +234,8 @@ export function place(
 
   for (const c of cells) {
     const existing = board[c.y][c.x];
+    // Coconut is unbreakable — never overwrite it.
+    if (existing && existing.fruit === "coconut") continue;
     // Rainbow sherbet always prevails; the slice "vanishes" on top.
     if (existing && existing.fruit === "rainbow") continue;
     // Dragon fruit (Sunset Rush): replaced by the player's slice and grants +25s.
