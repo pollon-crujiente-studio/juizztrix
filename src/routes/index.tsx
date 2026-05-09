@@ -506,7 +506,7 @@ function Home(props: {
             <h2 className="text-display text-2xl md:text-4xl mb-6 text-center" style={{ color: "var(--primary)" }}>
               ¿Qué variante quieres jugar?
             </h2>
-            <div className="grid grid-cols-1 md:grid-cols-3 gap-4 w-full">
+            <div className="grid grid-cols-1 sm:grid-cols-2 md:grid-cols-4 gap-4 w-full">
               <ModeCard
                 emoji="☀️"
                 title="Sunny Splash"
@@ -540,6 +540,17 @@ function Home(props: {
                   if (!props.vsCpu) goTo("fruits");
                 }}
               />
+              <ModeCard
+                emoji="🥥"
+                title="Coconut Crush"
+                subtitle="Cocos irrompibles"
+                gradient="linear-gradient(135deg, oklch(0.55 0.08 55), oklch(0.78 0.05 80))"
+                delay={0.24}
+                onClick={() => {
+                  props.setGameMode("coconut");
+                  if (!props.vsCpu) goTo("fruits");
+                }}
+              />
             </div>
 
             {/* Highlight selected card */}
@@ -550,7 +561,9 @@ function Home(props: {
                   ? "Sunny Splash"
                   : props.gameMode === "rainbow"
                   ? "Rainbow Sherbet"
-                  : "Sunset Rush"}
+                  : props.gameMode === "sunset"
+                  ? "Sunset Rush"
+                  : "Coconut Crush"}
               </b>
             </div>
 
@@ -861,12 +874,13 @@ function FruitPicker({
 }
 
 function Rules({ onBack }: { onBack: () => void }) {
-  const [tab, setTab] = useState<"basics" | "classic" | "rainbow" | "sunset">("basics");
+  const [tab, setTab] = useState<"basics" | "classic" | "rainbow" | "sunset" | "coconut">("basics");
   const tabs: { id: typeof tab; label: string; emoji: string }[] = [
     { id: "basics", label: "Cómo se juega", emoji: "📖" },
     { id: "classic", label: "Sunny Splash", emoji: "🍊" },
     { id: "rainbow", label: "Rainbow Sherbet", emoji: "🌈" },
     { id: "sunset", label: "Sunset Rush", emoji: "🌅" },
+    { id: "coconut", label: "Coconut Crush", emoji: "🥥" },
   ];
   return (
     <div className="min-h-screen px-4 py-8 flex flex-col items-center">
@@ -1007,6 +1021,44 @@ function Rules({ onBack }: { onBack: () => void }) {
               <Section title="🏁 Victoria">
                 Gana quien llegue antes a <b>5 smoothies</b>… o cuyo rival se
                 quede sin tiempo.
+              </Section>
+            </>
+          )}
+
+          {tab === "coconut" && (
+            <>
+              <Section title="🥥 Coconut Crush">
+                Variante del clásico Sunny Splash con <b>cocos irrompibles</b> que
+                caen sobre la tabla y se quedan ahí toda la partida ocupando casilla.
+              </Section>
+              <Section title="🌞 Fase 1 · Sunshine!">
+                Igual que en el modo clásico: tablero vacío, sin solapar. Cuando
+                nadie pueda colocar, llega la transición.
+              </Section>
+              <Section title="🥥 Caída inicial">
+                Al terminar la Fase 1, suena el golpe seco y caen <b>3 cocos</b> en
+                el interior del tablero. Los cocos <b>nunca caen en el borde</b> y se
+                intentan repartir sin tocarse y sin compartir fila o columna (si no
+                hay más remedio, se aceptan posiciones más juntas).
+              </Section>
+              <Section title="🌅 Fase 2 · Golden Hour">
+                Cada vez que completes una línea cae <b>un coco nuevo</b>. Si una
+                jugada cierra varias líneas a la vez, caerán <b>tantos cocos como
+                líneas</b> hayas hecho.
+              </Section>
+              <Section title="🛡 El coco">
+                Un coco actúa como casilla ocupada irrompible: <b>no puedes
+                colocar ninguna pieza encima</b> en ninguna fase, ni se voltea con
+                solapamientos. Permanece hasta el final de la partida.
+              </Section>
+              <Section title="💥 Aterrizaje agresivo">
+                Los cocos caen <b>aleatoriamente</b> y pueden aplastar fruta ya
+                colocada: la rodaja que estuviera debajo se pierde. ¡Cuidado con
+                tus líneas casi cerradas!
+              </Section>
+              <Section title="🏆 Victoria">
+                Gana quien antes consiga <b>5 smoothies</b>. Cuantas más líneas
+                hagas, más cocos caen y más se complica el tablero.
               </Section>
             </>
           )}
@@ -1477,6 +1529,17 @@ function Arena({
       setOrigin(null); // re-centered by the effect above on the next turn
       setAnimating(false);
     }, commitDelay);
+
+    // Coconut Crush: heavy "thud" sound for every coconut that landed.
+    if (result.coconutsAdded?.length) {
+      const total = result.coconutsAdded.length;
+      for (let i = 0; i < total; i++) {
+        safeTimeout(() => {
+          playDrop();
+          playBubble(0.45);
+        }, commitDelay + i * 220);
+      }
+    }
   };
 
   const reset = () => {

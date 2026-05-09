@@ -13,6 +13,9 @@ export const SUNSET_LINE_BONUS_MS = 15 * 1000;
 /** Sunset Rush: penalización por colocar sobre fruta del dragón (-10 s). */
 export const SUNSET_DRAGON_BONUS_MS = -10 * 1000;
 
+/** Coconut Crush: cocos que caen al pasar a la Golden Hour. */
+export const COCONUT_INITIAL_DROP = 3;
+
 export function emptyBoard(): Board {
   return Array.from({ length: SIZE }, () => Array<null>(SIZE).fill(null));
 }
@@ -52,6 +55,65 @@ function buildSunsetPrefill(p1Fruit: FruitId, p2Fruit: FruitId, day: SunsetDay):
     board[c.y][c.x] = { owner, fruit: owner === 1 ? p1Fruit : p2Fruit };
   }
   return board;
+}
+
+/**
+ * Coconut Crush: place `count` coconuts on the board.
+ * Rules:
+ *  - Never on the four borders.
+ *  - Try to avoid touching another coconut and to avoid the same row/column.
+ *    Relax those constraints in stages if no candidates remain.
+ *  - Coconuts overlap any existing fruit (the slice underneath is lost).
+ *  - Never overlap another coconut.
+ */
+function dropCoconuts(board: Board, count: number): { x: number; y: number }[] {
+  const dropped: { x: number; y: number }[] = [];
+  for (let i = 0; i < count; i++) {
+    // Build the pool of candidate cells: interior only, not already a coconut.
+    const pool: { x: number; y: number }[] = [];
+    for (let y = 1; y < SIZE - 1; y++) {
+      for (let x = 1; x < SIZE - 1; x++) {
+        const cur = board[y][x];
+        if (cur && cur.fruit === "coconut") continue;
+        pool.push({ x, y });
+      }
+    }
+    if (pool.length === 0) break;
+
+    const usedRows = new Set<number>();
+    const usedCols = new Set<number>();
+    for (let y = 0; y < SIZE; y++) {
+      for (let x = 0; x < SIZE; x++) {
+        const c = board[y][x];
+        if (c && c.fruit === "coconut") {
+          usedRows.add(y);
+          usedCols.add(x);
+        }
+      }
+    }
+    const isAdj = (x: number, y: number) => {
+      const ds = [[1, 0], [-1, 0], [0, 1], [0, -1]];
+      for (const [dx, dy] of ds) {
+        const nx = x + dx, ny = y + dy;
+        if (nx < 0 || ny < 0 || nx >= SIZE || ny >= SIZE) continue;
+        const c = board[ny][nx];
+        if (c && c.fruit === "coconut") return true;
+      }
+      return false;
+    };
+
+    // Tier 1: not adjacent, not in same row/col.
+    let candidates = pool.filter((c) => !isAdj(c.x, c.y) && !usedRows.has(c.y) && !usedCols.has(c.x));
+    // Tier 2: not adjacent (allow shared row/col).
+    if (candidates.length === 0) candidates = pool.filter((c) => !isAdj(c.x, c.y));
+    // Tier 3: anything goes (must be interior + not a coconut).
+    if (candidates.length === 0) candidates = pool;
+
+    const pick = candidates[Math.floor(Math.random() * candidates.length)];
+    board[pick.y][pick.x] = { owner: 1, fruit: "coconut" };
+    dropped.push(pick);
+  }
+  return dropped;
 }
 
 export function createInitialState(
@@ -120,6 +182,7 @@ export function canPlace(
       if (!ex) continue;
       // Dragon fruit acts as an empty slot (placing on it is encouraged).
       if (ex.fruit === "dragon") continue;
+      if (ex.fruit === "coconut") return { ok: false, reason: "Los cocos son irrompibles", flipsOpponent: 0 };
       return { ok: false, reason: "No se puede solapar en Sunshine!", flipsOpponent: 0 };
     }
     return { ok: true, flipsOpponent: 0 };
@@ -129,6 +192,7 @@ export function canPlace(
   for (const c of cells) {
     const cell = state.board[c.y][c.x];
     if (!cell) continue;
+    if (cell.fruit === "coconut") return { ok: false, reason: "Los cocos son irrompibles", flipsOpponent: 0 };
     if (cell.fruit === "rainbow" || cell.fruit === "dragon") continue;
     if (cell && cell.owner !== state.current) flipsOpp++;
   }
@@ -205,6 +269,8 @@ export interface PlaceResult {
   rainbowFilled?: { x: number; y: number }[];
   /** Cells where a new dragon fruit was added after lines cleared. */
   dragonAdded?: { x: number; y: number }[];
+  /** Cells where a new coconut was dropped (phase transition or line clears). */
+  coconutsAdded?: { x: number; y: number }[];
 }
 
 export function place(
@@ -227,6 +293,8 @@ export function place(
 
   for (const c of cells) {
     const existing = board[c.y][c.x];
+    // Coconut is unbreakable — never overwrite it.
+    if (existing && existing.fruit === "coconut") continue;
     // Rainbow sherbet always prevails; the slice "vanishes" on top.
     if (existing && existing.fruit === "rainbow") continue;
     // Dragon fruit (Sunset Rush): replaced by the player's slice and grants +25s.
@@ -301,6 +369,7 @@ export function place(
   let message = state.phase === "twilight" ? "Sunshine!: sin solapar" : "Golden Hour: solapa con cuidado";
   let rainbowFilled: { x: number; y: number }[] | undefined;
   let dragonAdded: { x: number; y: number }[] | undefined;
+  let coconutsAdded: { x: number; y: number }[] | undefined;
 
   const draft: GameState = {
     ...state,
@@ -362,6 +431,10 @@ export function place(
         }
       }
     }
+    // Coconut Crush: drop initial coconuts on entering Golden Hour.
+    if (state.mode === "coconut") {
+      coconutsAdded = dropCoconuts(board, COCONUT_INITIAL_DROP);
+    }
   }
 
   // Sunset Rush: bonus de tiempo por líneas y bonus dragón. Añadir dragon en hueco.
@@ -384,6 +457,12 @@ export function place(
     }
   }
 
+  // Coconut Crush: each line cleared during Golden Hour drops a new coconut.
+  if (state.mode === "coconut" && state.phase === "night" && lines.length > 0) {
+    const dropped = dropCoconuts(board, lines.length);
+    coconutsAdded = coconutsAdded ? [...coconutsAdded, ...dropped] : dropped;
+  }
+
   // Win check
   let winner: Player | null = null;
   if (state.mode !== "sunset") {
@@ -400,5 +479,6 @@ export function place(
     timeBonusMs: timeBonusMs > 0 ? timeBonusMs : undefined,
     rainbowFilled,
     dragonAdded,
+    coconutsAdded,
   };
 }
