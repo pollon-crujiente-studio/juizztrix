@@ -57,6 +57,65 @@ function buildSunsetPrefill(p1Fruit: FruitId, p2Fruit: FruitId, day: SunsetDay):
   return board;
 }
 
+/**
+ * Coconut Crush: place `count` coconuts on the board.
+ * Rules:
+ *  - Never on the four borders.
+ *  - Try to avoid touching another coconut and to avoid the same row/column.
+ *    Relax those constraints in stages if no candidates remain.
+ *  - Coconuts overlap any existing fruit (the slice underneath is lost).
+ *  - Never overlap another coconut.
+ */
+function dropCoconuts(board: Board, count: number): { x: number; y: number }[] {
+  const dropped: { x: number; y: number }[] = [];
+  for (let i = 0; i < count; i++) {
+    // Build the pool of candidate cells: interior only, not already a coconut.
+    const pool: { x: number; y: number }[] = [];
+    for (let y = 1; y < SIZE - 1; y++) {
+      for (let x = 1; x < SIZE - 1; x++) {
+        const cur = board[y][x];
+        if (cur && cur.fruit === "coconut") continue;
+        pool.push({ x, y });
+      }
+    }
+    if (pool.length === 0) break;
+
+    const usedRows = new Set<number>();
+    const usedCols = new Set<number>();
+    for (let y = 0; y < SIZE; y++) {
+      for (let x = 0; x < SIZE; x++) {
+        const c = board[y][x];
+        if (c && c.fruit === "coconut") {
+          usedRows.add(y);
+          usedCols.add(x);
+        }
+      }
+    }
+    const isAdj = (x: number, y: number) => {
+      const ds = [[1, 0], [-1, 0], [0, 1], [0, -1]];
+      for (const [dx, dy] of ds) {
+        const nx = x + dx, ny = y + dy;
+        if (nx < 0 || ny < 0 || nx >= SIZE || ny >= SIZE) continue;
+        const c = board[ny][nx];
+        if (c && c.fruit === "coconut") return true;
+      }
+      return false;
+    };
+
+    // Tier 1: not adjacent, not in same row/col.
+    let candidates = pool.filter((c) => !isAdj(c.x, c.y) && !usedRows.has(c.y) && !usedCols.has(c.x));
+    // Tier 2: not adjacent (allow shared row/col).
+    if (candidates.length === 0) candidates = pool.filter((c) => !isAdj(c.x, c.y));
+    // Tier 3: anything goes (must be interior + not a coconut).
+    if (candidates.length === 0) candidates = pool;
+
+    const pick = candidates[Math.floor(Math.random() * candidates.length)];
+    board[pick.y][pick.x] = { owner: 1, fruit: "coconut" };
+    dropped.push(pick);
+  }
+  return dropped;
+}
+
 export function createInitialState(
   p1Fruit: FruitId,
   p2Fruit: FruitId,
