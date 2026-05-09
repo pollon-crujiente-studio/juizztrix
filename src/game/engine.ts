@@ -13,6 +13,9 @@ export const SUNSET_LINE_BONUS_MS = 15 * 1000;
 /** Sunset Rush: penalización por colocar sobre fruta del dragón (-10 s). */
 export const SUNSET_DRAGON_BONUS_MS = -10 * 1000;
 
+/** Coconut Crush: cocos que caen al pasar a la Golden Hour. */
+export const COCONUT_INITIAL_DROP = 3;
+
 export function emptyBoard(): Board {
   return Array.from({ length: SIZE }, () => Array<null>(SIZE).fill(null));
 }
@@ -120,6 +123,7 @@ export function canPlace(
       if (!ex) continue;
       // Dragon fruit acts as an empty slot (placing on it is encouraged).
       if (ex.fruit === "dragon") continue;
+      if (ex.fruit === "coconut") return { ok: false, reason: "Los cocos son irrompibles", flipsOpponent: 0 };
       return { ok: false, reason: "No se puede solapar en Sunshine!", flipsOpponent: 0 };
     }
     return { ok: true, flipsOpponent: 0 };
@@ -129,6 +133,7 @@ export function canPlace(
   for (const c of cells) {
     const cell = state.board[c.y][c.x];
     if (!cell) continue;
+    if (cell.fruit === "coconut") return { ok: false, reason: "Los cocos son irrompibles", flipsOpponent: 0 };
     if (cell.fruit === "rainbow" || cell.fruit === "dragon") continue;
     if (cell && cell.owner !== state.current) flipsOpp++;
   }
