@@ -874,12 +874,13 @@ function FruitPicker({
 }
 
 function Rules({ onBack }: { onBack: () => void }) {
-  const [tab, setTab] = useState<"basics" | "classic" | "rainbow" | "sunset">("basics");
+  const [tab, setTab] = useState<"basics" | "classic" | "rainbow" | "sunset" | "coconut">("basics");
   const tabs: { id: typeof tab; label: string; emoji: string }[] = [
     { id: "basics", label: "Cómo se juega", emoji: "📖" },
     { id: "classic", label: "Sunny Splash", emoji: "🍊" },
     { id: "rainbow", label: "Rainbow Sherbet", emoji: "🌈" },
     { id: "sunset", label: "Sunset Rush", emoji: "🌅" },
+    { id: "coconut", label: "Coconut Crush", emoji: "🥥" },
   ];
   return (
     <div className="min-h-screen px-4 py-8 flex flex-col items-center">
@@ -1020,6 +1021,44 @@ function Rules({ onBack }: { onBack: () => void }) {
               <Section title="🏁 Victoria">
                 Gana quien llegue antes a <b>5 smoothies</b>… o cuyo rival se
                 quede sin tiempo.
+              </Section>
+            </>
+          )}
+
+          {tab === "coconut" && (
+            <>
+              <Section title="🥥 Coconut Crush">
+                Variante del clásico Sunny Splash con <b>cocos irrompibles</b> que
+                caen sobre la tabla y se quedan ahí toda la partida ocupando casilla.
+              </Section>
+              <Section title="🌞 Fase 1 · Sunshine!">
+                Igual que en el modo clásico: tablero vacío, sin solapar. Cuando
+                nadie pueda colocar, llega la transición.
+              </Section>
+              <Section title="🥥 Caída inicial">
+                Al terminar la Fase 1, suena el golpe seco y caen <b>3 cocos</b> en
+                el interior del tablero. Los cocos <b>nunca caen en el borde</b> y se
+                intentan repartir sin tocarse y sin compartir fila o columna (si no
+                hay más remedio, se aceptan posiciones más juntas).
+              </Section>
+              <Section title="🌅 Fase 2 · Golden Hour">
+                Cada vez que completes una línea cae <b>un coco nuevo</b>. Si una
+                jugada cierra varias líneas a la vez, caerán <b>tantos cocos como
+                líneas</b> hayas hecho.
+              </Section>
+              <Section title="🛡 El coco">
+                Un coco actúa como casilla ocupada irrompible: <b>no puedes
+                colocar ninguna pieza encima</b> en ninguna fase, ni se voltea con
+                solapamientos. Permanece hasta el final de la partida.
+              </Section>
+              <Section title="💥 Aterrizaje agresivo">
+                Los cocos caen <b>aleatoriamente</b> y pueden aplastar fruta ya
+                colocada: la rodaja que estuviera debajo se pierde. ¡Cuidado con
+                tus líneas casi cerradas!
+              </Section>
+              <Section title="🏆 Victoria">
+                Gana quien antes consiga <b>5 smoothies</b>. Cuantas más líneas
+                hagas, más cocos caen y más se complica el tablero.
               </Section>
             </>
           )}
