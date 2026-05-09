@@ -506,7 +506,7 @@ function Home(props: {
             <h2 className="text-display text-2xl md:text-4xl mb-6 text-center" style={{ color: "var(--primary)" }}>
               ¿Qué variante quieres jugar?
             </h2>
-            <div className="grid grid-cols-1 md:grid-cols-3 gap-4 w-full">
+            <div className="grid grid-cols-1 sm:grid-cols-2 md:grid-cols-4 gap-4 w-full">
               <ModeCard
                 emoji="☀️"
                 title="Sunny Splash"
@@ -540,6 +540,17 @@ function Home(props: {
                   if (!props.vsCpu) goTo("fruits");
                 }}
               />
+              <ModeCard
+                emoji="🥥"
+                title="Coconut Crush"
+                subtitle="Cocos irrompibles"
+                gradient="linear-gradient(135deg, oklch(0.55 0.08 55), oklch(0.78 0.05 80))"
+                delay={0.24}
+                onClick={() => {
+                  props.setGameMode("coconut");
+                  if (!props.vsCpu) goTo("fruits");
+                }}
+              />
             </div>
 
             {/* Highlight selected card */}
@@ -550,7 +561,9 @@ function Home(props: {
                   ? "Sunny Splash"
                   : props.gameMode === "rainbow"
                   ? "Rainbow Sherbet"
-                  : "Sunset Rush"}
+                  : props.gameMode === "sunset"
+                  ? "Sunset Rush"
+                  : "Coconut Crush"}
               </b>
             </div>
 
