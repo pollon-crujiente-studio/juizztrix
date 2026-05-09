@@ -1529,6 +1529,17 @@ function Arena({
       setOrigin(null); // re-centered by the effect above on the next turn
       setAnimating(false);
     }, commitDelay);
+
+    // Coconut Crush: heavy "thud" sound for every coconut that landed.
+    if (result.coconutsAdded?.length) {
+      const total = result.coconutsAdded.length;
+      for (let i = 0; i < total; i++) {
+        safeTimeout(() => {
+          playDrop();
+          playBubble(0.45);
+        }, commitDelay + i * 220);
+      }
+    }
   };
 
   const reset = () => {
