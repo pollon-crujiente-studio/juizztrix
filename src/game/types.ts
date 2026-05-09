@@ -6,12 +6,13 @@ export type FruitId =
   | "melon"
   | "grapefruit"
   | "dragon"
-  | "rainbow";
+  | "rainbow"
+  | "coconut";
 export type Player = 1 | 2;
 export type Phase = "twilight" | "night";
 
 /** Modo de juego (variante de "Sunny Splash"). */
-export type GameMode = "classic" | "rainbow" | "sunset";
+export type GameMode = "classic" | "rainbow" | "sunset" | "coconut";
 /** Dificultad-Sunset: días de la semana en inglés (1..7). */
 export type SunsetDay = 1 | 2 | 3 | 4 | 5 | 6 | 7;
 
