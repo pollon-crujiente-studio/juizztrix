@@ -310,6 +310,7 @@ export function place(
   let message = state.phase === "twilight" ? "Sunshine!: sin solapar" : "Golden Hour: solapa con cuidado";
   let rainbowFilled: { x: number; y: number }[] | undefined;
   let dragonAdded: { x: number; y: number }[] | undefined;
+  let coconutsAdded: { x: number; y: number }[] | undefined;
 
   const draft: GameState = {
     ...state,
@@ -371,6 +372,10 @@ export function place(
         }
       }
     }
+    // Coconut Crush: drop initial coconuts on entering Golden Hour.
+    if (state.mode === "coconut") {
+      coconutsAdded = dropCoconuts(board, COCONUT_INITIAL_DROP);
+    }
   }
 
   // Sunset Rush: bonus de tiempo por líneas y bonus dragón. Añadir dragon en hueco.
@@ -393,6 +398,12 @@ export function place(
     }
   }
 
+  // Coconut Crush: each line cleared during Golden Hour drops a new coconut.
+  if (state.mode === "coconut" && state.phase === "night" && lines.length > 0) {
+    const dropped = dropCoconuts(board, lines.length);
+    coconutsAdded = coconutsAdded ? [...coconutsAdded, ...dropped] : dropped;
+  }
+
   // Win check
   let winner: Player | null = null;
   if (state.mode !== "sunset") {
@@ -409,5 +420,6 @@ export function place(
     timeBonusMs: timeBonusMs > 0 ? timeBonusMs : undefined,
     rainbowFilled,
     dragonAdded,
+    coconutsAdded,
   };
 }
