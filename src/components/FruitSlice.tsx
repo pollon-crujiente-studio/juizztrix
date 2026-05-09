@@ -19,6 +19,7 @@ const STYLES: Record<
   grapefruit: { rind: "var(--fruit-grapefruit-dark)", flesh: "var(--fruit-grapefruit)", flesh2: "oklch(0.88 0.12 25)", seed: "oklch(0.95 0.06 30)", label: "Pomelo" },
   dragon: { rind: "oklch(0.45 0.18 350)", flesh: "oklch(0.92 0.04 300)", flesh2: "oklch(0.7 0.22 350)", seed: "oklch(0.2 0.02 280)", label: "Fruta del Dragón" },
   rainbow: { rind: "oklch(0.5 0.05 280)", flesh: "oklch(0.92 0.05 320)", flesh2: "oklch(0.85 0.1 200)", label: "Sorbete Arcoíris" },
+  coconut: { rind: "oklch(0.32 0.04 50)", flesh: "oklch(0.97 0.01 80)", flesh2: "oklch(0.92 0.02 80)", label: "Coco" },
 };
 
 export function fruitLabel(f: FruitId) {
@@ -37,6 +38,9 @@ export default function FruitSlice({ fruit, size = 48, className = "", faded }: 
   }
   if (fruit === "rainbow") {
     return <RainbowSherbet size={size} className={className} faded={faded} />;
+  }
+  if (fruit === "coconut") {
+    return <Coconut size={size} className={className} faded={faded} />;
   }
   const r = 50;
   // wedges
