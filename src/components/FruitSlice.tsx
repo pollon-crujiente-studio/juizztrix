@@ -244,3 +244,61 @@ function RainbowSherbet({ size, className, faded }: { size: number; className?: 
     </svg>
   );
 }
+
+/* ---------------- COCONUT ---------------- */
+function Coconut({ size, className, faded }: { size: number; className?: string; faded?: boolean }) {
+  const uid = "co";
+  // Pseudo-random fiber strokes on the husk.
+  const fibers = Array.from({ length: 14 }).map((_, i) => {
+    const a = (i / 14) * Math.PI * 2;
+    const r1 = 36 + ((i * 7) % 5);
+    const r2 = 47;
+    return {
+      x1: 50 + Math.cos(a) * r1,
+      y1: 50 + Math.sin(a) * r1,
+      x2: 50 + Math.cos(a) * r2,
+      y2: 50 + Math.sin(a) * r2,
+    };
+  });
+  return (
+    <svg
+      viewBox="0 0 100 100"
+      width={size}
+      height={size}
+      className={className}
+      style={{ opacity: faded ? 0.5 : 1, filter: "drop-shadow(0 3px 4px rgba(0,0,0,0.28))" }}
+      aria-label="Coco"
+    >
+      <defs>
+        <radialGradient id={`${uid}-husk`} cx="35%" cy="30%" r="75%">
+          <stop offset="0%" stopColor="oklch(0.55 0.07 55)" />
+          <stop offset="55%" stopColor="oklch(0.4 0.06 50)" />
+          <stop offset="100%" stopColor="oklch(0.22 0.04 45)" />
+        </radialGradient>
+        <radialGradient id={`${uid}-meat`} cx="50%" cy="50%" r="50%">
+          <stop offset="0%" stopColor="oklch(0.99 0.005 80)" />
+          <stop offset="100%" stopColor="oklch(0.9 0.02 80)" />
+        </radialGradient>
+      </defs>
+      {/* husk outer */}
+      <circle cx="50" cy="50" r="48" fill={`url(#${uid}-husk)`} />
+      {/* fiber strokes */}
+      <g stroke="oklch(0.18 0.03 40)" strokeWidth="0.8" strokeLinecap="round" opacity="0.6">
+        {fibers.map((f, i) => (
+          <line key={i} x1={f.x1} y1={f.y1} x2={f.x2} y2={f.y2} />
+        ))}
+      </g>
+      {/* inner shell ring */}
+      <circle cx="50" cy="50" r="34" fill="oklch(0.28 0.04 45)" />
+      {/* white meat */}
+      <circle cx="50" cy="50" r="30" fill={`url(#${uid}-meat)`} />
+      {/* three "eyes" of the coconut */}
+      <circle cx="42" cy="44" r="2.6" fill="oklch(0.22 0.04 45)" />
+      <circle cx="58" cy="44" r="2.6" fill="oklch(0.22 0.04 45)" />
+      <circle cx="50" cy="58" r="2.6" fill="oklch(0.22 0.04 45)" />
+      {/* highlight */}
+      <ellipse cx="38" cy="32" rx="11" ry="5" fill="white" opacity="0.4" />
+      <ellipse cx="32" cy="28" rx="4" ry="2" fill="white" opacity="0.7" />
+    </svg>
+  );
+}
