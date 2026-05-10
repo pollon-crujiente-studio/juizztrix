@@ -48,6 +48,7 @@ import gameMusicUrl003 from "@/assets/sunshine-preparation-003.mp3";
 import nightMusicUrl003 from "@/assets/sunset-smoothie-jazz-003.mp3";
 import fruitrixLogo from "@/assets/fruitrix-logo.png";
 import { useMobileMode, type MobileOverride } from "@/hooks/use-mobile-mode";
+import Tutorial from "@/components/Tutorial";
 
 export const Route = createFileRoute("/")({
   component: Index,
@@ -104,7 +105,7 @@ function stopAllMatchMusic() {
 let lastPlayedPair: MusicPairId | null = null;
 
 function Index() {
-  const [screen, setScreen] = useState<"splash" | "home" | "game" | "rules">("splash");
+  const [screen, setScreen] = useState<"splash" | "home" | "game" | "rules" | "tutorial">("splash");
   const [p1Fruit, setP1Fruit] = useState<FruitId>("watermelon");
   const [p2Fruit, setP2Fruit] = useState<FruitId>("kiwi");
   const [p1Name, setP1Name] = useState("Jugador 1");
@@ -220,9 +221,17 @@ function Index() {
           setMusicPair={setMusicPair}
           onStart={() => setScreen("game")}
           onRules={() => setScreen("rules")}
+          onTutorial={() => setScreen("tutorial")}
         />
       )}
       {screen === "rules" && <Rules onBack={() => setScreen("home")} />}
+      {screen === "tutorial" && (
+        <Tutorial
+          onExit={() => setScreen("home")}
+          boardSkin={boardSkin}
+          previewStyle={previewStyle}
+        />
+      )}
       {screen === "game" && (
         <Arena
           p1Fruit={p1Fruit}
@@ -354,6 +363,7 @@ function Home(props: {
   setMusicPair: (v: MusicPairChoice) => void;
   onStart: () => void;
   onRules: () => void;
+  onTutorial: () => void;
 }) {
   const [stage, setStage] = useState<HomeStage>("welcome");
   const [exiting, setExiting] = useState(false);
@@ -420,6 +430,12 @@ function Home(props: {
               className="text-display text-base px-5 py-2 rounded-full bg-white/80 hover:bg-white text-foreground shadow hover:scale-105 transition-transform"
             >
               Cómo se juega
+            </button>
+            <button
+              onClick={props.onTutorial}
+              className="text-display text-base px-5 py-2 rounded-full bg-accent text-accent-foreground shadow hover:scale-105 transition-transform"
+            >
+              📖 Tutorial interactivo
             </button>
           </div>
         )}
