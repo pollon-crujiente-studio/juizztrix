@@ -221,6 +221,7 @@ function Index() {
           setMusicPair={setMusicPair}
           onStart={() => setScreen("game")}
           onRules={() => setScreen("rules")}
+          onTutorial={() => setScreen("tutorial")}
         />
       )}
       {screen === "rules" && <Rules onBack={() => setScreen("home")} />}
