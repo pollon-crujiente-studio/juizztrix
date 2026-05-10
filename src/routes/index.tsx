@@ -362,6 +362,7 @@ function Home(props: {
   setMusicPair: (v: MusicPairChoice) => void;
   onStart: () => void;
   onRules: () => void;
+  onTutorial: () => void;
 }) {
   const [stage, setStage] = useState<HomeStage>("welcome");
   const [exiting, setExiting] = useState(false);
@@ -428,6 +429,12 @@ function Home(props: {
               className="text-display text-base px-5 py-2 rounded-full bg-white/80 hover:bg-white text-foreground shadow hover:scale-105 transition-transform"
             >
               Cómo se juega
+            </button>
+            <button
+              onClick={props.onTutorial}
+              className="text-display text-base px-5 py-2 rounded-full bg-accent text-accent-foreground shadow hover:scale-105 transition-transform"
+            >
+              📖 Tutorial interactivo
             </button>
           </div>
         )}
