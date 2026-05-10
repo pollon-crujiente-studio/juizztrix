@@ -346,6 +346,60 @@ export default function Tutorial({ onExit, boardSkin = "glass", previewStyle = "
         </button>
       </header>
 
+      {/* Coach panel — placed ABOVE the board */}
+      <div className="w-full max-w-3xl mb-4">
+        <div className="glass-board rounded-2xl px-4 py-3 md:px-5 md:py-4 shadow-2xl">
+          <div className="flex items-start gap-3">
+            <div
+              className="text-display text-xs md:text-sm px-3 py-1 rounded-full bg-primary text-primary-foreground whitespace-nowrap"
+            >
+              {step.tag ?? `Paso ${idx + 1}`}
+            </div>
+            <div className="text-foreground/90 text-sm md:text-base leading-relaxed flex-1">
+              {step.text}
+            </div>
+          </div>
+
+          <div className="flex items-center justify-between mt-3 gap-2">
+            <div className="text-xs text-foreground/60 text-display">
+              Paso {idx + 1} / {steps.length}
+            </div>
+            <div className="flex gap-2">
+              <button
+                onClick={prev}
+                disabled={isFirst}
+                className="text-display text-sm px-4 py-2 rounded-full bg-white/80 hover:bg-white shadow disabled:opacity-40 disabled:pointer-events-none"
+              >
+                Anterior
+              </button>
+              {isLast ? (
+                <>
+                  <button
+                    onClick={restart}
+                    className="text-display text-sm px-4 py-2 rounded-full bg-white/80 hover:bg-white shadow"
+                  >
+                    Reiniciar
+                  </button>
+                  <button
+                    onClick={onExit}
+                    className="text-display text-sm px-5 py-2 rounded-full bg-primary text-primary-foreground shadow hover:scale-105 transition-transform"
+                  >
+                    Volver al menú
+                  </button>
+                </>
+              ) : (
+                <button
+                  onClick={next}
+                  className="text-display text-sm px-5 py-2 rounded-full bg-primary text-primary-foreground shadow hover:scale-105 transition-transform"
+                >
+                  Siguiente →
+                </button>
+              )}
+            </div>
+          </div>
+        </div>
+      </div>
+
       <div className="w-full max-w-5xl grid grid-cols-[auto_1fr_auto] gap-3 md:gap-5 items-center justify-items-center">
         <div className={ring("cups")}>
           <SmoothieCup
@@ -403,61 +457,6 @@ export default function Tutorial({ onExit, boardSkin = "glass", previewStyle = "
         </div>
       </div>
 
-      {/* Coach panel */}
-      <div className="fixed left-1/2 -translate-x-1/2 bottom-4 w-[min(720px,94vw)] z-30">
-        <div className="glass-board rounded-2xl px-4 py-3 md:px-5 md:py-4 shadow-2xl">
-          <div className="flex items-start gap-3">
-            <div
-              className="text-display text-xs md:text-sm px-3 py-1 rounded-full bg-primary text-primary-foreground whitespace-nowrap"
-            >
-              {step.tag ?? `Paso ${idx + 1}`}
-            </div>
-            <div className="text-foreground/90 text-sm md:text-base leading-relaxed flex-1">
-              {step.text}
-            </div>
-          </div>
-
-          <div className="flex items-center justify-between mt-3 gap-2">
-            <div className="text-xs text-foreground/60 text-display">
-              Paso {idx + 1} / {steps.length}
-            </div>
-            <div className="flex gap-2">
-              <button
-                onClick={prev}
-                disabled={isFirst}
-                className="text-display text-sm px-4 py-2 rounded-full bg-white/80 hover:bg-white shadow disabled:opacity-40 disabled:pointer-events-none"
-              >
-                Anterior
-              </button>
-              {isLast ? (
-                <>
-                  <button
-                    onClick={restart}
-                    className="text-display text-sm px-4 py-2 rounded-full bg-white/80 hover:bg-white shadow"
-                  >
-                    Reiniciar
-                  </button>
-                  <button
-                    onClick={onExit}
-                    className="text-display text-sm px-5 py-2 rounded-full bg-primary text-primary-foreground shadow hover:scale-105 transition-transform"
-                  >
-                    Volver al menú
-                  </button>
-                </>
-              ) : (
-                <button
-                  onClick={next}
-                  className="text-display text-sm px-5 py-2 rounded-full bg-primary text-primary-foreground shadow hover:scale-105 transition-transform"
-                >
-                  Siguiente →
-                </button>
-              )}
-            </div>
-          </div>
-        </div>
-      </div>
-
-      <div className="h-32" />
     </div>
   );
 }
