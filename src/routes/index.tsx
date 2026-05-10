@@ -48,6 +48,7 @@ import gameMusicUrl003 from "@/assets/sunshine-preparation-003.mp3";
 import nightMusicUrl003 from "@/assets/sunset-smoothie-jazz-003.mp3";
 import fruitrixLogo from "@/assets/fruitrix-logo.png";
 import { useMobileMode, type MobileOverride } from "@/hooks/use-mobile-mode";
+import Tutorial from "@/components/Tutorial";
 
 export const Route = createFileRoute("/")({
   component: Index,
@@ -104,7 +105,7 @@ function stopAllMatchMusic() {
 let lastPlayedPair: MusicPairId | null = null;
 
 function Index() {
-  const [screen, setScreen] = useState<"splash" | "home" | "game" | "rules">("splash");
+  const [screen, setScreen] = useState<"splash" | "home" | "game" | "rules" | "tutorial">("splash");
   const [p1Fruit, setP1Fruit] = useState<FruitId>("watermelon");
   const [p2Fruit, setP2Fruit] = useState<FruitId>("kiwi");
   const [p1Name, setP1Name] = useState("Jugador 1");
@@ -223,6 +224,13 @@ function Index() {
         />
       )}
       {screen === "rules" && <Rules onBack={() => setScreen("home")} />}
+      {screen === "tutorial" && (
+        <Tutorial
+          onExit={() => setScreen("home")}
+          boardSkin={boardSkin}
+          previewStyle={previewStyle}
+        />
+      )}
       {screen === "game" && (
         <Arena
           p1Fruit={p1Fruit}
