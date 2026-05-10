@@ -1,11 +1,11 @@
-import { useEffect, useMemo, useState } from "react";
+import { useMemo, useState } from "react";
 import BoardView, { type BoardSkin, type PreviewStyle } from "./Board";
 import RecipeCard from "./RecipeCard";
 import SmoothieCup from "./SmoothieCup";
 import { fruitColor } from "./FruitSlice";
 import { SIZE } from "@/game/engine";
 import type { Board, Cell, GameState, FruitId, TetroShape } from "@/game/types";
-import { TETROMINOES, rotateCW } from "@/game/tetrominoes";
+import { TETROMINOES } from "@/game/tetrominoes";
 
 const P1F: FruitId = "watermelon";
 const P2F: FruitId = "kiwi";
