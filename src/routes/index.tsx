@@ -56,6 +56,43 @@ export const Route = createFileRoute("/")({
 
 const ALL_FRUITS: FruitId[] = ["orange", "kiwi", "watermelon", "lemon", "melon", "grapefruit"];
 
+const SUNSET_DAY_NAMES = [
+  "Lunes",
+  "Martes",
+  "Miércoles",
+  "Jueves",
+  "Viernes",
+  "Sábado",
+  "Domingo",
+] as const;
+
+const SCENARIO_LABELS: Record<Scenario, string> = {
+  diffuse: "Diffuse (difuminado)",
+  real: "Real",
+};
+
+const BOARD_SKIN_LABELS: Record<BoardSkin, string> = {
+  glass: "Cristal",
+  wood: "Madera",
+  slate: "Pizarra",
+};
+
+const GAME_MODE_LABELS: Record<GameMode, string> = {
+  classic: "Sunny Splash",
+  rainbow: "Rainbow Sherbet",
+  sunset: "Sunset Rush",
+  coconut: "Coconut Crush",
+};
+
+function OptionsBlock({ title, children }: { title: string; children: React.ReactNode }) {
+  return (
+    <div className="anim-float-in glass-board rounded-3xl p-4 md:p-5 w-full">
+      <div className="text-display text-sm md:text-base text-foreground/80 mb-3">{title}</div>
+      {children}
+    </div>
+  );
+}
+
 /* ---------------- MUSIC PAIRS ---------------- */
 
 type MusicPairId = "pair1" | "pair2" | "pair3";
