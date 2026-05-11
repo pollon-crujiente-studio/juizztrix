@@ -1,5 +1,5 @@
 import { createFileRoute } from "@tanstack/react-router";
-import { useEffect, useRef, useState } from "react";
+import { useEffect, useRef, useState, type ReactNode } from "react";
 import type { FruitId, GameMode, GameState, SunsetDay, TetroShape } from "@/game/types";
 import {
   createInitialState,
@@ -55,6 +55,43 @@ export const Route = createFileRoute("/")({
 });
 
 const ALL_FRUITS: FruitId[] = ["orange", "kiwi", "watermelon", "lemon", "melon", "grapefruit"];
+
+const SUNSET_DAY_NAMES = [
+  "Lunes",
+  "Martes",
+  "Miércoles",
+  "Jueves",
+  "Viernes",
+  "Sábado",
+  "Domingo",
+] as const;
+
+const SCENARIO_LABELS: Record<Scenario, string> = {
+  diffuse: "Diffuse (difuminado)",
+  real: "Real",
+};
+
+const BOARD_SKIN_LABELS: Record<BoardSkin, string> = {
+  glass: "Cristal",
+  wood: "Madera",
+  slate: "Pizarra",
+};
+
+const GAME_MODE_LABELS: Record<GameMode, string> = {
+  classic: "Sunny Splash",
+  rainbow: "Rainbow Sherbet",
+  sunset: "Sunset Rush",
+  coconut: "Coconut Crush",
+};
+
+function OptionsBlock({ title, children }: { title: string; children: ReactNode }) {
+  return (
+    <div className="anim-float-in glass-board rounded-3xl p-4 md:p-5 w-full">
+      <div className="text-display text-sm md:text-base text-foreground/80 mb-3">{title}</div>
+      {children}
+    </div>
+  );
+}
 
 /* ---------------- MUSIC PAIRS ---------------- */
 
@@ -148,6 +185,17 @@ function Index() {
       window.localStorage.setItem("fruitrix:preview-style", s);
     }
   };
+  const [scenario, setScenarioState] = useState<Scenario>(() => {
+    if (typeof window === "undefined") return "diffuse";
+    const v = window.localStorage.getItem("fruitrix:scenario");
+    return v === "real" || v === "diffuse" ? (v as Scenario) : "diffuse";
+  });
+  const setScenario = (s: Scenario) => {
+    setScenarioState(s);
+    if (typeof window !== "undefined") {
+      window.localStorage.setItem("fruitrix:scenario", s);
+    }
+  };
 
   // Intro music: plays while on the home/rules screens, stops when the game starts.
   const introAudioRef = useRef<HTMLAudioElement | null>(null);
@@ -220,6 +268,10 @@ function Index() {
           musicPair={musicPair}
           setMusicPair={setMusicPair}
           onStart={() => setScreen("game")}
+          previewStyle={previewStyle}
+          setPreviewStyle={setPreviewStyle}
+          scenario={scenario}
+          setScenario={setScenario}
           onRules={() => setScreen("rules")}
           onTutorial={() => setScreen("tutorial")}
         />
@@ -336,7 +388,9 @@ function BoardSkinPreview({ skin }: { skin: BoardSkin }) {
   );
 }
 
-type HomeStage = "welcome" | "mode" | "variant" | "fruits" | "board" | "ready";
+type HomeStage = "welcome" | "mode" | "variant" | "options" | "ready";
+
+type Scenario = "diffuse" | "real";
 
 function Home(props: {
   p1Fruit: FruitId;
@@ -361,6 +415,10 @@ function Home(props: {
   setSunsetAILevel: (l: SunsetAILevel) => void;
   musicPair: MusicPairChoice;
   setMusicPair: (v: MusicPairChoice) => void;
+  previewStyle: PreviewStyle;
+  setPreviewStyle: (s: PreviewStyle) => void;
+  scenario: Scenario;
+  setScenario: (s: Scenario) => void;
   onStart: () => void;
   onRules: () => void;
   onTutorial: () => void;
@@ -381,7 +439,7 @@ function Home(props: {
   };
 
   const goBack = () => {
-    const order: HomeStage[] = ["welcome", "mode", "variant", "fruits", "board", "ready"];
+    const order: HomeStage[] = ["welcome", "mode", "variant", "options", "ready"];
     const idx = order.indexOf(stage);
     if (idx > 0) goTo(order[idx - 1]);
   };
@@ -465,8 +523,7 @@ function Home(props: {
                 delay={0.08}
                 onClick={() => {
                   props.setVsCpu(true);
-                  // No auto-advance: muestra el selector de dificultad y deja
-                  // que el usuario confirme con el botón "Continuar".
+                  goTo("variant");
                 }}
               />
               <ModeCard
@@ -478,40 +535,6 @@ function Home(props: {
                 disabled
               />
             </div>
-
-            {props.vsCpu && (
-              <div className="anim-float-in mt-6 w-full">
-                <div className="text-display text-sm text-foreground/70 text-center mb-2">
-                  Dificultad
-                </div>
-                <div className="grid grid-cols-2 md:grid-cols-5 gap-2">
-                  {([0, 1, 2, 3, 4] as Difficulty[]).map((d) => (
-                    <button
-                      key={d}
-                      onClick={() => props.setDifficulty(d)}
-                      className={`text-display px-3 py-2 rounded-2xl text-left transition-all ${
-                        props.difficulty === d
-                          ? "bg-accent ring-2 ring-foreground/30 scale-[1.03] shadow"
-                          : "bg-white/70 hover:bg-white"
-                      }`}
-                    >
-                      <div className="text-xs opacity-60">Nivel {d}</div>
-                      <div className="text-sm leading-tight">{DIFFICULTY_LABELS[d]}</div>
-                      <div className="text-[10px] opacity-60 leading-tight mt-0.5">{DIFFICULTY_DESC[d]}</div>
-                    </button>
-                  ))}
-                </div>
-                <div className="flex justify-center mt-4">
-                  <button
-                    onClick={() => goTo("variant")}
-                    className="text-display text-lg px-7 py-3 rounded-full text-primary-foreground shadow-lg hover:scale-105 active:scale-95 transition-transform"
-                    style={{ background: "var(--gradient-juice)" }}
-                  >
-                    Continuar →
-                  </button>
-                </div>
-              </div>
-            )}
 
             <BackButton onClick={goBack} />
           </div>
@@ -531,7 +554,6 @@ function Home(props: {
                 delay={0}
                 onClick={() => {
                   props.setGameMode("classic");
-                  if (!props.vsCpu) goTo("fruits");
                 }}
               />
               <ModeCard
@@ -542,7 +564,6 @@ function Home(props: {
                 delay={0.08}
                 onClick={() => {
                   props.setGameMode("rainbow");
-                  if (!props.vsCpu) goTo("fruits");
                 }}
               />
               <ModeCard
@@ -553,7 +574,6 @@ function Home(props: {
                 delay={0.16}
                 onClick={() => {
                   props.setGameMode("sunset");
-                  if (!props.vsCpu) goTo("fruits");
                 }}
               />
               <ModeCard
@@ -564,7 +584,6 @@ function Home(props: {
                 delay={0.24}
                 onClick={() => {
                   props.setGameMode("coconut");
-                  if (!props.vsCpu) goTo("fruits");
                 }}
               />
             </div>
@@ -583,12 +602,50 @@ function Home(props: {
               </b>
             </div>
 
-            {props.gameMode === "sunset" && (
-              <div className="anim-float-in mt-5 w-full">
-                <div className="text-display text-sm text-foreground/70 text-center mb-2">
-                  Día (más prefill = más difícil)
+            <div className="flex gap-3 mt-6">
+              <BackButton onClick={goBack} inline />
+              <button
+                onClick={() => goTo("options")}
+                className="text-display text-lg px-7 py-3 rounded-full text-primary-foreground shadow-lg hover:scale-105 active:scale-95 transition-transform"
+                style={{ background: "var(--gradient-juice)" }}
+              >
+                Continuar →
+              </button>
+            </div>
+          </div>
+        )}
+
+        {stage === "options" && (
+          <div key="options" className={`${stageClass} w-full max-w-5xl flex flex-col items-center gap-6`}>
+            <h2 className="text-display text-2xl md:text-4xl text-center" style={{ color: "var(--primary)" }}>
+              Últimos ajustes ✨
+            </h2>
+
+            {props.vsCpu && props.gameMode !== "sunset" && (
+              <OptionsBlock title="🎚️ Dificultad de la CPU">
+                <div className="grid grid-cols-2 md:grid-cols-5 gap-2 w-full">
+                  {([0, 1, 2, 3, 4] as Difficulty[]).map((d) => (
+                    <button
+                      key={d}
+                      onClick={() => props.setDifficulty(d)}
+                      className={`text-display px-3 py-2 rounded-2xl text-left transition-all ${
+                        props.difficulty === d
+                          ? "bg-accent ring-2 ring-foreground/30 scale-[1.03] shadow"
+                          : "bg-white/70 hover:bg-white"
+                      }`}
+                    >
+                      <div className="text-xs opacity-60">Nivel {d}</div>
+                      <div className="text-sm leading-tight">{DIFFICULTY_LABELS[d]}</div>
+                      <div className="text-[10px] opacity-60 leading-tight mt-0.5">{DIFFICULTY_DESC[d]}</div>
+                    </button>
+                  ))}
                 </div>
-                <div className="grid grid-cols-7 gap-2">
+              </OptionsBlock>
+            )}
+
+            {props.gameMode === "sunset" && (
+              <OptionsBlock title="📅 Día de la semana (Sunset Rush)">
+                <div className="grid grid-cols-7 gap-2 w-full">
                   {([1, 2, 3, 4, 5, 6, 7] as SunsetDay[]).map((d) => (
                     <button
                       key={d}
@@ -599,16 +656,13 @@ function Home(props: {
                           : "bg-white/70 hover:bg-white"
                       }`}
                     >
-                      <div className="text-xs">Día {d}</div>
+                      <div className="text-xs">{SUNSET_DAY_NAMES[d - 1]}</div>
                     </button>
                   ))}
                 </div>
-
                 {props.vsCpu && (
-                  <div className="mt-4">
-                    <div className="text-display text-sm text-foreground/70 text-center mb-2">
-                      CPU Sunset
-                    </div>
+                  <div className="mt-3 w-full">
+                    <div className="text-display text-xs text-foreground/70 mb-1">Dificultad CPU Sunset</div>
                     <div className="grid grid-cols-2 md:grid-cols-7 gap-2">
                       {([1, 2, 3, 4, 5, 6, 7] as SunsetAILevel[]).map((l) => (
                         <button
@@ -626,29 +680,11 @@ function Home(props: {
                     </div>
                   </div>
                 )}
-              </div>
+              </OptionsBlock>
             )}
 
-            <div className="flex gap-3 mt-6">
-              <BackButton onClick={goBack} inline />
-              <button
-                onClick={() => goTo("fruits")}
-                className="text-display text-lg px-7 py-3 rounded-full text-primary-foreground shadow-lg hover:scale-105 active:scale-95 transition-transform"
-                style={{ background: "var(--gradient-juice)" }}
-              >
-                Continuar →
-              </button>
-            </div>
-          </div>
-        )}
-
-        {stage === "fruits" && (
-          <div key="fruits" className={`${stageClass} w-full flex flex-col items-center`}>
-            <h2 className="text-display text-2xl md:text-4xl mb-6 text-center" style={{ color: "var(--primary)" }}>
-              Elige vuestras frutas 🍉
-            </h2>
-            <div className="grid md:grid-cols-2 gap-6 w-full">
-              <div className="anim-float-in" style={{ animationDelay: "0ms" }}>
+            <OptionsBlock title={`🍉 ${props.vsCpu ? "Elige vuestras frutas" : "Elegid vuestras frutas"}`}>
+              <div className="grid md:grid-cols-2 gap-6 w-full">
                 <FruitPicker
                   title="Jugador 1"
                   color="var(--player1)"
@@ -658,8 +694,6 @@ function Home(props: {
                   other={props.p2Fruit}
                   onChange={props.setP1Fruit}
                 />
-              </div>
-              <div className="anim-float-in" style={{ animationDelay: "120ms" }}>
                 <FruitPicker
                   title={props.vsCpu ? `CPU · ${DIFFICULTY_LABELS[props.difficulty]}` : "Jugador 2"}
                   color="var(--player2)"
@@ -670,52 +704,61 @@ function Home(props: {
                   onChange={props.setP2Fruit}
                 />
               </div>
-            </div>
-            <div className="flex gap-3 mt-6">
-              <BackButton onClick={goBack} inline />
-              <button
-                onClick={() => goTo("board")}
-                className="text-display text-lg px-7 py-3 rounded-full text-primary-foreground shadow-lg hover:scale-105 active:scale-95 transition-transform"
-                style={{ background: "var(--gradient-juice)" }}
-              >
-                Continuar →
-              </button>
-            </div>
-          </div>
-        )}
+            </OptionsBlock>
 
-        {stage === "board" && (
-          <div key="board" className={`${stageClass} w-full flex flex-col items-center`}>
-            <h2 className="text-display text-2xl md:text-4xl mb-6 text-center" style={{ color: "var(--primary)" }}>
-              Elige el tablero 🎲
-            </h2>
-            <div className="grid grid-cols-3 gap-3 md:gap-5 w-full max-w-2xl">
-              {(
-                [
-                  { v: "glass" as const, label: "Cristal" },
-                  { v: "wood" as const, label: "Madera" },
-                  { v: "slate" as const, label: "Pizarra" },
-                ]
-              ).map(({ v, label }, i) => (
-                <button
-                  key={v}
-                  onClick={() => props.setBoardSkin(v)}
-                  className={`anim-float-in text-display rounded-3xl p-4 transition-all flex flex-col items-center gap-2 ${
-                    props.boardSkin === v
-                      ? "ring-4 ring-accent scale-105 shadow-lg"
-                      : "opacity-90 hover:opacity-100 hover:scale-[1.02]"
-                  }`}
-                  style={{
-                    background: props.boardSkin === v ? "oklch(1 0 0 / 0.85)" : "oklch(1 0 0 / 0.55)",
-                    animationDelay: `${i * 90}ms`,
-                  }}
-                >
-                  <BoardSkinPreview skin={v} />
-                  <div className="text-base">{label}</div>
-                </button>
-              ))}
-            </div>
-            <div className="flex gap-3 mt-6">
+            <OptionsBlock title="🖼️ Elige escenario">
+              <div className="grid grid-cols-2 gap-3 w-full max-w-md">
+                {(
+                  [
+                    { v: "diffuse" as const, label: "Diffuse", desc: "Fondo difuminado clásico" },
+                    { v: "real" as const, label: "Real", desc: "Escenario realista (próximamente)" },
+                  ]
+                ).map(({ v, label, desc }) => (
+                  <button
+                    key={v}
+                    onClick={() => props.setScenario(v)}
+                    className={`text-display px-4 py-3 rounded-2xl text-left transition-all ${
+                      props.scenario === v
+                        ? "bg-accent ring-2 ring-foreground/30 scale-[1.03] shadow"
+                        : "bg-white/70 hover:bg-white"
+                    }`}
+                  >
+                    <div className="text-base">{label}</div>
+                    <div className="text-[11px] opacity-60 leading-tight mt-0.5">{desc}</div>
+                  </button>
+                ))}
+              </div>
+            </OptionsBlock>
+
+            <OptionsBlock title="🎲 Elige el tablero">
+              <div className="grid grid-cols-3 gap-3 md:gap-5 w-full max-w-2xl">
+                {(
+                  [
+                    { v: "glass" as const, label: "Cristal" },
+                    { v: "wood" as const, label: "Madera" },
+                    { v: "slate" as const, label: "Pizarra" },
+                  ]
+                ).map(({ v, label }) => (
+                  <button
+                    key={v}
+                    onClick={() => props.setBoardSkin(v)}
+                    className={`text-display rounded-3xl p-4 transition-all flex flex-col items-center gap-2 ${
+                      props.boardSkin === v
+                        ? "ring-4 ring-accent scale-105 shadow-lg"
+                        : "opacity-90 hover:opacity-100 hover:scale-[1.02]"
+                    }`}
+                    style={{
+                      background: props.boardSkin === v ? "oklch(1 0 0 / 0.85)" : "oklch(1 0 0 / 0.55)",
+                    }}
+                  >
+                    <BoardSkinPreview skin={v} />
+                    <div className="text-base">{label}</div>
+                  </button>
+                ))}
+              </div>
+            </OptionsBlock>
+
+            <div className="flex gap-3 mt-2">
               <BackButton onClick={goBack} inline />
               <button
                 onClick={() => goTo("ready")}
@@ -729,7 +772,7 @@ function Home(props: {
         )}
 
         {stage === "ready" && (
-          <div key="ready" className={`${stageClass} flex flex-col items-center gap-6`}>
+          <div key="ready" className={`${stageClass} flex flex-col items-center gap-6 w-full max-w-xl`}>
             <h2
               className="text-display text-4xl md:text-6xl text-center"
               style={{
@@ -740,6 +783,56 @@ function Home(props: {
             >
               ¿Todo listo?
             </h2>
+            <div className="glass-board rounded-3xl p-5 w-full anim-float-in">
+              <div className="text-display text-sm text-foreground/70 mb-2">Resumen de la partida</div>
+              <ul className="text-display text-sm md:text-base space-y-1">
+                <li>
+                  <span className="opacity-60">Modo:</span>{" "}
+                  <b>{props.vsCpu ? "Solo (vs CPU)" : "Vs · Multijugador local"}</b>
+                </li>
+                <li>
+                  <span className="opacity-60">Variante:</span>{" "}
+                  <b>{GAME_MODE_LABELS[props.gameMode]}</b>
+                </li>
+                {props.vsCpu && props.gameMode !== "sunset" && (
+                  <li>
+                    <span className="opacity-60">Dificultad:</span>{" "}
+                    <b>{DIFFICULTY_LABELS[props.difficulty]}</b>
+                  </li>
+                )}
+                {props.gameMode === "sunset" && (
+                  <>
+                    <li>
+                      <span className="opacity-60">Día:</span>{" "}
+                      <b>{SUNSET_DAY_NAMES[props.sunsetDay - 1]}</b>
+                    </li>
+                    {props.vsCpu && (
+                      <li>
+                        <span className="opacity-60">CPU Sunset:</span>{" "}
+                        <b>{SUNSET_AI_LABELS[props.sunsetAILevel]}</b>
+                      </li>
+                    )}
+                  </>
+                )}
+                <li>
+                  <span className="opacity-60">Jugador 1:</span>{" "}
+                  <b>{props.p1Name}</b> · {fruitLabel(props.p1Fruit)}
+                </li>
+                <li>
+                  <span className="opacity-60">{props.vsCpu ? "CPU" : "Jugador 2"}:</span>{" "}
+                  <b>{props.vsCpu ? `CPU · ${DIFFICULTY_LABELS[props.difficulty]}` : props.p2Name}</b>{" "}
+                  · {fruitLabel(props.p2Fruit)}
+                </li>
+                <li>
+                  <span className="opacity-60">Escenario:</span>{" "}
+                  <b>{SCENARIO_LABELS[props.scenario]}</b>
+                </li>
+                <li>
+                  <span className="opacity-60">Tablero:</span>{" "}
+                  <b>{BOARD_SKIN_LABELS[props.boardSkin]}</b>
+                </li>
+              </ul>
+            </div>
             <div className="flex flex-wrap gap-4 justify-center anim-float-in" style={{ animationDelay: "200ms" }}>
               <button
                 onClick={handleStart}
