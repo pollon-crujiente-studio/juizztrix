@@ -772,7 +772,7 @@ function Home(props: {
         )}
 
         {stage === "ready" && (
-          <div key="ready" className={`${stageClass} flex flex-col items-center gap-6`}>
+          <div key="ready" className={`${stageClass} flex flex-col items-center gap-6 w-full max-w-xl`}>
             <h2
               className="text-display text-4xl md:text-6xl text-center"
               style={{
@@ -783,6 +783,56 @@ function Home(props: {
             >
               ¿Todo listo?
             </h2>
+            <div className="glass-board rounded-3xl p-5 w-full anim-float-in">
+              <div className="text-display text-sm text-foreground/70 mb-2">Resumen de la partida</div>
+              <ul className="text-display text-sm md:text-base space-y-1">
+                <li>
+                  <span className="opacity-60">Modo:</span>{" "}
+                  <b>{props.vsCpu ? "Solo (vs CPU)" : "Vs · Multijugador local"}</b>
+                </li>
+                <li>
+                  <span className="opacity-60">Variante:</span>{" "}
+                  <b>{GAME_MODE_LABELS[props.gameMode]}</b>
+                </li>
+                {props.vsCpu && props.gameMode !== "sunset" && (
+                  <li>
+                    <span className="opacity-60">Dificultad:</span>{" "}
+                    <b>{DIFFICULTY_LABELS[props.difficulty]}</b>
+                  </li>
+                )}
+                {props.gameMode === "sunset" && (
+                  <>
+                    <li>
+                      <span className="opacity-60">Día:</span>{" "}
+                      <b>{SUNSET_DAY_NAMES[props.sunsetDay - 1]}</b>
+                    </li>
+                    {props.vsCpu && (
+                      <li>
+                        <span className="opacity-60">CPU Sunset:</span>{" "}
+                        <b>{SUNSET_AI_LABELS[props.sunsetAILevel]}</b>
+                      </li>
+                    )}
+                  </>
+                )}
+                <li>
+                  <span className="opacity-60">Jugador 1:</span>{" "}
+                  <b>{props.p1Name}</b> · {fruitLabel(props.p1Fruit)}
+                </li>
+                <li>
+                  <span className="opacity-60">{props.vsCpu ? "CPU" : "Jugador 2"}:</span>{" "}
+                  <b>{props.vsCpu ? `CPU · ${DIFFICULTY_LABELS[props.difficulty]}` : props.p2Name}</b>{" "}
+                  · {fruitLabel(props.p2Fruit)}
+                </li>
+                <li>
+                  <span className="opacity-60">Escenario:</span>{" "}
+                  <b>{SCENARIO_LABELS[props.scenario]}</b>
+                </li>
+                <li>
+                  <span className="opacity-60">Tablero:</span>{" "}
+                  <b>{BOARD_SKIN_LABELS[props.boardSkin]}</b>
+                </li>
+              </ul>
+            </div>
             <div className="flex flex-wrap gap-4 justify-center anim-float-in" style={{ animationDelay: "200ms" }}>
               <button
                 onClick={handleStart}
