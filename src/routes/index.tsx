@@ -336,7 +336,9 @@ function BoardSkinPreview({ skin }: { skin: BoardSkin }) {
   );
 }
 
-type HomeStage = "welcome" | "mode" | "variant" | "fruits" | "board" | "ready";
+type HomeStage = "welcome" | "mode" | "variant" | "options" | "ready";
+
+type Scenario = "diffuse" | "real";
 
 function Home(props: {
   p1Fruit: FruitId;
