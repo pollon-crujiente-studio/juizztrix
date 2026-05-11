@@ -231,6 +231,10 @@ function Index() {
           musicPair={musicPair}
           setMusicPair={setMusicPair}
           onStart={() => setScreen("game")}
+          previewStyle={previewStyle}
+          setPreviewStyle={setPreviewStyle}
+          scenario={scenario}
+          setScenario={setScenario}
           onRules={() => setScreen("rules")}
           onTutorial={() => setScreen("tutorial")}
         />
