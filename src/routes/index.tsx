@@ -383,7 +383,7 @@ function Home(props: {
   };
 
   const goBack = () => {
-    const order: HomeStage[] = ["welcome", "mode", "variant", "fruits", "board", "ready"];
+    const order: HomeStage[] = ["welcome", "mode", "variant", "options", "ready"];
     const idx = order.indexOf(stage);
     if (idx > 0) goTo(order[idx - 1]);
   };
