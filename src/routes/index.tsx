@@ -1,5 +1,5 @@
 import { createFileRoute } from "@tanstack/react-router";
-import { useEffect, useRef, useState } from "react";
+import { useEffect, useRef, useState, type ReactNode } from "react";
 import type { FruitId, GameMode, GameState, SunsetDay, TetroShape } from "@/game/types";
 import {
   createInitialState,
@@ -84,7 +84,7 @@ const GAME_MODE_LABELS: Record<GameMode, string> = {
   coconut: "Coconut Crush",
 };
 
-function OptionsBlock({ title, children }: { title: string; children: React.ReactNode }) {
+function OptionsBlock({ title, children }: { title: string; children: ReactNode }) {
   return (
     <div className="anim-float-in glass-board rounded-3xl p-4 md:p-5 w-full">
       <div className="text-display text-sm md:text-base text-foreground/80 mb-3">{title}</div>
