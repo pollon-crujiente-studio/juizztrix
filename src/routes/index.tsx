@@ -378,6 +378,10 @@ function Home(props: {
   setSunsetAILevel: (l: SunsetAILevel) => void;
   musicPair: MusicPairChoice;
   setMusicPair: (v: MusicPairChoice) => void;
+  previewStyle: PreviewStyle;
+  setPreviewStyle: (s: PreviewStyle) => void;
+  scenario: Scenario;
+  setScenario: (s: Scenario) => void;
   onStart: () => void;
   onRules: () => void;
   onTutorial: () => void;
