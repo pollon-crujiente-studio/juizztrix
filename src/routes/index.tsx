@@ -148,6 +148,17 @@ function Index() {
       window.localStorage.setItem("fruitrix:preview-style", s);
     }
   };
+  const [scenario, setScenarioState] = useState<Scenario>(() => {
+    if (typeof window === "undefined") return "diffuse";
+    const v = window.localStorage.getItem("fruitrix:scenario");
+    return v === "real" || v === "diffuse" ? (v as Scenario) : "diffuse";
+  });
+  const setScenario = (s: Scenario) => {
+    setScenarioState(s);
+    if (typeof window !== "undefined") {
+      window.localStorage.setItem("fruitrix:scenario", s);
+    }
+  };
 
   // Intro music: plays while on the home/rules screens, stops when the game starts.
   const introAudioRef = useRef<HTMLAudioElement | null>(null);
