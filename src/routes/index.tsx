@@ -486,8 +486,7 @@ function Home(props: {
                 delay={0.08}
                 onClick={() => {
                   props.setVsCpu(true);
-                  // No auto-advance: muestra el selector de dificultad y deja
-                  // que el usuario confirme con el botón "Continuar".
+                  goTo("variant");
                 }}
               />
               <ModeCard
@@ -499,40 +498,6 @@ function Home(props: {
                 disabled
               />
             </div>
-
-            {props.vsCpu && (
-              <div className="anim-float-in mt-6 w-full">
-                <div className="text-display text-sm text-foreground/70 text-center mb-2">
-                  Dificultad
-                </div>
-                <div className="grid grid-cols-2 md:grid-cols-5 gap-2">
-                  {([0, 1, 2, 3, 4] as Difficulty[]).map((d) => (
-                    <button
-                      key={d}
-                      onClick={() => props.setDifficulty(d)}
-                      className={`text-display px-3 py-2 rounded-2xl text-left transition-all ${
-                        props.difficulty === d
-                          ? "bg-accent ring-2 ring-foreground/30 scale-[1.03] shadow"
-                          : "bg-white/70 hover:bg-white"
-                      }`}
-                    >
-                      <div className="text-xs opacity-60">Nivel {d}</div>
-                      <div className="text-sm leading-tight">{DIFFICULTY_LABELS[d]}</div>
-                      <div className="text-[10px] opacity-60 leading-tight mt-0.5">{DIFFICULTY_DESC[d]}</div>
-                    </button>
-                  ))}
-                </div>
-                <div className="flex justify-center mt-4">
-                  <button
-                    onClick={() => goTo("variant")}
-                    className="text-display text-lg px-7 py-3 rounded-full text-primary-foreground shadow-lg hover:scale-105 active:scale-95 transition-transform"
-                    style={{ background: "var(--gradient-juice)" }}
-                  >
-                    Continuar →
-                  </button>
-                </div>
-              </div>
-            )}
 
             <BackButton onClick={goBack} />
           </div>
