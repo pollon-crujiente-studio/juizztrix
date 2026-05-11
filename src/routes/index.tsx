@@ -517,7 +517,6 @@ function Home(props: {
                 delay={0}
                 onClick={() => {
                   props.setGameMode("classic");
-                  if (!props.vsCpu) goTo("fruits");
                 }}
               />
               <ModeCard
@@ -528,7 +527,6 @@ function Home(props: {
                 delay={0.08}
                 onClick={() => {
                   props.setGameMode("rainbow");
-                  if (!props.vsCpu) goTo("fruits");
                 }}
               />
               <ModeCard
@@ -539,7 +537,6 @@ function Home(props: {
                 delay={0.16}
                 onClick={() => {
                   props.setGameMode("sunset");
-                  if (!props.vsCpu) goTo("fruits");
                 }}
               />
               <ModeCard
@@ -550,7 +547,6 @@ function Home(props: {
                 delay={0.24}
                 onClick={() => {
                   props.setGameMode("coconut");
-                  if (!props.vsCpu) goTo("fruits");
                 }}
               />
             </div>
@@ -569,56 +565,10 @@ function Home(props: {
               </b>
             </div>
 
-            {props.gameMode === "sunset" && (
-              <div className="anim-float-in mt-5 w-full">
-                <div className="text-display text-sm text-foreground/70 text-center mb-2">
-                  Día (más prefill = más difícil)
-                </div>
-                <div className="grid grid-cols-7 gap-2">
-                  {([1, 2, 3, 4, 5, 6, 7] as SunsetDay[]).map((d) => (
-                    <button
-                      key={d}
-                      onClick={() => props.setSunsetDay(d)}
-                      className={`text-display py-2 rounded-xl transition-all ${
-                        props.sunsetDay === d
-                          ? "bg-accent ring-2 ring-foreground/30 scale-[1.05] shadow"
-                          : "bg-white/70 hover:bg-white"
-                      }`}
-                    >
-                      <div className="text-xs">Día {d}</div>
-                    </button>
-                  ))}
-                </div>
-
-                {props.vsCpu && (
-                  <div className="mt-4">
-                    <div className="text-display text-sm text-foreground/70 text-center mb-2">
-                      CPU Sunset
-                    </div>
-                    <div className="grid grid-cols-2 md:grid-cols-7 gap-2">
-                      {([1, 2, 3, 4, 5, 6, 7] as SunsetAILevel[]).map((l) => (
-                        <button
-                          key={l}
-                          onClick={() => props.setSunsetAILevel(l)}
-                          className={`text-display px-2 py-2 rounded-xl text-left transition-all ${
-                            props.sunsetAILevel === l
-                              ? "bg-accent ring-2 ring-foreground/30 scale-[1.03] shadow"
-                              : "bg-white/70 hover:bg-white"
-                          }`}
-                        >
-                          <div className="text-[11px] leading-tight">{SUNSET_AI_LABELS[l]}</div>
-                        </button>
-                      ))}
-                    </div>
-                  </div>
-                )}
-              </div>
-            )}
-
             <div className="flex gap-3 mt-6">
               <BackButton onClick={goBack} inline />
               <button
-                onClick={() => goTo("fruits")}
+                onClick={() => goTo("options")}
                 className="text-display text-lg px-7 py-3 rounded-full text-primary-foreground shadow-lg hover:scale-105 active:scale-95 transition-transform"
                 style={{ background: "var(--gradient-juice)" }}
               >
