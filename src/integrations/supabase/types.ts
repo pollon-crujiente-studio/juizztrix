@@ -14,7 +14,138 @@ export type Database = {
   }
   public: {
     Tables: {
-      [_ in never]: never
+      matchmaking_queue: {
+        Row: {
+          created_at: string
+          display_name: string
+          fruit: string
+          mode: string
+          user_id: string
+          variant: string
+        }
+        Insert: {
+          created_at?: string
+          display_name: string
+          fruit: string
+          mode: string
+          user_id: string
+          variant: string
+        }
+        Update: {
+          created_at?: string
+          display_name?: string
+          fruit?: string
+          mode?: string
+          user_id?: string
+          variant?: string
+        }
+        Relationships: []
+      }
+      online_games: {
+        Row: {
+          created_at: string
+          id: string
+          p1_fruit: string
+          p1_id: string
+          p1_name: string
+          p2_fruit: string
+          p2_id: string
+          p2_name: string
+          state: Json | null
+          status: string
+          sunset_day: number | null
+          updated_at: string
+          variant: string
+          winner: number | null
+        }
+        Insert: {
+          created_at?: string
+          id?: string
+          p1_fruit: string
+          p1_id: string
+          p1_name: string
+          p2_fruit: string
+          p2_id: string
+          p2_name: string
+          state?: Json | null
+          status?: string
+          sunset_day?: number | null
+          updated_at?: string
+          variant: string
+          winner?: number | null
+        }
+        Update: {
+          created_at?: string
+          id?: string
+          p1_fruit?: string
+          p1_id?: string
+          p1_name?: string
+          p2_fruit?: string
+          p2_id?: string
+          p2_name?: string
+          state?: Json | null
+          status?: string
+          sunset_day?: number | null
+          updated_at?: string
+          variant?: string
+          winner?: number | null
+        }
+        Relationships: []
+      }
+      player_stats: {
+        Row: {
+          draws: number
+          games_played: number
+          losses: number
+          total_score: number
+          updated_at: string
+          user_id: string
+          wins: number
+        }
+        Insert: {
+          draws?: number
+          games_played?: number
+          losses?: number
+          total_score?: number
+          updated_at?: string
+          user_id: string
+          wins?: number
+        }
+        Update: {
+          draws?: number
+          games_played?: number
+          losses?: number
+          total_score?: number
+          updated_at?: string
+          user_id?: string
+          wins?: number
+        }
+        Relationships: []
+      }
+      profiles: {
+        Row: {
+          avatar_emoji: string
+          created_at: string
+          display_name: string
+          id: string
+          updated_at: string
+        }
+        Insert: {
+          avatar_emoji?: string
+          created_at?: string
+          display_name: string
+          id: string
+          updated_at?: string
+        }
+        Update: {
+          avatar_emoji?: string
+          created_at?: string
+          display_name?: string
+          id?: string
+          updated_at?: string
+        }
+        Relationships: []
+      }
     }
     Views: {
       [_ in never]: never
