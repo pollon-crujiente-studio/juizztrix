@@ -49,6 +49,9 @@ import nightMusicUrl003 from "@/assets/sunset-smoothie-jazz-003.mp3";
 import fruitrixLogo from "@/assets/fruitrix-logo.png";
 import { useMobileMode, type MobileOverride } from "@/hooks/use-mobile-mode";
 import Tutorial from "@/components/Tutorial";
+import OnlineMatch from "@/components/OnlineMatch";
+import { useAuth } from "@/hooks/useAuth";
+import { useNavigate } from "@tanstack/react-router";
 
 export const Route = createFileRoute("/")({
   component: Index,
@@ -142,7 +145,9 @@ function stopAllMatchMusic() {
 let lastPlayedPair: MusicPairId | null = null;
 
 function Index() {
-  const [screen, setScreen] = useState<"splash" | "home" | "game" | "rules" | "tutorial">("splash");
+  const [screen, setScreen] = useState<"splash" | "home" | "game" | "rules" | "tutorial" | "online">("splash");
+  const auth = useAuth();
+  const navigate = useNavigate();
   const [p1Fruit, setP1Fruit] = useState<FruitId>("watermelon");
   const [p2Fruit, setP2Fruit] = useState<FruitId>("kiwi");
   const [p1Name, setP1Name] = useState("Jugador 1");
@@ -309,6 +314,36 @@ function Index() {
           setPreviewStyle={setPreviewStyle}
           onExit={() => setScreen("home")}
         />
+      )}
+      {screen === "online" && auth.user && auth.profile && (
+        <OnlineMatch
+          userId={auth.user.id}
+          displayName={auth.profile.display_name}
+          fruit={p1Fruit}
+          gameMode={gameMode}
+          boardSkin={boardSkin}
+          previewStyle={previewStyle}
+          onExit={() => setScreen("home")}
+        />
+      )}
+      {screen === "home" && auth.user && auth.profile && (
+        <div className="fixed top-3 right-3 z-50 glass-board rounded-2xl px-3 py-2 flex items-center gap-2 text-display text-sm">
+          <span className="text-xl">{auth.profile.avatar_emoji}</span>
+          <div>
+            <div className="font-bold leading-tight">{auth.profile.display_name}</div>
+            {auth.stats && (
+              <div className="text-[10px] opacity-60 leading-tight">
+                {auth.stats.wins}V · {auth.stats.losses}D · {auth.stats.draws}E
+              </div>
+            )}
+          </div>
+          <button
+            onClick={() => auth.signOut()}
+            className="ml-2 text-xs px-2 py-1 rounded-full bg-white/70 hover:bg-white"
+          >
+            Salir
+          </button>
+        </div>
       )}
     </main>
   );
