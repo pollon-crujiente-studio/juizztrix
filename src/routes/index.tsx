@@ -564,10 +564,12 @@ function Home(props: {
               <ModeCard
                 emoji="🌐"
                 title="Online"
-                subtitle="Próximamente"
+                subtitle="Emparejamiento automático"
                 gradient="linear-gradient(135deg, oklch(0.75 0.15 140), oklch(0.85 0.15 140))"
                 delay={0.16}
-                disabled
+                onClick={() => {
+                  props.onOnline();
+                }}
               />
             </div>
 
