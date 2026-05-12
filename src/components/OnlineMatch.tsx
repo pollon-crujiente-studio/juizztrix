@@ -1,10 +1,11 @@
 import { useEffect, useRef, useState } from "react";
 import { supabase } from "@/integrations/supabase/client";
 import type { GameMode, FruitId, GameState, SunsetDay, Player, TetroShape } from "@/game/types";
-import { createInitialState, place, canPlace, SIZE } from "@/game/engine";
+import { createInitialState, place, canPlace } from "@/game/engine";
 import { rotateCW } from "@/game/tetrominoes";
 import BoardView, { type BoardSkin, type PreviewStyle } from "@/components/Board";
 import RecipeCard from "@/components/RecipeCard";
+import { fruitColor } from "@/components/FruitSlice";
 import { toast } from "sonner";
 
 interface Props {
@@ -26,7 +27,7 @@ export default function OnlineMatch(props: Props) {
   const [phase, setPhase] = useState<Phase>({ kind: "searching" });
   const [game, setGame] = useState<any | null>(null);
   const [state, setState] = useState<GameState | null>(null);
-  const [hover, setHover] = useState<{ x: number; y: number } | null>(null);
+  const [origin, setOrigin] = useState<{ x: number; y: number } | null>(null);
   const [shape, setShape] = useState<TetroShape | null>(null);
   const elapsedRef = useRef(0);
   const variant = `${props.gameMode}`;
@@ -60,8 +61,8 @@ export default function OnlineMatch(props: Props) {
       const initState = createInitialState(
         props.fruit,
         opp.fruit as FruitId,
-        props.gameMode,
-        day,
+        undefined,
+        { mode: props.gameMode, sunsetDay: day },
       );
       const { data: g, error } = await supabase
         .from("online_games")
@@ -185,11 +186,9 @@ export default function OnlineMatch(props: Props) {
       })
       .eq("id", phase.gameId);
     if (error) toast.error("No se pudo enviar el movimiento");
-    if (result.state.winner) {
-      // Update stats for both players (best-effort, RLS allows own).
+    if (result.state.winner && myPlayer) {
       const won = result.state.winner === myPlayer;
-      await supabase.rpc("noop").catch(() => {});
-      await updateStats(props.userId, won ? "win" : "loss", state.players[myPlayer!].score);
+      await updateStats(props.userId, won ? "win" : "loss", state.players[myPlayer].score);
     }
   };
 
@@ -279,22 +278,21 @@ export default function OnlineMatch(props: Props) {
       </div>
 
       <BoardView
-        board={state.board}
-        currentPlayerFruit={state.players[state.current].fruit}
+        state={state}
+        selectedShape={isMyTurn ? shape : null}
+        clearing={new Map()}
+        flipping={new Set()}
         skin={props.boardSkin}
         previewStyle={props.previewStyle}
-        previewShape={isMyTurn ? shape ?? undefined : undefined}
-        previewAt={hover ?? undefined}
-        previewValid={
-          isMyTurn && shape && hover ? canPlace(state, shape, hover.x, hover.y).ok : undefined
-        }
-        onHover={(p) => setHover(p)}
-        onCellClick={(x, y) => handleCellClick(x, y)}
+        origin={isMyTurn ? origin : null}
+        onOriginChange={(o) => setOrigin(o)}
+        onPlace={(x, y) => handleCellClick(x, y)}
+        onRotate={handleRotate}
       />
 
       {shape && isMyTurn && (
         <div className="flex flex-col items-center gap-2">
-          <RecipeCard shape={shape} fruit={props.fruit} />
+          <RecipeCard shape={shape} color={fruitColor(props.fruit)} onRotate={handleRotate} />
           <button
             onClick={handleRotate}
             className="text-display px-4 py-2 rounded-full bg-white/80 hover:bg-white shadow"
