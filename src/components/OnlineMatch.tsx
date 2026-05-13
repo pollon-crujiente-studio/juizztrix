@@ -1,12 +1,14 @@
 import { useEffect, useRef, useState } from "react";
+import { useServerFn } from "@tanstack/react-start";
 import { supabase } from "@/integrations/supabase/client";
-import type { GameMode, FruitId, GameState, SunsetDay, Player, TetroShape } from "@/game/types";
-import { createInitialState, place, canPlace } from "@/game/engine";
+import type { GameMode, FruitId, GameState, Player, TetroShape } from "@/game/types";
+import { place, canPlace } from "@/game/engine";
 import { rotateCW } from "@/game/tetrominoes";
 import BoardView, { type BoardSkin, type PreviewStyle } from "@/components/Board";
 import RecipeCard from "@/components/RecipeCard";
 import { fruitColor } from "@/components/FruitSlice";
 import { toast } from "sonner";
+import { enterOnlineMatchmaking, leaveOnlineMatchmaking } from "@/lib/onlineMatch.functions";
 
 interface Props {
   userId: string;
@@ -24,6 +26,8 @@ type Phase =
   | { kind: "in-game"; gameId: string; isP1: boolean };
 
 export default function OnlineMatch(props: Props) {
+  const enterQueue = useServerFn(enterOnlineMatchmaking);
+  const leaveQueue = useServerFn(leaveOnlineMatchmaking);
   const [phase, setPhase] = useState<Phase>({ kind: "searching" });
   const [game, setGame] = useState<any | null>(null);
   const [state, setState] = useState<GameState | null>(null);
@@ -40,68 +44,26 @@ export default function OnlineMatch(props: Props) {
     let timer: ReturnType<typeof setInterval> | null = null;
 
     const tryMatch = async () => {
-      // Find any waiting opponent for same variant (not self).
-      const { data: opps } = await supabase
-        .from("matchmaking_queue")
-        .select("*")
-        .eq("variant", variant)
-        .neq("user_id", props.userId)
-        .order("created_at", { ascending: true })
-        .limit(1);
-      const opp = opps?.[0];
-      if (!opp) return;
-      // Become host: delete opponent, create game, delete self.
-      const { data: del } = await supabase
-        .from("matchmaking_queue")
-        .delete()
-        .eq("user_id", opp.user_id)
-        .select();
-      if (!del || del.length === 0) return; // someone else got them
-      const day: SunsetDay = (1 + Math.floor(Math.random() * 7)) as SunsetDay;
-      const initState = createInitialState(
-        props.fruit,
-        opp.fruit as FruitId,
-        undefined,
-        { mode: props.gameMode, sunsetDay: day },
-      );
-      const { data: g, error } = await supabase
-        .from("online_games")
-        .insert({
-          variant: props.gameMode,
-          sunset_day: props.gameMode === "sunset" ? day : null,
-          p1_id: props.userId,
-          p2_id: opp.user_id,
-          p1_fruit: props.fruit,
-          p2_fruit: opp.fruit,
-          p1_name: props.displayName,
-          p2_name: opp.display_name,
-          state: initState as any,
-          status: "active",
-        })
-        .select()
-        .single();
-      if (error || !g) {
-        toast.error("No se pudo crear la partida");
+      try {
+        const result = await enterQueue({
+          data: {
+            mode: props.gameMode,
+            fruit: props.fruit,
+            displayName: props.displayName,
+          },
+        });
+        if (cancelled || result.status !== "matched") return;
+        setGame(result.game);
+        setState(result.game.state as GameState);
+        setPhase({ kind: "in-game", gameId: result.game.id, isP1: result.isP1 });
+      } catch (error) {
+        console.error(error);
+        if (!cancelled) toast.error("No se pudo buscar rival");
         return;
-      }
-      await supabase.from("matchmaking_queue").delete().eq("user_id", props.userId);
-      if (!cancelled) {
-        setGame(g);
-        setState(initState);
-        setPhase({ kind: "in-game", gameId: g.id, isP1: true });
       }
     };
 
     (async () => {
-      // Insert self into queue.
-      await supabase.from("matchmaking_queue").upsert({
-        user_id: props.userId,
-        mode: props.gameMode,
-        variant,
-        fruit: props.fruit,
-        display_name: props.displayName,
-      });
-
       await tryMatch();
       if (cancelled) return;
 
@@ -134,9 +96,9 @@ export default function OnlineMatch(props: Props) {
       cancelled = true;
       if (timer) clearInterval(timer);
       if (channel) supabase.removeChannel(channel);
-      supabase.from("matchmaking_queue").delete().eq("user_id", props.userId);
+      leaveQueue().catch(() => {});
     };
-  }, [phase.kind, props.userId, props.fruit, props.gameMode, props.displayName, variant]);
+  }, [phase.kind, props.userId, props.fruit, props.gameMode, props.displayName, variant, enterQueue, leaveQueue]);
 
   // ---- GAME REALTIME ----
   useEffect(() => {
