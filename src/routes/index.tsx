@@ -338,7 +338,10 @@ function Index() {
           gameMode={gameMode}
           boardSkin={boardSkin}
           previewStyle={previewStyle}
-          onExit={() => setScreen("home")}
+          onExit={() => {
+            setIsOnline(false);
+            setScreen("home");
+          }}
         />
       )}
       {screen === "online" && (!auth.user || !auth.profile) && (
