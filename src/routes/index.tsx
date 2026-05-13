@@ -868,7 +868,7 @@ function Home(props: {
               <ul className="text-display text-sm md:text-base space-y-1">
                 <li>
                   <span className="opacity-60">Modo:</span>{" "}
-                  <b>{props.vsCpu ? "Solo (vs CPU)" : "Vs · Multijugador local"}</b>
+                  <b>{props.isOnline ? "Online · Emparejamiento" : props.vsCpu ? "Solo (vs CPU)" : "Vs · Multijugador local"}</b>
                 </li>
                 <li>
                   <span className="opacity-60">Variante:</span>{" "}
@@ -884,7 +884,7 @@ function Home(props: {
                   <>
                     <li>
                       <span className="opacity-60">Día:</span>{" "}
-                      <b>{SUNSET_DAY_NAMES[props.sunsetDay - 1]}</b>
+                      <b>{props.isOnline ? "Aleatorio" : SUNSET_DAY_NAMES[props.sunsetDay - 1]}</b>
                     </li>
                     {props.vsCpu && (
                       <li>
@@ -895,14 +895,22 @@ function Home(props: {
                   </>
                 )}
                 <li>
-                  <span className="opacity-60">Jugador 1:</span>{" "}
+                  <span className="opacity-60">{props.isOnline ? "Tú" : "Jugador 1"}:</span>{" "}
                   <b>{props.p1Name}</b> · {fruitLabel(props.p1Fruit)}
                 </li>
-                <li>
-                  <span className="opacity-60">{props.vsCpu ? "CPU" : "Jugador 2"}:</span>{" "}
-                  <b>{props.vsCpu ? `CPU · ${DIFFICULTY_LABELS[props.difficulty]}` : props.p2Name}</b>{" "}
-                  · {fruitLabel(props.p2Fruit)}
-                </li>
+                {!props.isOnline && (
+                  <li>
+                    <span className="opacity-60">{props.vsCpu ? "CPU" : "Jugador 2"}:</span>{" "}
+                    <b>{props.vsCpu ? `CPU · ${DIFFICULTY_LABELS[props.difficulty]}` : props.p2Name}</b>{" "}
+                    · {fruitLabel(props.p2Fruit)}
+                  </li>
+                )}
+                {props.isOnline && (
+                  <li>
+                    <span className="opacity-60">Rival:</span>{" "}
+                    <b>Aleatorio (matchmaking)</b>
+                  </li>
+                )}
                 <li>
                   <span className="opacity-60">Escenario:</span>{" "}
                   <b>{SCENARIO_LABELS[props.scenario]}</b>
