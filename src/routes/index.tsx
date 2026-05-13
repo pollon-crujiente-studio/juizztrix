@@ -707,7 +707,7 @@ function Home(props: {
               </OptionsBlock>
             )}
 
-            {props.gameMode === "sunset" && (
+            {props.gameMode === "sunset" && !props.isOnline && (
               <OptionsBlock title="📅 Día de la semana (Sunset Rush)">
                 <div className="grid grid-cols-7 gap-2 w-full">
                   {([1, 2, 3, 4, 5, 6, 7] as SunsetDay[]).map((d) => (
@@ -747,10 +747,26 @@ function Home(props: {
               </OptionsBlock>
             )}
 
-            <OptionsBlock title={`🍉 ${props.vsCpu ? "Elige vuestras frutas" : "Elegid vuestras frutas"}`}>
-              <div className="grid md:grid-cols-2 gap-6 w-full">
+            {props.gameMode === "sunset" && props.isOnline && (
+              <OptionsBlock title="📅 Día de la semana (Sunset Rush)">
+                <div className="text-display text-sm text-foreground/70">
+                  El día se elige aleatoriamente al emparejar a los jugadores.
+                </div>
+              </OptionsBlock>
+            )}
+
+            <OptionsBlock
+              title={`🍉 ${
+                props.isOnline
+                  ? "Elige tu fruta"
+                  : props.vsCpu
+                  ? "Elige vuestras frutas"
+                  : "Elegid vuestras frutas"
+              }`}
+            >
+              <div className={`grid ${props.isOnline ? "" : "md:grid-cols-2"} gap-6 w-full`}>
                 <FruitPicker
-                  title="Jugador 1"
+                  title={props.isOnline ? "Tú" : "Jugador 1"}
                   color="var(--player1)"
                   name={props.p1Name}
                   setName={props.setP1Name}
@@ -758,7 +774,7 @@ function Home(props: {
                   other={props.p2Fruit}
                   onChange={props.setP1Fruit}
                 />
-                <FruitPicker
+                {!props.isOnline && <FruitPicker
                   title={props.vsCpu ? `CPU · ${DIFFICULTY_LABELS[props.difficulty]}` : "Jugador 2"}
                   color="var(--player2)"
                   name={props.p2Name}
@@ -766,7 +782,7 @@ function Home(props: {
                   value={props.p2Fruit}
                   other={props.p1Fruit}
                   onChange={props.setP2Fruit}
-                />
+                />}
               </div>
             </OptionsBlock>
 
