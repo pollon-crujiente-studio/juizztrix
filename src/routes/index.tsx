@@ -478,6 +478,8 @@ function Home(props: {
   onRules: () => void;
   onTutorial: () => void;
   onOnline: () => void;
+  isOnline: boolean;
+  onResetOnline: () => void;
 }) {
   const [stage, setStage] = useState<HomeStage>("welcome");
   const [exiting, setExiting] = useState(false);
