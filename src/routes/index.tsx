@@ -279,7 +279,14 @@ function Index() {
           setScenario={setScenario}
           onRules={() => setScreen("rules")}
           onTutorial={() => setScreen("tutorial")}
-          onOnline={() => setScreen("online")}
+          onOnline={() => {
+            if (auth.loading) return;
+            if (!auth.user) {
+              navigate({ to: "/login" });
+              return;
+            }
+            setScreen("online");
+          }}
         />
       )}
       {screen === "rules" && <Rules onBack={() => setScreen("home")} />}
