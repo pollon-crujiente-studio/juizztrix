@@ -334,6 +334,11 @@ function Index() {
           onExit={() => setScreen("home")}
         />
       )}
+      {screen === "online" && (!auth.user || !auth.profile) && (
+        <div className="min-h-screen flex items-center justify-center text-display text-xl">
+          Cargando perfil…
+        </div>
+      )}
       {screen === "home" && auth.user && auth.profile && (
         <div className="fixed top-3 right-3 z-50 glass-board rounded-2xl px-3 py-2 flex items-center gap-2 text-display text-sm">
           <span className="text-xl">{auth.profile.avatar_emoji}</span>
