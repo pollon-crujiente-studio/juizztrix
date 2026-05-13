@@ -279,6 +279,7 @@ function Index() {
           setScenario={setScenario}
           onRules={() => setScreen("rules")}
           onTutorial={() => setScreen("tutorial")}
+          onOnline={() => setScreen("online")}
         />
       )}
       {screen === "rules" && <Rules onBack={() => setScreen("home")} />}
@@ -457,6 +458,7 @@ function Home(props: {
   onStart: () => void;
   onRules: () => void;
   onTutorial: () => void;
+  onOnline: () => void;
 }) {
   const [stage, setStage] = useState<HomeStage>("welcome");
   const [exiting, setExiting] = useState(false);
