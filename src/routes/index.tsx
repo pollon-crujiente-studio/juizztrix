@@ -592,6 +592,7 @@ function Home(props: {
                 delay={0.16}
                 onClick={() => {
                   props.onOnline();
+                  goTo("variant");
                 }}
               />
             </div>
