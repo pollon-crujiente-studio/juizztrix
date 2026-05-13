@@ -153,6 +153,7 @@ function Index() {
   const [p1Name, setP1Name] = useState("Jugador 1");
   const [p2Name, setP2Name] = useState("Jugador 2");
   const [vsCpu, setVsCpu] = useState(false);
+  const [isOnline, setIsOnline] = useState(false);
   const [difficulty, setDifficulty] = useState<Difficulty>(2);
   const [gameMode, setGameMode] = useState<GameMode>("classic");
   const [sunsetDay, setSunsetDay] = useState<SunsetDay>(3);
@@ -272,7 +273,11 @@ function Index() {
           setSunsetAILevel={setSunsetAILevel}
           musicPair={musicPair}
           setMusicPair={setMusicPair}
-          onStart={() => setScreen("game")}
+          isOnline={isOnline}
+          onStart={() => {
+            if (isOnline) setScreen("online");
+            else setScreen("game");
+          }}
           previewStyle={previewStyle}
           setPreviewStyle={setPreviewStyle}
           scenario={scenario}
@@ -285,8 +290,10 @@ function Index() {
               navigate({ to: "/login" });
               return;
             }
-            setScreen("online");
+            setIsOnline(true);
+            setVsCpu(false);
           }}
+          onResetOnline={() => setIsOnline(false)}
         />
       )}
       {screen === "rules" && <Rules onBack={() => setScreen("home")} />}
@@ -331,7 +338,10 @@ function Index() {
           gameMode={gameMode}
           boardSkin={boardSkin}
           previewStyle={previewStyle}
-          onExit={() => setScreen("home")}
+          onExit={() => {
+            setIsOnline(false);
+            setScreen("home");
+          }}
         />
       )}
       {screen === "online" && (!auth.user || !auth.profile) && (
@@ -471,6 +481,8 @@ function Home(props: {
   onRules: () => void;
   onTutorial: () => void;
   onOnline: () => void;
+  isOnline: boolean;
+  onResetOnline: () => void;
 }) {
   const [stage, setStage] = useState<HomeStage>("welcome");
   const [exiting, setExiting] = useState(false);
@@ -481,6 +493,9 @@ function Home(props: {
     if (exiting) return;
     playTick();
     setExiting(true);
+    if (next === "welcome" || next === "mode") {
+      props.onResetOnline();
+    }
     setTimeout(() => {
       setStage(next);
       setExiting(false);
@@ -583,6 +598,7 @@ function Home(props: {
                 delay={0.16}
                 onClick={() => {
                   props.onOnline();
+                  goTo("variant");
                 }}
               />
             </div>
@@ -694,7 +710,7 @@ function Home(props: {
               </OptionsBlock>
             )}
 
-            {props.gameMode === "sunset" && (
+            {props.gameMode === "sunset" && !props.isOnline && (
               <OptionsBlock title="📅 Día de la semana (Sunset Rush)">
                 <div className="grid grid-cols-7 gap-2 w-full">
                   {([1, 2, 3, 4, 5, 6, 7] as SunsetDay[]).map((d) => (
@@ -734,10 +750,26 @@ function Home(props: {
               </OptionsBlock>
             )}
 
-            <OptionsBlock title={`🍉 ${props.vsCpu ? "Elige vuestras frutas" : "Elegid vuestras frutas"}`}>
-              <div className="grid md:grid-cols-2 gap-6 w-full">
+            {props.gameMode === "sunset" && props.isOnline && (
+              <OptionsBlock title="📅 Día de la semana (Sunset Rush)">
+                <div className="text-display text-sm text-foreground/70">
+                  El día se elige aleatoriamente al emparejar a los jugadores.
+                </div>
+              </OptionsBlock>
+            )}
+
+            <OptionsBlock
+              title={`🍉 ${
+                props.isOnline
+                  ? "Elige tu fruta"
+                  : props.vsCpu
+                  ? "Elige vuestras frutas"
+                  : "Elegid vuestras frutas"
+              }`}
+            >
+              <div className={`grid ${props.isOnline ? "" : "md:grid-cols-2"} gap-6 w-full`}>
                 <FruitPicker
-                  title="Jugador 1"
+                  title={props.isOnline ? "Tú" : "Jugador 1"}
                   color="var(--player1)"
                   name={props.p1Name}
                   setName={props.setP1Name}
@@ -745,7 +777,7 @@ function Home(props: {
                   other={props.p2Fruit}
                   onChange={props.setP1Fruit}
                 />
-                <FruitPicker
+                {!props.isOnline && <FruitPicker
                   title={props.vsCpu ? `CPU · ${DIFFICULTY_LABELS[props.difficulty]}` : "Jugador 2"}
                   color="var(--player2)"
                   name={props.p2Name}
@@ -753,7 +785,7 @@ function Home(props: {
                   value={props.p2Fruit}
                   other={props.p1Fruit}
                   onChange={props.setP2Fruit}
-                />
+                />}
               </div>
             </OptionsBlock>
 
@@ -839,7 +871,7 @@ function Home(props: {
               <ul className="text-display text-sm md:text-base space-y-1">
                 <li>
                   <span className="opacity-60">Modo:</span>{" "}
-                  <b>{props.vsCpu ? "Solo (vs CPU)" : "Vs · Multijugador local"}</b>
+                  <b>{props.isOnline ? "Online · Emparejamiento" : props.vsCpu ? "Solo (vs CPU)" : "Vs · Multijugador local"}</b>
                 </li>
                 <li>
                   <span className="opacity-60">Variante:</span>{" "}
@@ -855,7 +887,7 @@ function Home(props: {
                   <>
                     <li>
                       <span className="opacity-60">Día:</span>{" "}
-                      <b>{SUNSET_DAY_NAMES[props.sunsetDay - 1]}</b>
+                      <b>{props.isOnline ? "Aleatorio" : SUNSET_DAY_NAMES[props.sunsetDay - 1]}</b>
                     </li>
                     {props.vsCpu && (
                       <li>
@@ -866,14 +898,22 @@ function Home(props: {
                   </>
                 )}
                 <li>
-                  <span className="opacity-60">Jugador 1:</span>{" "}
+                  <span className="opacity-60">{props.isOnline ? "Tú" : "Jugador 1"}:</span>{" "}
                   <b>{props.p1Name}</b> · {fruitLabel(props.p1Fruit)}
                 </li>
-                <li>
-                  <span className="opacity-60">{props.vsCpu ? "CPU" : "Jugador 2"}:</span>{" "}
-                  <b>{props.vsCpu ? `CPU · ${DIFFICULTY_LABELS[props.difficulty]}` : props.p2Name}</b>{" "}
-                  · {fruitLabel(props.p2Fruit)}
-                </li>
+                {!props.isOnline && (
+                  <li>
+                    <span className="opacity-60">{props.vsCpu ? "CPU" : "Jugador 2"}:</span>{" "}
+                    <b>{props.vsCpu ? `CPU · ${DIFFICULTY_LABELS[props.difficulty]}` : props.p2Name}</b>{" "}
+                    · {fruitLabel(props.p2Fruit)}
+                  </li>
+                )}
+                {props.isOnline && (
+                  <li>
+                    <span className="opacity-60">Rival:</span>{" "}
+                    <b>Aleatorio (matchmaking)</b>
+                  </li>
+                )}
                 <li>
                   <span className="opacity-60">Escenario:</span>{" "}
                   <b>{SCENARIO_LABELS[props.scenario]}</b>
