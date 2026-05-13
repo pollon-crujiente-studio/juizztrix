@@ -490,6 +490,9 @@ function Home(props: {
     if (exiting) return;
     playTick();
     setExiting(true);
+    if (next === "welcome" || next === "mode") {
+      props.onResetOnline();
+    }
     setTimeout(() => {
       setStage(next);
       setExiting(false);
