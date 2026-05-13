@@ -153,6 +153,7 @@ function Index() {
   const [p1Name, setP1Name] = useState("Jugador 1");
   const [p2Name, setP2Name] = useState("Jugador 2");
   const [vsCpu, setVsCpu] = useState(false);
+  const [isOnline, setIsOnline] = useState(false);
   const [difficulty, setDifficulty] = useState<Difficulty>(2);
   const [gameMode, setGameMode] = useState<GameMode>("classic");
   const [sunsetDay, setSunsetDay] = useState<SunsetDay>(3);
