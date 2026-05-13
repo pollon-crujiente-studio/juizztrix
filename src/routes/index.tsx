@@ -279,7 +279,14 @@ function Index() {
           setScenario={setScenario}
           onRules={() => setScreen("rules")}
           onTutorial={() => setScreen("tutorial")}
-          onOnline={() => setScreen("online")}
+          onOnline={() => {
+            if (auth.loading) return;
+            if (!auth.user) {
+              navigate({ to: "/login" });
+              return;
+            }
+            setScreen("online");
+          }}
         />
       )}
       {screen === "rules" && <Rules onBack={() => setScreen("home")} />}
@@ -326,6 +333,11 @@ function Index() {
           previewStyle={previewStyle}
           onExit={() => setScreen("home")}
         />
+      )}
+      {screen === "online" && (!auth.user || !auth.profile) && (
+        <div className="min-h-screen flex items-center justify-center text-display text-xl">
+          Cargando perfil…
+        </div>
       )}
       {screen === "home" && auth.user && auth.profile && (
         <div className="fixed top-3 right-3 z-50 glass-board rounded-2xl px-3 py-2 flex items-center gap-2 text-display text-sm">
