@@ -273,7 +273,11 @@ function Index() {
           setSunsetAILevel={setSunsetAILevel}
           musicPair={musicPair}
           setMusicPair={setMusicPair}
-          onStart={() => setScreen("game")}
+          isOnline={isOnline}
+          onStart={() => {
+            if (isOnline) setScreen("online");
+            else setScreen("game");
+          }}
           previewStyle={previewStyle}
           setPreviewStyle={setPreviewStyle}
           scenario={scenario}
@@ -286,8 +290,10 @@ function Index() {
               navigate({ to: "/login" });
               return;
             }
-            setScreen("online");
+            setIsOnline(true);
+            setVsCpu(false);
           }}
+          onResetOnline={() => setIsOnline(false)}
         />
       )}
       {screen === "rules" && <Rules onBack={() => setScreen("home")} />}
