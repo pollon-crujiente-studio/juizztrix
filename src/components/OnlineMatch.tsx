@@ -80,6 +80,16 @@ export default function OnlineMatch(props: Props) {
             setPhase({ kind: "in-game", gameId: g.id, isP1: false });
           },
         )
+        .on(
+          "postgres_changes",
+          { event: "INSERT", schema: "public", table: "online_games", filter: `p1_id=eq.${props.userId}` },
+          (payload) => {
+            const g: any = payload.new;
+            setGame(g);
+            setState(g.state as GameState);
+            setPhase({ kind: "in-game", gameId: g.id, isP1: true });
+          },
+        )
         .subscribe();
 
       timer = setInterval(() => {
