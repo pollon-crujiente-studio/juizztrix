@@ -20,7 +20,7 @@ export interface OnlineGameRow {
 }
 
 export type MatchmakingResult =
-  | { status: "queued" }
+  | { status: "queued"; waitingPlayers: number }
   | { status: "matched"; game: OnlineGameRow; isP1: boolean };
 
 interface QueueInput {
@@ -55,7 +55,7 @@ export async function enterOnlineQueue(input: QueueInput): Promise<MatchmakingRe
 
   if (!opponent) {
     await refreshOwnQueue(input);
-    return { status: "queued" };
+    return { status: "queued", waitingPlayers: await countWaitingPlayers(variant) };
   }
 
   const { data: removedOpponent, error: deleteOpponentError } = await supabaseAdmin
@@ -67,7 +67,7 @@ export async function enterOnlineQueue(input: QueueInput): Promise<MatchmakingRe
   if (deleteOpponentError) throw new Error(deleteOpponentError.message);
   if (!removedOpponent?.length) {
     await refreshOwnQueue(input);
-    return { status: "queued" };
+    return { status: "queued", waitingPlayers: await countWaitingPlayers(variant) };
   }
 
   await supabaseAdmin.from("matchmaking_queue").delete().eq("user_id", input.userId);
@@ -122,6 +122,16 @@ async function refreshOwnQueue(input: QueueInput) {
     display_name: input.displayName,
   });
   if (error) throw new Error(error.message);
+}
+
+async function countWaitingPlayers(variant: string) {
+  const { count, error } = await supabaseAdmin
+    .from("matchmaking_queue")
+    .select("user_id", { count: "exact", head: true })
+    .eq("variant", variant)
+    .gte("created_at", new Date(Date.now() - 90 * 1000).toISOString());
+  if (error) throw new Error(error.message);
+  return count ?? 0;
 }
 
 async function findActiveGame(userId: string, variant: string): Promise<OnlineGameRow | null> {

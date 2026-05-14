@@ -33,6 +33,8 @@ export default function OnlineMatch(props: Props) {
   const [state, setState] = useState<GameState | null>(null);
   const [origin, setOrigin] = useState<{ x: number; y: number } | null>(null);
   const [shape, setShape] = useState<TetroShape | null>(null);
+  const [waitingPlayers, setWaitingPlayers] = useState(1);
+  const [matchStatus, setMatchStatus] = useState("Entrando en la cola online…");
   const elapsedRef = useRef(0);
   const variant = `${props.gameMode}`;
 
@@ -52,12 +54,23 @@ export default function OnlineMatch(props: Props) {
             displayName: props.displayName,
           },
         });
-        if (cancelled || result.status !== "matched") return;
+        if (cancelled) return;
+        if (result.status === "queued") {
+          setWaitingPlayers(result.waitingPlayers);
+          setMatchStatus(
+            result.waitingPlayers > 1
+              ? `Hay ${result.waitingPlayers} jugadores buscando ${props.gameMode}. Intentando cerrar emparejamiento…`
+              : "Estás en cola. Esperando a otro jugador con el mismo modo…",
+          );
+          return;
+        }
+        setMatchStatus("Rival encontrado. Preparando partida…");
         setGame(result.game);
         setState(result.game.state as GameState);
         setPhase({ kind: "in-game", gameId: result.game.id, isP1: result.isP1 });
       } catch (error) {
         console.error(error);
+        setMatchStatus("No se pudo conectar con el emparejador. Reintentando…");
         if (!cancelled) toast.error("No se pudo buscar rival");
         return;
       }
@@ -70,6 +83,14 @@ export default function OnlineMatch(props: Props) {
       // Listen: someone may pair us by creating an online_game with us as p2.
       channel = supabase
         .channel(`mm-${props.userId}`)
+        .on(
+          "postgres_changes",
+          { event: "*", schema: "public", table: "matchmaking_queue", filter: `variant=eq.${variant}` },
+          () => {
+            setMatchStatus("Movimiento detectado en la cola. Comprobando rival…");
+            tryMatch();
+          },
+        )
         .on(
           "postgres_changes",
           { event: "INSERT", schema: "public", table: "online_games", filter: `p2_id=eq.${props.userId}` },
@@ -179,6 +200,10 @@ export default function OnlineMatch(props: Props) {
         <p className="text-display text-foreground/70 text-center">
           Modo: <b>{props.gameMode}</b>
         </p>
+        <div className="glass-board rounded-2xl px-5 py-4 text-center text-display text-sm text-foreground/75 max-w-md">
+          <div>{matchStatus}</div>
+          <div className="mt-1 text-xs opacity-60">Jugadores en cola para este modo: {waitingPlayers}</div>
+        </div>
         <button
           onClick={props.onExit}
           className="text-display px-6 py-3 rounded-full bg-white/80 hover:bg-white shadow"
