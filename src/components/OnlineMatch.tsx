@@ -33,6 +33,8 @@ export default function OnlineMatch(props: Props) {
   const [state, setState] = useState<GameState | null>(null);
   const [origin, setOrigin] = useState<{ x: number; y: number } | null>(null);
   const [shape, setShape] = useState<TetroShape | null>(null);
+  const [waitingPlayers, setWaitingPlayers] = useState(1);
+  const [matchStatus, setMatchStatus] = useState("Entrando en la cola online…");
   const elapsedRef = useRef(0);
   const variant = `${props.gameMode}`;
 
@@ -53,11 +55,13 @@ export default function OnlineMatch(props: Props) {
           },
         });
         if (cancelled || result.status !== "matched") return;
+        setMatchStatus("Rival encontrado. Preparando partida…");
         setGame(result.game);
         setState(result.game.state as GameState);
         setPhase({ kind: "in-game", gameId: result.game.id, isP1: result.isP1 });
       } catch (error) {
         console.error(error);
+        setMatchStatus("No se pudo conectar con el emparejador. Reintentando…");
         if (!cancelled) toast.error("No se pudo buscar rival");
         return;
       }
