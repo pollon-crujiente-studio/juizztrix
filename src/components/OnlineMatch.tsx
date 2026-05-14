@@ -200,6 +200,10 @@ export default function OnlineMatch(props: Props) {
         <p className="text-display text-foreground/70 text-center">
           Modo: <b>{props.gameMode}</b>
         </p>
+        <div className="glass-board rounded-2xl px-5 py-4 text-center text-display text-sm text-foreground/75 max-w-md">
+          <div>{matchStatus}</div>
+          <div className="mt-1 text-xs opacity-60">Jugadores en cola para este modo: {waitingPlayers}</div>
+        </div>
         <button
           onClick={props.onExit}
           className="text-display px-6 py-3 rounded-full bg-white/80 hover:bg-white shadow"
