@@ -54,7 +54,16 @@ export default function OnlineMatch(props: Props) {
             displayName: props.displayName,
           },
         });
-        if (cancelled || result.status !== "matched") return;
+        if (cancelled) return;
+        if (result.status === "queued") {
+          setWaitingPlayers(result.waitingPlayers);
+          setMatchStatus(
+            result.waitingPlayers > 1
+              ? `Hay ${result.waitingPlayers} jugadores buscando ${props.gameMode}. Intentando cerrar emparejamiento…`
+              : "Estás en cola. Esperando a otro jugador con el mismo modo…",
+          );
+          return;
+        }
         setMatchStatus("Rival encontrado. Preparando partida…");
         setGame(result.game);
         setState(result.game.state as GameState);
@@ -74,6 +83,14 @@ export default function OnlineMatch(props: Props) {
       // Listen: someone may pair us by creating an online_game with us as p2.
       channel = supabase
         .channel(`mm-${props.userId}`)
+        .on(
+          "postgres_changes",
+          { event: "*", schema: "public", table: "matchmaking_queue", filter: `variant=eq.${variant}` },
+          () => {
+            setMatchStatus("Movimiento detectado en la cola. Comprobando rival…");
+            tryMatch();
+          },
+        )
         .on(
           "postgres_changes",
           { event: "INSERT", schema: "public", table: "online_games", filter: `p2_id=eq.${props.userId}` },
