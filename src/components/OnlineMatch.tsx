@@ -6,9 +6,14 @@ import { place, canPlace } from "@/game/engine";
 import { rotateCW } from "@/game/tetrominoes";
 import BoardView, { type BoardSkin, type PreviewStyle } from "@/components/Board";
 import RecipeCard from "@/components/RecipeCard";
-import { fruitColor } from "@/components/FruitSlice";
+import FruitSlice, { fruitColor, fruitLabel } from "@/components/FruitSlice";
 import { toast } from "sonner";
-import { enterOnlineMatchmaking, leaveOnlineMatchmaking } from "@/lib/onlineMatch.functions";
+import {
+  enterOnlineMatchmaking,
+  leaveOnlineMatchmaking,
+  changeOnlineMatchFruit,
+  acknowledgeOnlineColorWarning,
+} from "@/lib/onlineMatch.functions";
 
 interface Props {
   userId: string;
@@ -20,23 +25,66 @@ interface Props {
   onExit: () => void;
 }
 
+type MatchWarning =
+  | { kind: "ok" }
+  | { kind: "color"; similarity: number }
+  | { kind: "same"; forceChangeUserId: string };
+
 type Phase =
   | { kind: "searching" }
+  | { kind: "offer-any" }
   | { kind: "offer-cpu" }
+  | { kind: "warn-color"; gameId: string; isP1: boolean }
+  | { kind: "force-change"; gameId: string; isP1: boolean }
+  | { kind: "wait-rival-fruit"; gameId: string; isP1: boolean }
+  | { kind: "intro"; gameId: string; isP1: boolean; countdown: number }
   | { kind: "in-game"; gameId: string; isP1: boolean };
+
+const SELECTABLE: FruitId[] = ["orange", "kiwi", "watermelon", "lemon", "melon", "grapefruit"];
 
 export default function OnlineMatch(props: Props) {
   const enterQueue = useServerFn(enterOnlineMatchmaking);
   const leaveQueue = useServerFn(leaveOnlineMatchmaking);
+  const changeFruitFn = useServerFn(changeOnlineMatchFruit);
+  const ackColorFn = useServerFn(acknowledgeOnlineColorWarning);
+
   const [phase, setPhase] = useState<Phase>({ kind: "searching" });
+  const [allowAnyVariant, setAllowAnyVariant] = useState(false);
   const [game, setGame] = useState<any | null>(null);
   const [state, setState] = useState<GameState | null>(null);
   const [origin, setOrigin] = useState<{ x: number; y: number } | null>(null);
   const [shape, setShape] = useState<TetroShape | null>(null);
   const [waitingPlayers, setWaitingPlayers] = useState(1);
   const [matchStatus, setMatchStatus] = useState("Entrando en la cola online…");
+  const [opponentOrigin, setOpponentOrigin] = useState<{ x: number; y: number } | null>(null);
   const elapsedRef = useRef(0);
+  const introStartRef = useRef<number | null>(null);
   const variant = `${props.gameMode}`;
+
+  // Helper: handle a server matchmaking response uniformly.
+  const consumeMatchResult = (result: any) => {
+    setMatchStatus("Rival encontrado. Preparando partida…");
+    setGame(result.game);
+    setState(result.game.state as GameState);
+    const isP1 = result.isP1 as boolean;
+    const warning = (result.game.match_warning ?? { kind: "ok" }) as MatchWarning;
+    if (warning.kind === "same") {
+      if (warning.forceChangeUserId === props.userId) {
+        setPhase({ kind: "force-change", gameId: result.game.id, isP1 });
+      } else {
+        setPhase({ kind: "wait-rival-fruit", gameId: result.game.id, isP1 });
+      }
+    } else if (warning.kind === "color") {
+      setPhase({ kind: "warn-color", gameId: result.game.id, isP1 });
+    } else {
+      startIntro(result.game.id, isP1);
+    }
+  };
+
+  const startIntro = (gameId: string, isP1: boolean) => {
+    introStartRef.current = Date.now();
+    setPhase({ kind: "intro", gameId, isP1, countdown: 5 });
+  };
 
   // ---- MATCHMAKING ----
   useEffect(() => {
@@ -52,27 +100,26 @@ export default function OnlineMatch(props: Props) {
             mode: props.gameMode,
             fruit: props.fruit,
             displayName: props.displayName,
+            allowAnyVariant,
           },
         });
         if (cancelled) return;
         if (result.status === "queued") {
           setWaitingPlayers(result.waitingPlayers);
           setMatchStatus(
-            result.waitingPlayers > 1
-              ? `Hay ${result.waitingPlayers} jugadores buscando ${props.gameMode}. Intentando cerrar emparejamiento…`
-              : "Estás en cola. Esperando a otro jugador con el mismo modo…",
+            allowAnyVariant
+              ? `Buscando en cualquier variante… (${result.waitingPlayers} en cola del mismo modo)`
+              : result.waitingPlayers > 1
+                ? `Hay ${result.waitingPlayers} jugadores buscando ${props.gameMode}. Intentando cerrar emparejamiento…`
+                : "Estás en cola. Esperando a otro jugador con el mismo modo…",
           );
           return;
         }
-        setMatchStatus("Rival encontrado. Preparando partida…");
-        setGame(result.game);
-        setState(result.game.state as GameState);
-        setPhase({ kind: "in-game", gameId: result.game.id, isP1: result.isP1 });
+        consumeMatchResult(result);
       } catch (error) {
         console.error(error);
         setMatchStatus("No se pudo conectar con el emparejador. Reintentando…");
         if (!cancelled) toast.error("No se pudo buscar rival");
-        return;
       }
     };
 
@@ -80,42 +127,30 @@ export default function OnlineMatch(props: Props) {
       await tryMatch();
       if (cancelled) return;
 
-      // Listen: someone may pair us by creating an online_game with us as p2.
       channel = supabase
         .channel(`mm-${props.userId}`)
         .on(
           "postgres_changes",
-          { event: "*", schema: "public", table: "matchmaking_queue", filter: `variant=eq.${variant}` },
-          () => {
-            setMatchStatus("Movimiento detectado en la cola. Comprobando rival…");
-            tryMatch();
-          },
+          { event: "*", schema: "public", table: "matchmaking_queue" },
+          () => tryMatch(),
         )
         .on(
           "postgres_changes",
           { event: "INSERT", schema: "public", table: "online_games", filter: `p2_id=eq.${props.userId}` },
-          (payload) => {
-            const g: any = payload.new;
-            setGame(g);
-            setState(g.state as GameState);
-            setPhase({ kind: "in-game", gameId: g.id, isP1: false });
-          },
+          (payload) => consumeMatchResult({ game: payload.new, isP1: false, status: "matched" }),
         )
         .on(
           "postgres_changes",
           { event: "INSERT", schema: "public", table: "online_games", filter: `p1_id=eq.${props.userId}` },
-          (payload) => {
-            const g: any = payload.new;
-            setGame(g);
-            setState(g.state as GameState);
-            setPhase({ kind: "in-game", gameId: g.id, isP1: true });
-          },
+          (payload) => consumeMatchResult({ game: payload.new, isP1: true, status: "matched" }),
         )
         .subscribe();
 
       timer = setInterval(() => {
         elapsedRef.current += 2;
-        if (elapsedRef.current >= 30) {
+        if (elapsedRef.current >= 15 && !allowAnyVariant) {
+          if (!cancelled) setPhase({ kind: "offer-any" });
+        } else if (elapsedRef.current >= 30) {
           if (!cancelled) setPhase({ kind: "offer-cpu" });
         } else {
           tryMatch();
@@ -129,36 +164,96 @@ export default function OnlineMatch(props: Props) {
       if (channel) supabase.removeChannel(channel);
       leaveQueue().catch(() => {});
     };
-  }, [phase.kind, props.userId, props.fruit, props.gameMode, props.displayName, variant, enterQueue, leaveQueue]);
+  }, [phase.kind, props.userId, props.fruit, props.gameMode, props.displayName, variant, enterQueue, leaveQueue, allowAnyVariant]);
 
-  // ---- GAME REALTIME ----
+  // ---- GAME REALTIME (state + opponent presence) ----
+  const gameId = phase.kind === "in-game" || phase.kind === "intro" || phase.kind === "warn-color" || phase.kind === "force-change" || phase.kind === "wait-rival-fruit" ? phase.gameId : null;
   useEffect(() => {
-    if (phase.kind !== "in-game") return;
+    if (!gameId) return;
     const ch = supabase
-      .channel(`game-${phase.gameId}`)
+      .channel(`game-${gameId}`, { config: { broadcast: { self: false } } })
       .on(
         "postgres_changes",
-        { event: "UPDATE", schema: "public", table: "online_games", filter: `id=eq.${phase.gameId}` },
+        { event: "UPDATE", schema: "public", table: "online_games", filter: `id=eq.${gameId}` },
         (payload) => {
           const g: any = payload.new;
           setGame(g);
           setState(g.state as GameState);
+          // React to warning resolution
+          const warn = (g.match_warning ?? { kind: "ok" }) as MatchWarning;
+          setPhase((cur) => {
+            if (cur.kind !== "warn-color" && cur.kind !== "force-change" && cur.kind !== "wait-rival-fruit") return cur;
+            if (warn.kind === "ok") {
+              introStartRef.current = Date.now();
+              return { kind: "intro", gameId: cur.gameId, isP1: cur.isP1, countdown: 5 };
+            }
+            if (warn.kind === "same") {
+              if (warn.forceChangeUserId === props.userId) {
+                return { kind: "force-change", gameId: cur.gameId, isP1: cur.isP1 };
+              }
+              return { kind: "wait-rival-fruit", gameId: cur.gameId, isP1: cur.isP1 };
+            }
+            return cur;
+          });
         },
       )
+      .on("broadcast", { event: "hover" }, (payload) => {
+        const p: any = payload.payload;
+        if (p?.userId && p.userId !== props.userId) {
+          setOpponentOrigin(p.origin ?? null);
+        }
+      })
       .subscribe();
     return () => {
       supabase.removeChannel(ch);
     };
+  }, [gameId, props.userId]);
+
+  // Broadcast my hover to the opponent
+  const broadcastChannelRef = useRef<ReturnType<typeof supabase.channel> | null>(null);
+  useEffect(() => {
+    if (phase.kind !== "in-game") return;
+    const ch = supabase.channel(`game-${phase.gameId}-out`);
+    ch.subscribe();
+    broadcastChannelRef.current = ch;
+    return () => {
+      supabase.removeChannel(ch);
+      broadcastChannelRef.current = null;
+    };
   }, [phase.kind, phase.kind === "in-game" ? phase.gameId : null]);
+
+  useEffect(() => {
+    if (phase.kind !== "in-game") return;
+    const ch = supabase.channel(`game-${phase.gameId}`);
+    // Use the same channel name to send broadcast to subscribers
+    ch.send({ type: "broadcast", event: "hover", payload: { userId: props.userId, origin } });
+  }, [origin, phase.kind, phase.kind === "in-game" ? phase.gameId : null, props.userId]);
 
   // Set initial shape preview when state changes
   useEffect(() => {
     if (state && state.sharedHand[0]) setShape(state.sharedHand[0]);
   }, [state?.sharedHand]);
 
+  // ---- INTRO COUNTDOWN ----
+  useEffect(() => {
+    if (phase.kind !== "intro") return;
+    const start = introStartRef.current ?? Date.now();
+    const tick = () => {
+      const elapsed = (Date.now() - start) / 1000;
+      const remaining = Math.max(0, 5 - elapsed);
+      if (remaining <= 0) {
+        setPhase({ kind: "in-game", gameId: phase.gameId, isP1: phase.isP1 });
+        return;
+      }
+      setPhase((cur) => (cur.kind === "intro" ? { ...cur, countdown: remaining } : cur));
+    };
+    const id = setInterval(tick, 100);
+    return () => clearInterval(id);
+  }, [phase.kind, phase.kind === "intro" ? phase.gameId : null]);
+
   const myPlayer: Player | null =
-    phase.kind === "in-game" ? (phase.isP1 ? 1 : 2) : null;
-  const isMyTurn = !!state && myPlayer !== null && state.current === myPlayer && !state.winner;
+    phase.kind === "in-game" || phase.kind === "intro" ? (phase.isP1 ? 1 : 2) : null;
+  const isMyTurn = !!state && myPlayer !== null && state.current === myPlayer && !state.winner && phase.kind === "in-game";
 
   const handleCellClick = async (x: number, y: number) => {
     if (!state || !shape || !isMyTurn || phase.kind !== "in-game") return;
@@ -169,7 +264,7 @@ export default function OnlineMatch(props: Props) {
     }
     const result = place(state, shape, x, y, 0);
     if (!result) return;
-    setState(result.state); // optimistic
+    setState(result.state);
     const { error } = await supabase
       .from("online_games")
       .update({
@@ -190,6 +285,8 @@ export default function OnlineMatch(props: Props) {
     setShape(rotateCW(shape));
   };
 
+  // ---- RENDER ----
+
   if (phase.kind === "searching") {
     return (
       <div className="min-h-screen flex flex-col items-center justify-center gap-6 px-4">
@@ -198,18 +295,53 @@ export default function OnlineMatch(props: Props) {
           Buscando rival...
         </h2>
         <p className="text-display text-foreground/70 text-center">
-          Modo: <b>{props.gameMode}</b>
+          Modo: <b>{allowAnyVariant ? "Cualquier variante" : props.gameMode}</b>
         </p>
         <div className="glass-board rounded-2xl px-5 py-4 text-center text-display text-sm text-foreground/75 max-w-md">
           <div>{matchStatus}</div>
           <div className="mt-1 text-xs opacity-60">Jugadores en cola para este modo: {waitingPlayers}</div>
         </div>
-        <button
-          onClick={props.onExit}
-          className="text-display px-6 py-3 rounded-full bg-white/80 hover:bg-white shadow"
-        >
+        <button onClick={props.onExit} className="text-display px-6 py-3 rounded-full bg-white/80 hover:bg-white shadow">
           Cancelar
         </button>
+      </div>
+    );
+  }
+
+  if (phase.kind === "offer-any") {
+    return (
+      <div className="min-h-screen flex flex-col items-center justify-center gap-6 px-4">
+        <h2 className="text-display text-2xl text-center" style={{ color: "var(--primary)" }}>
+          No se encuentran jugadores con tu variante
+        </h2>
+        <p className="text-display text-foreground/70 text-center max-w-md">
+          ¿Quieres jugar contra otro jugador con una variante distinta?
+        </p>
+        <div className="flex gap-3 flex-wrap justify-center">
+          <button
+            onClick={() => {
+              elapsedRef.current = 0;
+              setAllowAnyVariant(true);
+              setPhase({ kind: "searching" });
+            }}
+            className="text-display px-6 py-3 rounded-full text-primary-foreground shadow-lg"
+            style={{ background: "var(--gradient-juice)" }}
+          >
+            Sí, cualquier variante
+          </button>
+          <button
+            onClick={() => {
+              elapsedRef.current = 0;
+              setPhase({ kind: "searching" });
+            }}
+            className="text-display px-6 py-3 rounded-full bg-white/80 hover:bg-white shadow"
+          >
+            Seguir esperando
+          </button>
+          <button onClick={props.onExit} className="text-display px-6 py-3 rounded-full bg-white/80 hover:bg-white shadow">
+            Volver al menú
+          </button>
+        </div>
       </div>
     );
   }
@@ -220,9 +352,6 @@ export default function OnlineMatch(props: Props) {
         <h2 className="text-display text-2xl text-center" style={{ color: "var(--primary)" }}>
           No hay rivales disponibles
         </h2>
-        <p className="text-display text-foreground/70 text-center">
-          ¿Quieres seguir esperando o jugar contra la CPU?
-        </p>
         <div className="flex gap-3 flex-wrap justify-center">
           <button
             onClick={() => {
@@ -245,10 +374,107 @@ export default function OnlineMatch(props: Props) {
     );
   }
 
-  // in-game
-  if (!state || !game) return null;
+  if (phase.kind === "warn-color" || phase.kind === "force-change" || phase.kind === "wait-rival-fruit") {
+    if (!game) return null;
+    const myFruit = (phase.isP1 ? game.p1_fruit : game.p2_fruit) as FruitId;
+    const rivalFruit = (phase.isP1 ? game.p2_fruit : game.p1_fruit) as FruitId;
+    const isWait = phase.kind === "wait-rival-fruit";
+    const isForce = phase.kind === "force-change";
+    const title = isWait
+      ? "Esperando al rival…"
+      : isForce
+        ? "Tenéis la misma fruta"
+        : "Tu fruta es muy parecida a la del rival";
+    const desc = isWait
+      ? "El rival está cambiando su fruta para poder empezar la partida."
+      : isForce
+        ? "Debes cambiar de fruta para continuar. Elige otra:"
+        : "¿Quieres cambiar tu fruta para diferenciarte mejor?";
+    return (
+      <div className="min-h-screen flex flex-col items-center justify-center gap-6 px-4">
+        <h2 className="text-display text-2xl text-center" style={{ color: "var(--primary)" }}>{title}</h2>
+        <div className="flex items-center gap-6">
+          <div className="flex flex-col items-center gap-1">
+            <FruitSlice fruit={myFruit} size={72} />
+            <div className="text-display text-sm">Tú · {fruitLabel(myFruit)}</div>
+          </div>
+          <div className="text-3xl">vs</div>
+          <div className="flex flex-col items-center gap-1">
+            <FruitSlice fruit={rivalFruit} size={72} />
+            <div className="text-display text-sm">Rival · {fruitLabel(rivalFruit)}</div>
+          </div>
+        </div>
+        <p className="text-display text-foreground/70 text-center max-w-md">{desc}</p>
+        {!isWait && (
+          <div className="grid grid-cols-6 gap-2 max-w-md">
+            {SELECTABLE.map((f) => {
+              const blocked = isForce && f === rivalFruit; // can't pick same
+              return (
+                <button
+                  key={f}
+                  disabled={blocked}
+                  onClick={async () => {
+                    try {
+                      await changeFruitFn({ data: { gameId: phase.gameId, fruit: f } });
+                    } catch (e: any) {
+                      toast.error(e?.message ?? "No se pudo cambiar la fruta");
+                    }
+                  }}
+                  className={`p-2 rounded-xl transition-all ${
+                    f === myFruit
+                      ? "bg-accent ring-2 ring-foreground/30 scale-110"
+                      : blocked
+                        ? "opacity-30 cursor-not-allowed"
+                        : "bg-white/60 hover:bg-white hover:scale-105"
+                  }`}
+                  title={fruitLabel(f)}
+                >
+                  <FruitSlice fruit={f} size={32} />
+                </button>
+              );
+            })}
+          </div>
+        )}
+        {phase.kind === "warn-color" && (
+          <div className="flex gap-3 flex-wrap justify-center">
+            <button
+              onClick={async () => {
+                try {
+                  await ackColorFn({ data: { gameId: phase.gameId } });
+                } catch (e: any) {
+                  toast.error(e?.message ?? "Error");
+                }
+              }}
+              className="text-display px-6 py-3 rounded-full text-primary-foreground shadow-lg"
+              style={{ background: "var(--gradient-juice)" }}
+            >
+              Continuar igualmente
+            </button>
+          </div>
+        )}
+        <button onClick={props.onExit} className="text-display px-6 py-2 rounded-full bg-white/80 hover:bg-white shadow">
+          Salir
+        </button>
+      </div>
+    );
+  }
+
+  // intro + in-game share board layout
+  if (!state || !game || (phase.kind !== "in-game" && phase.kind !== "intro")) return null;
+
+  const oppPlayer: Player = phase.isP1 ? 2 : 1;
+  const showOpponentGhost = phase.kind === "in-game" && state.current === oppPlayer && opponentOrigin && state.sharedHand[0];
+
   return (
-    <div className="min-h-screen flex flex-col items-center px-3 py-4 gap-4">
+    <div className="min-h-screen flex flex-col items-center px-3 py-4 gap-4 relative">
+      {phase.kind === "intro" && (
+        <IntroOverlay
+          starterName={state.current === (phase.isP1 ? 1 : 2) ? props.displayName : (phase.isP1 ? game.p2_name : game.p1_name)}
+          starterIsMe={state.current === (phase.isP1 ? 1 : 2)}
+          countdown={phase.countdown}
+        />
+      )}
+
       <div className="w-full max-w-3xl flex items-center justify-between glass-board rounded-2xl p-3">
         <div>
           <div className="text-display text-xs opacity-60">Tú · J{myPlayer}</div>
@@ -263,48 +489,90 @@ export default function OnlineMatch(props: Props) {
                 ? "🎉 ¡Has ganado!"
                 : "😢 Has perdido"
               : isMyTurn
-              ? "Tu turno"
-              : "Turno del rival"}
+                ? "Tu turno"
+                : "Turno del rival"}
           </div>
         </div>
         <div className="text-right">
           <div className="text-display text-xs opacity-60">Rival</div>
           <div className="text-display text-lg">{phase.isP1 ? game.p2_name : game.p1_name}</div>
-          <div className="text-sm">🏆 {state.players[phase.isP1 ? 2 : 1].score}</div>
+          <div className="text-sm">🏆 {state.players[oppPlayer].score}</div>
         </div>
       </div>
 
-      <BoardView
-        state={state}
-        selectedShape={isMyTurn ? shape : null}
-        clearing={new Map()}
-        flipping={new Set()}
-        skin={props.boardSkin}
-        previewStyle={props.previewStyle}
-        origin={isMyTurn ? origin : null}
-        onOriginChange={(o) => setOrigin(o)}
-        onPlace={(x, y) => handleCellClick(x, y)}
-        onRotate={handleRotate}
-      />
+      <div className="flex flex-col md:flex-row items-start gap-4 w-full max-w-5xl">
+        <BoardView
+          state={state}
+          selectedShape={isMyTurn ? shape : null}
+          clearing={new Map()}
+          flipping={new Set()}
+          skin={props.boardSkin}
+          previewStyle={props.previewStyle}
+          origin={isMyTurn ? origin : null}
+          onOriginChange={(o) => setOrigin(o)}
+          onPlace={(x, y) => handleCellClick(x, y)}
+          onRotate={handleRotate}
+          opponentShape={showOpponentGhost ? state.sharedHand[0] : null}
+          opponentOrigin={showOpponentGhost ? opponentOrigin : null}
+        />
+
+        <div className="glass-board rounded-2xl p-3 flex flex-col gap-2 min-w-[160px]">
+          <div className="text-display text-xs opacity-60">Próximas recetas</div>
+          <div className="text-display text-[11px] opacity-60">{isMyTurn ? "Tuya ahora" : "Del rival ahora"}</div>
+          {state.sharedHand[0] && (
+            <RecipeCard
+              shape={isMyTurn && shape ? shape : state.sharedHand[0]}
+              color={fruitColor(state.players[state.current].fruit)}
+              selected={isMyTurn}
+              onRotate={isMyTurn ? handleRotate : undefined}
+              size={18}
+            />
+          )}
+          {state.sharedHand[1] && (
+            <>
+              <div className="text-display text-[11px] opacity-60 mt-1">Siguiente</div>
+              <RecipeCard shape={state.sharedHand[1]} color="#888" size={14} />
+            </>
+          )}
+          {state.sharedHand[2] && (
+            <>
+              <div className="text-display text-[11px] opacity-60 mt-1">Después</div>
+              <RecipeCard shape={state.sharedHand[2]} color="#aaa" size={12} />
+            </>
+          )}
+        </div>
+      </div>
 
       {shape && isMyTurn && (
-        <div className="flex flex-col items-center gap-2">
-          <RecipeCard shape={shape} color={fruitColor(props.fruit)} onRotate={handleRotate} />
-          <button
-            onClick={handleRotate}
-            className="text-display px-4 py-2 rounded-full bg-white/80 hover:bg-white shadow"
-          >
-            🔄 Rotar
-          </button>
-        </div>
+        <button onClick={handleRotate} className="text-display px-4 py-2 rounded-full bg-white/80 hover:bg-white shadow">
+          🔄 Rotar
+        </button>
       )}
 
-      <button
-        onClick={props.onExit}
-        className="mt-4 text-display px-6 py-2 rounded-full bg-white/80 hover:bg-white shadow"
-      >
+      <button onClick={props.onExit} className="mt-2 text-display px-6 py-2 rounded-full bg-white/80 hover:bg-white shadow">
         Salir
       </button>
+    </div>
+  );
+}
+
+function IntroOverlay({ starterName, starterIsMe, countdown }: { starterName: string; starterIsMe: boolean; countdown: number }) {
+  const showCount = countdown <= 3;
+  const num = Math.max(1, Math.ceil(countdown));
+  return (
+    <div className="fixed inset-0 z-50 flex flex-col items-center justify-center bg-black/60 backdrop-blur-sm">
+      <div className="text-display text-white text-4xl md:text-6xl mb-4 animate-pulse text-center px-4">
+        {starterIsMe ? "¡Empiezas tú!" : `Empieza ${starterName}`}
+      </div>
+      {showCount && (
+        <div
+          key={num}
+          className="text-display text-white font-bold"
+          style={{ fontSize: "10rem", animation: "bounce 0.6s ease" }}
+        >
+          {num}
+        </div>
+      )}
     </div>
   );
 }
