@@ -1,0 +1,1 @@
+ALTER TABLE public.online_games ADD COLUMN IF NOT EXISTS match_warning jsonb;
