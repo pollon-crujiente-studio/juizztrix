@@ -30,6 +30,9 @@ interface Props {
   skin?: BoardSkin;
   /** Visual style of the placement shadow. */
   previewStyle?: PreviewStyle;
+  /** Optional opponent ghost preview (read-only, semi-transparent). */
+  opponentShape?: TetroShape | null;
+  opponentOrigin?: { x: number; y: number } | null;
 }
 
 export default function BoardView({
@@ -46,6 +49,8 @@ export default function BoardView({
   touchMode,
   skin = "glass",
   previewStyle = "wave",
+  opponentShape,
+  opponentOrigin,
 }: Props) {
   const gridRef = useRef<HTMLDivElement | null>(null);
   const board: Board = state.board;
@@ -106,6 +111,11 @@ export default function BoardView({
     const cells = getPlacementCells(selectedShape, origin.x, origin.y);
     const check = canPlace(state, selectedShape, origin.x, origin.y);
     return { cells, ok: check.ok, reason: check.reason };
+  })();
+
+  const opponentPreviewCells = (() => {
+    if (!opponentShape || !opponentOrigin) return null;
+    return getPlacementCells(opponentShape, opponentOrigin.x, opponentOrigin.y);
   })();
 
   // Use the CURRENT player's fruit color for the shadow fill (not the team color).
@@ -332,6 +342,9 @@ export default function BoardView({
             const clearingFruit = clearing.get(key);
             const isClearing = !!clearingFruit;
             const isFlipping = flipping.has(key);
+            const isOpponentPreview = opponentPreviewCells?.some(
+              (c) => c.x === x && c.y === y,
+            );
 
             return (
               <div
@@ -427,6 +440,16 @@ export default function BoardView({
                   <div className="pointer-events-none absolute inset-0 flex items-center justify-center">
                     <LiquidSplash color={fruitColor(clearingFruit!)} size={70} />
                   </div>
+                )}
+                {isOpponentPreview && !isPreview && (
+                  <div
+                    className="absolute inset-0 rounded-lg pointer-events-none"
+                    style={{
+                      background: `repeating-linear-gradient(45deg, ${fruitColor(state.players[state.current].fruit)} 0 4px, transparent 4px 8px)`,
+                      opacity: 0.45,
+                      zIndex: 4,
+                    }}
+                  />
                 )}
               </div>
             );
