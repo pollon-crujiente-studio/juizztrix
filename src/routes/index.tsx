@@ -774,7 +774,7 @@ function Home(props: {
                   name={props.p1Name}
                   setName={props.setP1Name}
                   value={props.p1Fruit}
-                  other={props.p2Fruit}
+                  other={props.isOnline ? undefined : props.p2Fruit}
                   onChange={props.setP1Fruit}
                 />
                 {!props.isOnline && <FruitPicker
