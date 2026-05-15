@@ -1014,7 +1014,7 @@ function FruitPicker({
   name: string;
   setName: (s: string) => void;
   value: FruitId;
-  other: FruitId;
+  other?: FruitId;
   onChange: (f: FruitId) => void;
   bursting?: boolean;
 }) {
@@ -1049,7 +1049,7 @@ function FruitPicker({
       </div>
       <div className="grid grid-cols-6 gap-2">
         {ALL_FRUITS.map((f) => {
-          const taken = f === other;
+          const taken = other !== undefined && f === other;
           return (
             <button
               key={f}
