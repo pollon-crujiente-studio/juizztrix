@@ -167,7 +167,11 @@ export default function OnlineMatch(props: Props) {
   }, [phase.kind, props.userId, props.fruit, props.gameMode, props.displayName, variant, enterQueue, leaveQueue, allowAnyVariant]);
 
   // ---- GAME REALTIME (state + opponent presence) ----
-  const gameId = phase.kind === "in-game" || phase.kind === "intro" || phase.kind === "warn-color" || phase.kind === "force-change" || phase.kind === "wait-rival-fruit" ? phase.gameId : null;
+  const gameId =
+    phase.kind === "in-game" || phase.kind === "intro" || phase.kind === "warn-color" || phase.kind === "force-change" || phase.kind === "wait-rival-fruit"
+      ? phase.gameId
+      : null;
+  const gameChannelRef = useRef<ReturnType<typeof supabase.channel> | null>(null);
   useEffect(() => {
     if (!gameId) return;
     const ch = supabase
@@ -204,30 +208,20 @@ export default function OnlineMatch(props: Props) {
         }
       })
       .subscribe();
+    gameChannelRef.current = ch;
     return () => {
+      gameChannelRef.current = null;
       supabase.removeChannel(ch);
     };
   }, [gameId, props.userId]);
 
-  // Broadcast my hover to the opponent
-  const broadcastChannelRef = useRef<ReturnType<typeof supabase.channel> | null>(null);
+  // Broadcast my hover via the same game channel
   useEffect(() => {
     if (phase.kind !== "in-game") return;
-    const ch = supabase.channel(`game-${phase.gameId}-out`);
-    ch.subscribe();
-    broadcastChannelRef.current = ch;
-    return () => {
-      supabase.removeChannel(ch);
-      broadcastChannelRef.current = null;
-    };
-  }, [phase.kind, phase.kind === "in-game" ? phase.gameId : null]);
-
-  useEffect(() => {
-    if (phase.kind !== "in-game") return;
-    const ch = supabase.channel(`game-${phase.gameId}`);
-    // Use the same channel name to send broadcast to subscribers
+    const ch = gameChannelRef.current;
+    if (!ch) return;
     ch.send({ type: "broadcast", event: "hover", payload: { userId: props.userId, origin } });
-  }, [origin, phase.kind, phase.kind === "in-game" ? phase.gameId : null, props.userId]);
+  }, [origin, phase.kind, props.userId]);
 
   // Set initial shape preview when state changes
   useEffect(() => {
