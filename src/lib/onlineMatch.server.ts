@@ -17,7 +17,13 @@ export interface OnlineGameRow {
   winner: number | null;
   created_at: string;
   updated_at: string;
+  match_warning: MatchWarning | null;
 }
+
+export type MatchWarning =
+  | { kind: "ok" }
+  | { kind: "color"; similarity: number }
+  | { kind: "same"; forceChangeUserId: string };
 
 export type MatchmakingResult =
   | { status: "queued"; waitingPlayers: number }
@@ -28,12 +34,37 @@ interface QueueInput {
   mode: GameMode;
   fruit: FruitId;
   displayName: string;
+  allowAnyVariant?: boolean;
+}
+
+// Color buckets (hue groups). Frutas con la misma "familia" se consideran similares.
+const FRUIT_COLOR_GROUP: Record<FruitId, string> = {
+  orange: "warm",
+  grapefruit: "warm",
+  lemon: "yellow",
+  melon: "yellow",
+  watermelon: "red",
+  dragon: "red",
+  kiwi: "green",
+  coconut: "white",
+  rainbow: "rainbow",
+};
+
+function fruitWarning(a: FruitId, b: FruitId, requesterId: string, opponentId: string): MatchWarning {
+  if (a === b) {
+    const forceChangeUserId = Math.random() < 0.5 ? requesterId : opponentId;
+    return { kind: "same", forceChangeUserId };
+  }
+  if (FRUIT_COLOR_GROUP[a] === FRUIT_COLOR_GROUP[b]) {
+    return { kind: "color", similarity: 1 };
+  }
+  return { kind: "ok" };
 }
 
 export async function enterOnlineQueue(input: QueueInput): Promise<MatchmakingResult> {
   const variant = input.mode;
 
-  const existing = await findActiveGame(input.userId, variant);
+  const existing = await findActiveGame(input.userId);
   if (existing) return { status: "matched", game: existing, isP1: existing.p1_id === input.userId };
 
   await supabaseAdmin
@@ -41,17 +72,27 @@ export async function enterOnlineQueue(input: QueueInput): Promise<MatchmakingRe
     .delete()
     .lt("created_at", new Date(Date.now() - 5 * 60 * 1000).toISOString());
 
-  const { data: opponents, error: opponentError } = await supabaseAdmin
+  let query = supabaseAdmin
     .from("matchmaking_queue")
     .select("*")
-    .eq("variant", variant)
     .neq("user_id", input.userId)
     .gte("created_at", new Date(Date.now() - 90 * 1000).toISOString())
-    .order("created_at", { ascending: true })
-    .limit(1);
+    .order("created_at", { ascending: true });
+  if (!input.allowAnyVariant) {
+    query = query.eq("variant", variant);
+  }
+  const { data: opponents, error: opponentError } = await query.limit(20);
 
   if (opponentError) throw new Error(opponentError.message);
-  const opponent = opponents?.[0];
+  const candidates = opponents ?? [];
+  // Triaje: prioriza fruta totalmente distinta, luego color distinto, luego cualquiera.
+  const distinctFruitDistinctColor = candidates.find(
+    (c) =>
+      c.fruit !== input.fruit &&
+      FRUIT_COLOR_GROUP[c.fruit as FruitId] !== FRUIT_COLOR_GROUP[input.fruit],
+  );
+  const distinctFruitSameColor = candidates.find((c) => c.fruit !== input.fruit);
+  const opponent = distinctFruitDistinctColor ?? distinctFruitSameColor ?? candidates[0];
 
   if (!opponent) {
     await refreshOwnQueue(input);
@@ -72,6 +113,8 @@ export async function enterOnlineQueue(input: QueueInput): Promise<MatchmakingRe
 
   await supabaseAdmin.from("matchmaking_queue").delete().eq("user_id", input.userId);
 
+  // Si vamos por allowAnyVariant, la variante de la partida la fija el primer en cola (opponent).
+  const finalMode = (input.allowAnyVariant ? (opponent.mode as GameMode) : input.mode);
   const requesterStartsAsP1 = Math.random() < 0.5;
   const p1 = requesterStartsAsP1
     ? { id: input.userId, fruit: input.fruit, name: input.displayName }
@@ -80,16 +123,17 @@ export async function enterOnlineQueue(input: QueueInput): Promise<MatchmakingRe
     ? { id: opponent.user_id as string, fruit: opponent.fruit as FruitId, name: opponent.display_name as string }
     : { id: input.userId, fruit: input.fruit, name: input.displayName };
   const day: SunsetDay = (1 + Math.floor(Math.random() * 7)) as SunsetDay;
+  const warning = fruitWarning(input.fruit, opponent.fruit as FruitId, input.userId, opponent.user_id as string);
   const initialState = createInitialState(p1.fruit, p2.fruit, undefined, {
-    mode: input.mode,
+    mode: finalMode,
     sunsetDay: day,
   });
 
   const { data: game, error: gameError } = await supabaseAdmin
     .from("online_games")
     .insert({
-      variant,
-      sunset_day: input.mode === "sunset" ? day : null,
+      variant: finalMode,
+      sunset_day: finalMode === "sunset" ? day : null,
       p1_id: p1.id,
       p2_id: p2.id,
       p1_fruit: p1.fruit,
@@ -97,7 +141,8 @@ export async function enterOnlineQueue(input: QueueInput): Promise<MatchmakingRe
       p1_name: p1.name,
       p2_name: p2.name,
       state: initialState as any,
-      status: "active",
+      status: warning.kind === "ok" ? "active" : "pending_fruit",
+      match_warning: warning,
     })
     .select("*")
     .single();
@@ -110,6 +155,65 @@ export async function leaveOnlineQueue(userId: string) {
   const { error } = await supabaseAdmin.from("matchmaking_queue").delete().eq("user_id", userId);
   if (error) throw new Error(error.message);
   return { ok: true };
+}
+
+export async function changeOnlineFruit(input: {
+  userId: string;
+  gameId: string;
+  fruit: FruitId;
+}) {
+  const { data: game, error } = await supabaseAdmin
+    .from("online_games")
+    .select("*")
+    .eq("id", input.gameId)
+    .single();
+  if (error || !game) throw new Error(error?.message ?? "Partida no encontrada");
+  if (game.p1_id !== input.userId && game.p2_id !== input.userId) {
+    throw new Error("No formas parte de esta partida");
+  }
+  const isP1 = game.p1_id === input.userId;
+  const newP1 = isP1 ? input.fruit : (game.p1_fruit as FruitId);
+  const newP2 = isP1 ? (game.p2_fruit as FruitId) : input.fruit;
+  const warning = fruitWarning(newP1, newP2, game.p1_id, game.p2_id);
+  const sunsetDay = (game.sunset_day ?? 3) as SunsetDay;
+  const newState = createInitialState(newP1, newP2, undefined, {
+    mode: game.variant as GameMode,
+    sunsetDay,
+  });
+  const { data: updated, error: upErr } = await supabaseAdmin
+    .from("online_games")
+    .update({
+      p1_fruit: newP1,
+      p2_fruit: newP2,
+      state: newState as any,
+      match_warning: warning,
+      status: warning.kind === "ok" || warning.kind === "color" ? "active" : "pending_fruit",
+    })
+    .eq("id", input.gameId)
+    .select("*")
+    .single();
+  if (upErr || !updated) throw new Error(upErr?.message ?? "No se pudo actualizar la fruta");
+  return updated as OnlineGameRow;
+}
+
+export async function acknowledgeColorWarning(input: { userId: string; gameId: string }) {
+  const { data: game, error } = await supabaseAdmin
+    .from("online_games")
+    .select("*")
+    .eq("id", input.gameId)
+    .single();
+  if (error || !game) throw new Error(error?.message ?? "Partida no encontrada");
+  if (game.p1_id !== input.userId && game.p2_id !== input.userId) {
+    throw new Error("No formas parte de esta partida");
+  }
+  const { data: updated, error: upErr } = await supabaseAdmin
+    .from("online_games")
+    .update({ match_warning: { kind: "ok" }, status: "active" })
+    .eq("id", input.gameId)
+    .select("*")
+    .single();
+  if (upErr || !updated) throw new Error(upErr?.message ?? "No se pudo actualizar");
+  return updated as OnlineGameRow;
 }
 
 async function refreshOwnQueue(input: QueueInput) {
@@ -134,12 +238,11 @@ async function countWaitingPlayers(variant: string) {
   return count ?? 0;
 }
 
-async function findActiveGame(userId: string, variant: string): Promise<OnlineGameRow | null> {
+async function findActiveGame(userId: string): Promise<OnlineGameRow | null> {
   const { data, error } = await supabaseAdmin
     .from("online_games")
     .select("*")
-    .eq("variant", variant)
-    .eq("status", "active")
+    .in("status", ["active", "pending_fruit"])
     .or(`p1_id.eq.${userId},p2_id.eq.${userId}`)
     .order("created_at", { ascending: false })
     .limit(1)
