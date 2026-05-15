@@ -45,6 +45,7 @@ export type Database = {
         Row: {
           created_at: string
           id: string
+          match_warning: Json | null
           p1_fruit: string
           p1_id: string
           p1_name: string
@@ -61,6 +62,7 @@ export type Database = {
         Insert: {
           created_at?: string
           id?: string
+          match_warning?: Json | null
           p1_fruit: string
           p1_id: string
           p1_name: string
@@ -77,6 +79,7 @@ export type Database = {
         Update: {
           created_at?: string
           id?: string
+          match_warning?: Json | null
           p1_fruit?: string
           p1_id?: string
           p1_name?: string

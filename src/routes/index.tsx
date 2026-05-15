@@ -774,7 +774,7 @@ function Home(props: {
                   name={props.p1Name}
                   setName={props.setP1Name}
                   value={props.p1Fruit}
-                  other={props.p2Fruit}
+                  other={props.isOnline ? undefined : props.p2Fruit}
                   onChange={props.setP1Fruit}
                 />
                 {!props.isOnline && <FruitPicker
@@ -1014,7 +1014,7 @@ function FruitPicker({
   name: string;
   setName: (s: string) => void;
   value: FruitId;
-  other: FruitId;
+  other?: FruitId;
   onChange: (f: FruitId) => void;
   bursting?: boolean;
 }) {
@@ -1049,7 +1049,7 @@ function FruitPicker({
       </div>
       <div className="grid grid-cols-6 gap-2">
         {ALL_FRUITS.map((f) => {
-          const taken = f === other;
+          const taken = other !== undefined && f === other;
           return (
             <button
               key={f}
