@@ -1,48 +1,51 @@
-# Modo Online — Plan
+# Mejoras al juego Online
 
-Es una funcionalidad grande. La construyo en 4 bloques. Te aviso al terminar cada uno.
+## 1. Triaje del matchmaking (servidor)
+- Quitar el filtro estricto `variant=eq` en `enterOnlineQueue`. Buscar candidatos de la misma variante primero; si no hay, ofrecer al cliente "ampliar búsqueda".
+- Nuevo parámetro `allowAnyVariant: boolean` en `enterOnlineMatchmaking`. Cuando es true, busca cualquier variante (la del primer jugador en cola fija el modo de la partida).
+- Algoritmo de selección por fruta (cuando hay varios candidatos):
+  1. Diferente fruta y diferente color → match perfecto.
+  2. Diferente fruta pero color similar → match con flag `colorWarn`.
+  3. Misma fruta → match con flag `forceChange`, marcando aleatoriamente a uno de los dos como "debe cambiar".
+- Añadir tabla de colores por fruta en el server para comparar.
+- El registro de `online_games` incluye `match_warning` (jsonb) con `{ kind: "ok" | "color" | "same", forceChangeUserId? }`.
 
-## 1. Backend (Lovable Cloud)
-- Activar Lovable Cloud (auth + base de datos + realtime).
-- Habilitar **email con activación** y **Google** como métodos de login.
-- Tablas:
-  - `profiles` (id, display_name, avatar_emoji, created_at) — auto-creada por trigger al registrarse.
-  - `player_stats` (user_id, wins, losses, draws, games_played, total_score).
-  - `matchmaking_queue` (user_id, mode, variant, created_at) — un jugador en cola por fila.
-  - `online_games` (id, mode, variant, sunset_day, p1_id, p2_id, state JSONB, current_turn, winner, status, started_at).
-  - `game_moves` (id, game_id, player, payload JSONB, created_at) — para realtime de jugadas.
-- RLS en todas las tablas + tabla `user_roles` con `has_role()` (patrón seguro).
+## 2. Selector de frutas sin bloqueos
+- En `OptionsStage` cuando `isOnline`, no ocultar nada ni bloquear; el jugador puede elegir cualquier fruta (incluido coconut/dragon/rainbow).
 
-## 2. Auth UI
-- Ruta `/login` con dos opciones: email+contraseña (con verificación por correo) y "Continuar con Google".
-- Ruta `/reset-password` para el flujo de recuperación.
-- En la pantalla de inicio: si no hay sesión, el botón "Online" lleva a `/login`. Si hay sesión, se ve el avatar + nombre + stats arriba a la derecha con menú de logout.
+## 3. Pantalla previa: "Buscando…" → "Sin rivales"
+- Tras ~15s sin match, en lugar de saltar al CPU, mostrar primero:
+  "No se encuentran jugadores con tu variante. ¿Buscar en cualquier variante?" → Sí / Seguir esperando / Jugar contra CPU.
+- Si Sí, reintentar con `allowAnyVariant: true`.
 
-## 3. Setup Online + Matchmaking
-- Al elegir **Online** (sustituye conceptualmente al actual stub), se entra en el flujo de selección **igual que Solo**, pero solo aparece **un selector de fruta** (la del jugador local) y **el escenario y tablero son personales** (no se comparten).
-- El juego elige aleatoriamente el día de la semana en Sunset Rush (no lo pregunta).
-- Botón "¡A licuar!" → inserta al jugador en `matchmaking_queue` con (mode, variant). Una server function busca a otro jugador con la misma `(mode, variant)`:
-  - Si lo encuentra: borra ambos de la cola, crea `online_games` con estado inicial determinista (la semilla la elige el server, así ambos tableros empiezan igual), asigna p1/p2 al azar.
-  - Si no: el jugador espera con UI "Buscando rival…" suscrito por **Realtime** a su fila. A los **30 s**, ofrece "Jugar contra CPU" o "Seguir esperando".
+## 4. Aviso de fruta similar / igual
+- Cuando el server devuelve `colorWarn`, mostrar modal pre-partida:
+  "Tu fruta es muy parecida a la del rival. ¿Quieres cambiar?" + selector de fruta. Botones: Cambiar / Continuar.
+- Cuando devuelve `forceChange` y soy el elegido: modal "Ambos elegisteis la misma fruta. Debes cambiar para continuar" + selector (sin opción de cancelar).
+- El otro jugador ve "Esperando a que el rival cambie su fruta…".
+- Al confirmar cambio, hacer UPDATE en `online_games` (p1_fruit/p2_fruit + recrear estado inicial con la nueva fruta + limpiar `match_warning`).
 
-## 4. Partida online + Realtime
-- Componente `OnlineGame` que monta el motor existente pero:
-  - Las jugadas del jugador local se insertan en `game_moves` y aplican localmente con optimistic update.
-  - Suscripción realtime a `game_moves` del juego: las jugadas del rival se aplican al recibirlas.
-  - El estado autoritario (turno, ganador, fase) se reescribe en `online_games.state` por el jugador en turno tras cada movimiento (con `updated_at` y comprobación de turno en RLS).
-  - Al terminar la partida, server fn cierra el juego y actualiza `player_stats` de ambos.
-- Cosmético independiente por jugador: cada cliente usa su propio `boardSkin`, `scenario`, `previewStyle`. La fruta del rival viene del servidor.
+## 5. Ver recetas del rival
+- En la HUD online mostrar la receta actual y previews del rival junto a las mías (lectura del mismo `state.sharedHand` ya compartido).
+- Realmente la cola es compartida; añadir una columna lateral "Próximas recetas" siempre visible.
 
-## Aspectos técnicos
-- Cliente Supabase del navegador para auth, queries y suscripciones realtime.
-- `createServerFn` con `requireSupabaseAuth` para: matchmaking (`enqueueOrMatch`), enviar movimiento, finalizar partida, actualizar stats.
-- Trigger SQL `handle_new_user()` para crear `profiles` + `player_stats` al registrarse.
-- Tipado: extender `GameMode` y stages no es necesario; reusamos los actuales y añadimos un flag `online: boolean`.
+## 6. Sombra de ficha del rival
+- Sincronizar el `origin` (posición hover) del rival vía Realtime Presence en el canal `game-{id}`.
+- Pintar en `BoardView` una preview semitransparente cuando `state.current === otroJugador` y existe `opponentOrigin`.
 
-## Lo que NO incluye este plan
-- Chat dentro de la partida.
-- Salas privadas / invitar a un amigo.
-- Ranking global / leaderboards (los stats individuales sí se guardan).
-- Reconexión avanzada si un jugador cierra la pestaña a mitad de partida (se marcará como abandono tras timeout).
+## 7. Anuncio inicial "Empieza X"
+- Overlay full-screen sobre la partida durante 5s al cargar `state` por primera vez.
+- 0–2s: "Empieza Jugador X" grande.
+- 2–5s: cuenta atrás 3 → 2 → 1 con escala/fade.
+- Bloquea interacción (`isMyTurn` deshabilitado durante el overlay).
 
-¿Procedo?
+## Archivos a tocar
+- `src/lib/onlineMatch.server.ts`: triaje, cola sin filtro estricto, comparación de colores, `match_warning`.
+- `src/lib/onlineMatch.functions.ts`: añadir `allowAnyVariant`, `changeFruit` server fn.
+- `src/components/OnlineMatch.tsx`: nuevas fases (`offer-any`, `warn-color`, `force-change`, `intro-countdown`), HUD ampliado (recetas rival, sombra rival), Realtime Presence para `origin`.
+- `src/components/Board.tsx`: prop opcional `opponentOrigin` y `opponentShape` para sombra.
+- `src/routes/index.tsx`: en modo online no ocultar el selector de fruta.
+- Migración DB: añadir columna `match_warning jsonb` a `online_games`.
+
+## Nota técnica
+La columna nueva requiere migración. Después se actualizan `types.ts` automáticamente. El cambio de fruta en pleno match recrea `state` (board vacío) sólo si todavía no se ha jugado ningún movimiento — caso garantizado porque ocurre antes del overlay inicial.
