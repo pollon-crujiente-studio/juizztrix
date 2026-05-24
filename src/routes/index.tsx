@@ -855,9 +855,9 @@ function Home(props: {
         )}
 
         {stage === "ready" && (
-          <div key="ready" className={`${stageClass} flex flex-col items-center gap-6 w-full max-w-xl`}>
+          <div key="ready" className={`${stageClass} flex flex-col items-center gap-3 md:gap-6 w-full max-w-xl overflow-y-auto max-h-full pb-2`}>
             <h2
-              className="text-display text-4xl md:text-6xl text-center"
+              className="text-display text-2xl md:text-6xl text-center"
               style={{
                 background: "var(--gradient-juice)",
                 WebkitBackgroundClip: "text",
@@ -866,9 +866,9 @@ function Home(props: {
             >
               ¿Todo listo?
             </h2>
-            <div className="glass-board rounded-3xl p-5 w-full anim-float-in">
-              <div className="text-display text-sm text-foreground/70 mb-2">Resumen de la partida</div>
-              <ul className="text-display text-sm md:text-base space-y-1">
+            <div className="glass-board rounded-2xl md:rounded-3xl p-3 md:p-5 w-full anim-float-in">
+              <div className="text-display text-xs md:text-sm text-foreground/70 mb-1 md:mb-2">Resumen de la partida</div>
+              <ul className="text-display text-xs md:text-base space-y-0.5 md:space-y-1">
                 <li>
                   <span className="opacity-60">Modo:</span>{" "}
                   <b>{props.isOnline ? "Online · Emparejamiento" : props.vsCpu ? "Solo (vs CPU)" : "Vs · Multijugador local"}</b>
