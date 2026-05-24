@@ -969,7 +969,7 @@ function ModeCard({
     <button
       onClick={onClick}
       disabled={disabled}
-      className={`anim-float-in relative text-display rounded-3xl p-6 shadow-lg transition-transform ${
+      className={`anim-float-in relative text-display rounded-2xl md:rounded-3xl p-3 md:p-6 shadow-lg transition-transform ${
         disabled ? "opacity-50 cursor-not-allowed" : "hover:scale-[1.04] active:scale-95"
       }`}
       style={{ background: gradient, animationDelay: `${delay}s` }}
