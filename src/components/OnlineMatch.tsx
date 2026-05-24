@@ -2,11 +2,13 @@ import { useEffect, useRef, useState } from "react";
 import { useServerFn } from "@tanstack/react-start";
 import { supabase } from "@/integrations/supabase/client";
 import type { GameMode, FruitId, GameState, Player, TetroShape } from "@/game/types";
-import { place, canPlace } from "@/game/engine";
+import { place, canPlace, WIN_SCORE } from "@/game/engine";
 import { rotateCW } from "@/game/tetrominoes";
 import BoardView, { type BoardSkin, type PreviewStyle } from "@/components/Board";
 import RecipeCard from "@/components/RecipeCard";
 import FruitSlice, { fruitColor, fruitLabel } from "@/components/FruitSlice";
+import SmoothieCup from "@/components/SmoothieCup";
+import { useIsMobile } from "@/hooks/use-mobile";
 import { toast } from "sonner";
 import {
   enterOnlineMatchmaking,
@@ -43,6 +45,7 @@ type Phase =
 const SELECTABLE: FruitId[] = ["orange", "kiwi", "watermelon", "lemon", "melon", "grapefruit"];
 
 export default function OnlineMatch(props: Props) {
+  const isMobile = useIsMobile();
   const enterQueue = useServerFn(enterOnlineMatchmaking);
   const leaveQueue = useServerFn(leaveOnlineMatchmaking);
   const changeFruitFn = useServerFn(changeOnlineMatchFruit);
@@ -459,8 +462,12 @@ export default function OnlineMatch(props: Props) {
   const oppPlayer: Player = phase.isP1 ? 2 : 1;
   const showOpponentGhost = phase.kind === "in-game" && state.current === oppPlayer && opponentOrigin && state.sharedHand[0];
 
+  const myFruitColor = fruitColor(state.players[myPlayer!].fruit);
+  const oppFruitColor = fruitColor(state.players[oppPlayer].fruit);
+  const boardWidth = isMobile ? Math.min(window.innerWidth - 24, 360) : undefined;
+
   return (
-    <div className="min-h-screen flex flex-col items-center px-3 py-4 gap-4 relative">
+    <div className="min-h-screen flex flex-col items-center px-2 py-2 md:py-4 gap-2 md:gap-4 relative">
       {phase.kind === "intro" && (
         <IntroOverlay
           starterName={state.current === (phase.isP1 ? 1 : 2) ? props.displayName : (phase.isP1 ? game.p2_name : game.p1_name)}
@@ -469,15 +476,19 @@ export default function OnlineMatch(props: Props) {
         />
       )}
 
-      <div className="w-full max-w-3xl flex items-center justify-between glass-board rounded-2xl p-3">
-        <div>
-          <div className="text-display text-xs opacity-60">Tú · J{myPlayer}</div>
-          <div className="text-display text-lg">{props.displayName}</div>
-          <div className="text-sm">🏆 {state.players[myPlayer!].score}</div>
-        </div>
-        <div className="text-display text-center">
+      <div className="w-full max-w-3xl flex items-center justify-between glass-board rounded-2xl p-2 md:p-3 gap-2">
+        <SmoothieCup
+          player={myPlayer!}
+          score={state.players[myPlayer!].score}
+          max={WIN_SCORE}
+          active={state.current === myPlayer && !state.winner}
+          fruitColor={myFruitColor}
+          name={`Tú · ${props.displayName}`}
+          compact={isMobile}
+        />
+        <div className="text-display text-center flex-1 min-w-0">
           <div className="text-xs opacity-60">{state.phase === "twilight" ? "☀️ Sunshine!" : "🌙 Golden Hour"}</div>
-          <div className={`text-lg ${isMyTurn ? "text-primary font-bold" : "opacity-60"}`}>
+          <div className={`${isMobile ? "text-sm" : "text-lg"} ${isMyTurn ? "text-primary font-bold" : "opacity-60"}`}>
             {state.winner
               ? state.winner === myPlayer
                 ? "🎉 ¡Has ganado!"
@@ -487,14 +498,18 @@ export default function OnlineMatch(props: Props) {
                 : "Turno del rival"}
           </div>
         </div>
-        <div className="text-right">
-          <div className="text-display text-xs opacity-60">Rival</div>
-          <div className="text-display text-lg">{phase.isP1 ? game.p2_name : game.p1_name}</div>
-          <div className="text-sm">🏆 {state.players[oppPlayer].score}</div>
-        </div>
+        <SmoothieCup
+          player={oppPlayer}
+          score={state.players[oppPlayer].score}
+          max={WIN_SCORE}
+          active={state.current === oppPlayer && !state.winner}
+          fruitColor={oppFruitColor}
+          name={`Rival · ${phase.isP1 ? game.p2_name : game.p1_name}`}
+          compact={isMobile}
+        />
       </div>
 
-      <div className="flex flex-col md:flex-row items-start gap-4 w-full max-w-5xl">
+      <div className="flex flex-col items-center gap-2 md:gap-3 w-full max-w-5xl">
         <BoardView
           state={state}
           selectedShape={isMyTurn ? shape : null}
@@ -506,44 +521,49 @@ export default function OnlineMatch(props: Props) {
           onOriginChange={(o) => setOrigin(o)}
           onPlace={(x, y) => handleCellClick(x, y)}
           onRotate={handleRotate}
+          touchMode={isMobile}
+          boardWidth={boardWidth}
           opponentShape={showOpponentGhost ? state.sharedHand[0] : null}
           opponentOrigin={showOpponentGhost ? opponentOrigin : null}
         />
 
-        <div className="glass-board rounded-2xl p-3 flex flex-col gap-2 min-w-[160px]">
-          <div className="text-display text-xs opacity-60">Próximas recetas</div>
-          <div className="text-display text-[11px] opacity-60">{isMyTurn ? "Tuya ahora" : "Del rival ahora"}</div>
-          {state.sharedHand[0] && (
-            <RecipeCard
-              shape={isMyTurn && shape ? shape : state.sharedHand[0]}
-              color={fruitColor(state.players[state.current].fruit)}
-              selected={isMyTurn}
-              onRotate={isMyTurn ? handleRotate : undefined}
-              size={18}
-            />
-          )}
+        <div className="glass-board rounded-2xl p-2 md:p-3 flex flex-row items-center justify-center gap-3 md:gap-4 w-full max-w-3xl">
+          <div className="flex flex-col items-center gap-1">
+            <div className="text-display text-[10px] md:text-xs opacity-60">
+              {isMyTurn ? "Tuya" : "Rival"}
+            </div>
+            {state.sharedHand[0] && (
+              <RecipeCard
+                shape={isMyTurn && shape ? shape : state.sharedHand[0]}
+                color={fruitColor(state.players[state.current].fruit)}
+                selected={isMyTurn}
+                onRotate={isMyTurn ? handleRotate : undefined}
+                size={isMobile ? 12 : 18}
+              />
+            )}
+          </div>
           {state.sharedHand[1] && (
-            <>
-              <div className="text-display text-[11px] opacity-60 mt-1">Siguiente</div>
-              <RecipeCard shape={state.sharedHand[1]} color="#888" size={14} />
-            </>
+            <div className="flex flex-col items-center gap-1">
+              <div className="text-display text-[10px] md:text-xs opacity-60">Siguiente</div>
+              <RecipeCard shape={state.sharedHand[1]} color="#888" size={isMobile ? 10 : 14} />
+            </div>
           )}
           {state.sharedHand[2] && (
-            <>
-              <div className="text-display text-[11px] opacity-60 mt-1">Después</div>
-              <RecipeCard shape={state.sharedHand[2]} color="#aaa" size={12} />
-            </>
+            <div className="flex flex-col items-center gap-1">
+              <div className="text-display text-[10px] md:text-xs opacity-60">Después</div>
+              <RecipeCard shape={state.sharedHand[2]} color="#aaa" size={isMobile ? 9 : 12} />
+            </div>
           )}
         </div>
       </div>
 
       {shape && isMyTurn && (
-        <button onClick={handleRotate} className="text-display px-4 py-2 rounded-full bg-white/80 hover:bg-white shadow">
+        <button onClick={handleRotate} className="text-display px-4 py-1.5 md:py-2 text-sm rounded-full bg-white/80 hover:bg-white shadow">
           🔄 Rotar
         </button>
       )}
 
-      <button onClick={props.onExit} className="mt-2 text-display px-6 py-2 rounded-full bg-white/80 hover:bg-white shadow">
+      <button onClick={props.onExit} className="text-display px-4 py-1.5 md:py-2 text-sm rounded-full bg-white/80 hover:bg-white shadow">
         Salir
       </button>
     </div>
