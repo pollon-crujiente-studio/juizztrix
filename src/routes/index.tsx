@@ -974,9 +974,9 @@ function ModeCard({
       }`}
       style={{ background: gradient, animationDelay: `${delay}s` }}
     >
-      <div className="text-5xl mb-2">{emoji}</div>
-      <div className="text-2xl text-white drop-shadow">{title}</div>
-      <div className="text-sm text-white/85 mt-1">{subtitle}</div>
+      <div className="text-3xl md:text-5xl mb-1 md:mb-2">{emoji}</div>
+      <div className="text-base md:text-2xl text-white drop-shadow leading-tight">{title}</div>
+      <div className="text-[11px] md:text-sm text-white/85 mt-0.5 md:mt-1 leading-tight">{subtitle}</div>
       {disabled && (
         <div className="absolute top-2 right-3 text-[10px] uppercase tracking-wider bg-white/30 text-white px-2 py-0.5 rounded-full">
           Pronto
