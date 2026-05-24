@@ -89,8 +89,8 @@ const GAME_MODE_LABELS: Record<GameMode, string> = {
 
 function OptionsBlock({ title, children }: { title: string; children: ReactNode }) {
   return (
-    <div className="anim-float-in glass-board rounded-3xl p-4 md:p-5 w-full">
-      <div className="text-display text-sm md:text-base text-foreground/80 mb-3">{title}</div>
+    <div className="anim-float-in glass-board rounded-2xl md:rounded-3xl p-2 md:p-5 w-full">
+      <div className="text-display text-xs md:text-base text-foreground/80 mb-1 md:mb-3">{title}</div>
       {children}
     </div>
   );
@@ -522,40 +522,40 @@ function Home(props: {
   const compactLogo = stage !== "welcome";
 
   return (
-    <div className="min-h-screen flex flex-col items-center px-4 py-6 md:py-10 overflow-hidden">
-      <header className="text-center mb-4 md:mb-6 transition-all duration-500">
+    <div className="min-h-[100svh] md:min-h-screen flex flex-col items-center px-3 md:px-4 py-2 md:py-10 overflow-hidden">
+      <header className="text-center mb-1 md:mb-6 transition-all duration-500">
         <h1 className="sr-only">Fruitrix!</h1>
         <img
           src={fruitrixLogo}
           alt="Fruitrix!"
           className={`mx-auto w-auto h-auto drop-shadow-xl transition-all duration-700 ${
             compactLogo
-              ? "max-w-[60vw] max-h-[140px]"
-              : "max-w-[90vw] max-h-[280px] anim-wobble-in"
+              ? "max-w-[45vw] max-h-[60px] md:max-w-[60vw] md:max-h-[140px]"
+              : "max-w-[80vw] max-h-[160px] md:max-w-[90vw] md:max-h-[280px] anim-wobble-in"
           }`}
         />
       </header>
 
       {/* Stages container — only one visible at a time, animated */}
-      <div className="w-full max-w-3xl flex-1 flex flex-col items-center justify-center">
+      <div className="w-full max-w-3xl flex-1 flex flex-col items-center justify-center min-h-0">
         {stage === "welcome" && (
-          <div key="welcome" className={`${stageClass} flex flex-col items-center gap-6`}>
+          <div key="welcome" className={`${stageClass} flex flex-col items-center gap-3 md:gap-6`}>
             <button
               onClick={() => goTo("mode")}
-              className="text-display text-2xl md:text-3xl px-10 py-5 rounded-full text-primary-foreground shadow-xl hover:scale-105 active:scale-95 transition-transform anim-pulse-call"
+              className="text-display text-xl md:text-3xl px-6 py-3 md:px-10 md:py-5 rounded-full text-primary-foreground shadow-xl hover:scale-105 active:scale-95 transition-transform anim-pulse-call"
               style={{ background: "var(--gradient-juice)" }}
             >
               ¡Pulsa para continuar! 🥤
             </button>
             <button
               onClick={props.onRules}
-              className="text-display text-base px-5 py-2 rounded-full bg-white/80 hover:bg-white text-foreground shadow hover:scale-105 transition-transform"
+              className="text-display text-sm md:text-base px-4 py-1.5 md:px-5 md:py-2 rounded-full bg-white/80 hover:bg-white text-foreground shadow hover:scale-105 transition-transform"
             >
               Cómo se juega
             </button>
             <button
               onClick={props.onTutorial}
-              className="text-display text-base px-5 py-2 rounded-full bg-accent text-accent-foreground shadow hover:scale-105 transition-transform"
+              className="text-display text-sm md:text-base px-4 py-1.5 md:px-5 md:py-2 rounded-full bg-accent text-accent-foreground shadow hover:scale-105 transition-transform"
             >
               📖 Tutorial interactivo
             </button>
@@ -564,10 +564,10 @@ function Home(props: {
 
         {stage === "mode" && (
           <div key="mode" className={`${stageClass} w-full flex flex-col items-center`}>
-            <h2 className="text-display text-2xl md:text-4xl mb-6 text-center" style={{ color: "var(--primary)" }}>
+            <h2 className="text-display text-lg md:text-4xl mb-2 md:mb-6 text-center" style={{ color: "var(--primary)" }}>
               ¿Contra quién jugarás?
             </h2>
-            <div className="grid grid-cols-1 md:grid-cols-3 gap-4 w-full">
+            <div className="grid grid-cols-3 gap-2 md:gap-4 w-full">
               <ModeCard
                 emoji="👥"
                 title="Vs"
@@ -609,10 +609,10 @@ function Home(props: {
 
         {stage === "variant" && (
           <div key="variant" className={`${stageClass} w-full flex flex-col items-center`}>
-            <h2 className="text-display text-2xl md:text-4xl mb-6 text-center" style={{ color: "var(--primary)" }}>
+            <h2 className="text-display text-lg md:text-4xl mb-2 md:mb-6 text-center" style={{ color: "var(--primary)" }}>
               ¿Qué variante quieres jugar?
             </h2>
-            <div className="grid grid-cols-1 sm:grid-cols-2 md:grid-cols-4 gap-4 w-full">
+            <div className="grid grid-cols-2 md:grid-cols-4 gap-2 md:gap-4 w-full">
               <ModeCard
                 emoji="☀️"
                 title="Sunny Splash"
@@ -656,7 +656,7 @@ function Home(props: {
             </div>
 
             {/* Highlight selected card */}
-            <div className="mt-3 text-display text-sm text-foreground/70">
+            <div className="mt-2 md:mt-3 text-display text-xs md:text-sm text-foreground/70 text-center">
               Seleccionado:{" "}
               <b>
                 {props.gameMode === "classic"
@@ -669,11 +669,11 @@ function Home(props: {
               </b>
             </div>
 
-            <div className="flex gap-3 mt-6">
+            <div className="flex gap-3 mt-3 md:mt-6">
               <BackButton onClick={goBack} inline />
               <button
                 onClick={() => goTo("options")}
-                className="text-display text-lg px-7 py-3 rounded-full text-primary-foreground shadow-lg hover:scale-105 active:scale-95 transition-transform"
+                className="text-display text-base md:text-lg px-5 py-2 md:px-7 md:py-3 rounded-full text-primary-foreground shadow-lg hover:scale-105 active:scale-95 transition-transform"
                 style={{ background: "var(--gradient-juice)" }}
               >
                 Continuar →
@@ -683,8 +683,8 @@ function Home(props: {
         )}
 
         {stage === "options" && (
-          <div key="options" className={`${stageClass} w-full max-w-5xl flex flex-col items-center gap-6`}>
-            <h2 className="text-display text-2xl md:text-4xl text-center" style={{ color: "var(--primary)" }}>
+          <div key="options" className={`${stageClass} w-full max-w-5xl flex flex-col items-center gap-2 md:gap-6 overflow-y-auto max-h-full pb-2`}>
+            <h2 className="text-display text-lg md:text-4xl text-center" style={{ color: "var(--primary)" }}>
               Últimos ajustes ✨
             </h2>
 
