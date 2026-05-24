@@ -3,6 +3,7 @@ import { useServerFn } from "@tanstack/react-start";
 import { supabase } from "@/integrations/supabase/client";
 import type { GameMode, FruitId, GameState, Player, TetroShape } from "@/game/types";
 import { place, canPlace } from "@/game/engine";
+import { WIN_SCORE } from "@/game/engine";
 import { rotateCW } from "@/game/tetrominoes";
 import BoardView, { type BoardSkin, type PreviewStyle } from "@/components/Board";
 import RecipeCard from "@/components/RecipeCard";
