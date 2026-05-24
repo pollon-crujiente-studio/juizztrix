@@ -7,6 +7,8 @@ import { rotateCW } from "@/game/tetrominoes";
 import BoardView, { type BoardSkin, type PreviewStyle } from "@/components/Board";
 import RecipeCard from "@/components/RecipeCard";
 import FruitSlice, { fruitColor, fruitLabel } from "@/components/FruitSlice";
+import SmoothieCup from "@/components/SmoothieCup";
+import { useIsMobile } from "@/hooks/use-mobile";
 import { toast } from "sonner";
 import {
   enterOnlineMatchmaking,
@@ -43,6 +45,7 @@ type Phase =
 const SELECTABLE: FruitId[] = ["orange", "kiwi", "watermelon", "lemon", "melon", "grapefruit"];
 
 export default function OnlineMatch(props: Props) {
+  const isMobile = useIsMobile();
   const enterQueue = useServerFn(enterOnlineMatchmaking);
   const leaveQueue = useServerFn(leaveOnlineMatchmaking);
   const changeFruitFn = useServerFn(changeOnlineMatchFruit);
