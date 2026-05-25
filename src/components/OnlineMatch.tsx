@@ -42,7 +42,20 @@ type Phase =
   | { kind: "intro"; gameId: string; isP1: boolean; countdown: number }
   | { kind: "in-game"; gameId: string; isP1: boolean };
 
-const SELECTABLE: FruitId[] = ["orange", "kiwi", "watermelon", "lemon", "melon", "grapefruit"];
+const SELECTABLE: FruitId[] = [
+  "lemon",
+  "orange",
+  "lime",
+  "grapefruit",
+  "watermelon",
+  "melon",
+  "kiwi",
+  "pineapple",
+  "peach",
+  "banana",
+  "mango",
+  "avocado",
+];
 
 export default function OnlineMatch(props: Props) {
   const isMobile = useIsMobile();

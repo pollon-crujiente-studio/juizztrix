@@ -57,7 +57,20 @@ export const Route = createFileRoute("/")({
   component: Index,
 });
 
-const ALL_FRUITS: FruitId[] = ["orange", "kiwi", "watermelon", "lemon", "melon", "grapefruit"];
+const ALL_FRUITS: FruitId[] = [
+  "lemon",
+  "orange",
+  "lime",
+  "grapefruit",
+  "watermelon",
+  "melon",
+  "kiwi",
+  "pineapple",
+  "peach",
+  "banana",
+  "mango",
+  "avocado",
+];
 
 const SUNSET_DAY_NAMES = [
   "Lunes",
@@ -771,8 +784,6 @@ function Home(props: {
                 <FruitPicker
                   title={props.isOnline ? "Tú" : "Jugador 1"}
                   color="var(--player1)"
-                  name={props.p1Name}
-                  setName={props.setP1Name}
                   value={props.p1Fruit}
                   other={props.isOnline ? undefined : props.p2Fruit}
                   onChange={props.setP1Fruit}
@@ -780,14 +791,33 @@ function Home(props: {
                 {!props.isOnline && <FruitPicker
                   title={props.vsCpu ? `CPU · ${DIFFICULTY_LABELS[props.difficulty]}` : "Jugador 2"}
                   color="var(--player2)"
-                  name={props.p2Name}
-                  setName={props.setP2Name}
                   value={props.p2Fruit}
                   other={props.p1Fruit}
                   onChange={props.setP2Fruit}
                 />}
               </div>
             </OptionsBlock>
+
+            {!props.isOnline && (
+              <OptionsBlock title="✏️ Vuestros nombres (¡puedes cambiarlos!)">
+                <div className={`grid ${props.vsCpu ? "" : "md:grid-cols-2"} gap-3 w-full`}>
+                  <NameField
+                    color="var(--player1)"
+                    label="Jugador 1"
+                    value={props.p1Name}
+                    onChange={props.setP1Name}
+                  />
+                  {!props.vsCpu && (
+                    <NameField
+                      color="var(--player2)"
+                      label="Jugador 2"
+                      value={props.p2Name}
+                      onChange={props.setP2Name}
+                    />
+                  )}
+                </div>
+              </OptionsBlock>
+            )}
 
             <OptionsBlock title="🖼️ Elige escenario">
               <div className="grid grid-cols-2 gap-3 w-full max-w-md">
@@ -999,11 +1029,38 @@ function BackButton({ onClick, inline }: { onClick: () => void; inline?: boolean
   );
 }
 
+function NameField({
+  color,
+  label,
+  value,
+  onChange,
+}: {
+  color: string;
+  label: string;
+  value: string;
+  onChange: (v: string) => void;
+}) {
+  return (
+    <label className="flex items-center gap-2 px-3 py-2 rounded-2xl bg-white/70 hover:bg-white transition-colors shadow-inner cursor-text border-2 border-dashed border-foreground/15 focus-within:border-solid focus-within:border-accent">
+      <span className="w-3 h-3 rounded-full shrink-0" style={{ background: color }} />
+      <span className="text-display text-[11px] uppercase tracking-wider opacity-60 shrink-0">
+        {label}
+      </span>
+      <input
+        value={value}
+        onChange={(e) => onChange(e.target.value)}
+        maxLength={24}
+        placeholder="Tu nombre…"
+        className="text-display text-base md:text-lg bg-transparent outline-none flex-1 min-w-0"
+      />
+      <span aria-hidden className="text-foreground/40 text-sm">✏️</span>
+    </label>
+  );
+}
+
 function FruitPicker({
   title,
   color,
-  name,
-  setName,
   value,
   other,
   onChange,
@@ -1011,24 +1068,36 @@ function FruitPicker({
 }: {
   title: string;
   color: string;
-  name: string;
-  setName: (s: string) => void;
   value: FruitId;
   other?: FruitId;
   onChange: (f: FruitId) => void;
   bursting?: boolean;
 }) {
+  const fruits = ALL_FRUITS;
+  const currentIdx = Math.max(0, fruits.indexOf(value));
+  const change = (dir: 1 | -1) => {
+    const n = fruits.length;
+    for (let step = 1; step <= n; step++) {
+      const idx = (currentIdx + dir * step + n * step) % n;
+      const f = fruits[idx];
+      if (other === undefined || f !== other) {
+        onChange(f);
+        return;
+      }
+    }
+  };
+  // Build a 5-fruit window centered on the current selection for the 3D ring.
+  const window5 = [-2, -1, 0, 1, 2].map((off) => {
+    const idx = ((currentIdx + off) % fruits.length + fruits.length) % fruits.length;
+    return { fruit: fruits[idx], off };
+  });
   return (
-    <div className="glass-board rounded-3xl p-5">
-      <div className="flex items-center gap-3 mb-4">
+    <div className="glass-board rounded-3xl p-4 md:p-5">
+      <div className="flex items-center gap-2 mb-3">
         <div className="w-3 h-3 rounded-full" style={{ background: color }} />
-        <input
-          value={name}
-          onChange={(e) => setName(e.target.value)}
-          className="text-display text-xl bg-transparent outline-none border-b-2 border-transparent focus:border-accent flex-1"
-        />
+        <div className="text-display text-base md:text-lg flex-1 truncate">{title}</div>
       </div>
-      <div className="flex flex-col items-center mb-4">
+      <div className="flex flex-col items-center mb-2">
         <div className="relative" style={{ width: 96, height: 96 }}>
           {/* Radiation lines highlight the chosen fruit */}
           {!bursting && (
@@ -1045,29 +1114,63 @@ function FruitPicker({
             </div>
           )}
         </div>
-        <div className="text-display text-base mt-2">{fruitLabel(value)}</div>
+        <div className="text-display text-base mt-1">{fruitLabel(value)}</div>
       </div>
-      <div className="grid grid-cols-6 gap-2">
-        {ALL_FRUITS.map((f) => {
-          const taken = other !== undefined && f === other;
-          return (
-            <button
-              key={f}
-              disabled={taken}
-              onClick={() => onChange(f)}
-              className={`p-1 rounded-xl transition-all ${
-                value === f
-                  ? "bg-accent ring-2 ring-foreground/30 scale-110"
-                  : taken
-                  ? "opacity-30 cursor-not-allowed"
-                  : "bg-white/60 hover:bg-white hover:scale-105"
-              }`}
-              title={fruitLabel(f)}
-            >
-              <FruitSlice fruit={f} size={32} />
-            </button>
-          );
-        })}
+      {/* 3D-style carousel */}
+      <div className="flex items-center justify-center gap-2 select-none">
+        <button
+          aria-label="Anterior"
+          onClick={() => change(-1)}
+          className="text-display w-9 h-9 rounded-full bg-white/70 hover:bg-white shadow text-lg leading-none"
+        >
+          ‹
+        </button>
+        <div
+          className="relative h-24 flex-1"
+          style={{ perspective: "600px" }}
+        >
+          <div className="absolute inset-0 flex items-center justify-center" style={{ transformStyle: "preserve-3d" }}>
+            {window5.map(({ fruit, off }) => {
+              const taken = other !== undefined && fruit === other;
+              const abs = Math.abs(off);
+              const rot = off * 40; // degrees
+              const tx = off * 46; // px
+              const tz = -abs * 40; // depth
+              const scale = abs === 0 ? 1 : abs === 1 ? 0.72 : 0.5;
+              const opacity = abs === 0 ? 1 : abs === 1 ? 0.75 : 0.4;
+              return (
+                <button
+                  key={`${fruit}-${off}`}
+                  disabled={taken && off === 0}
+                  onClick={() => {
+                    if (off === 0) return;
+                    if (taken) return;
+                    onChange(fruit);
+                  }}
+                  className="absolute transition-all duration-300 ease-out rounded-2xl p-1.5"
+                  style={{
+                    transform: `translateX(${tx}px) translateZ(${tz}px) rotateY(${rot}deg) scale(${scale})`,
+                    opacity: taken ? 0.25 : opacity,
+                    background: off === 0 ? "var(--accent, oklch(0.95 0.06 95))" : "oklch(1 0 0 / 0.55)",
+                    boxShadow: off === 0 ? "0 6px 18px rgba(0,0,0,0.18)" : "0 2px 6px rgba(0,0,0,0.08)",
+                    zIndex: 10 - abs,
+                    cursor: taken ? "not-allowed" : off === 0 ? "default" : "pointer",
+                  }}
+                  title={fruitLabel(fruit)}
+                >
+                  <FruitSlice fruit={fruit} size={off === 0 ? 56 : 40} faded={taken} />
+                </button>
+              );
+            })}
+          </div>
+        </div>
+        <button
+          aria-label="Siguiente"
+          onClick={() => change(1)}
+          className="text-display w-9 h-9 rounded-full bg-white/70 hover:bg-white shadow text-lg leading-none"
+        >
+          ›
+        </button>
       </div>
     </div>
   );

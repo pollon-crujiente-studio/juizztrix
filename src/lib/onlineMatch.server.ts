@@ -42,12 +42,18 @@ const FRUIT_COLOR_GROUP: Record<FruitId, string> = {
   orange: "warm",
   grapefruit: "warm",
   lemon: "yellow",
-  melon: "yellow",
+  melon: "green",
   watermelon: "red",
   dragon: "red",
   kiwi: "green",
   coconut: "white",
   rainbow: "rainbow",
+  lime: "green",
+  pineapple: "yellow",
+  peach: "warm",
+  banana: "yellow",
+  mango: "warm",
+  avocado: "green",
 };
 
 function fruitWarning(a: FruitId, b: FruitId, requesterId: string, opponentId: string): MatchWarning {
