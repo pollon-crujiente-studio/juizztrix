@@ -1037,7 +1037,6 @@ function FruitPicker({
   onChange,
   bursting,
 }: {
-  // (NameField defined below as a sibling helper)
   title: string;
   color: string;
   value: FruitId;
