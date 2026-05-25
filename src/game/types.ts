@@ -5,6 +5,12 @@ export type FruitId =
   | "lemon"
   | "melon"
   | "grapefruit"
+  | "lime"
+  | "pineapple"
+  | "peach"
+  | "banana"
+  | "mango"
+  | "avocado"
   | "dragon"
   | "rainbow"
   | "coconut";
