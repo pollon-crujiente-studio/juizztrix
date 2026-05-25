@@ -784,8 +784,6 @@ function Home(props: {
                 <FruitPicker
                   title={props.isOnline ? "Tú" : "Jugador 1"}
                   color="var(--player1)"
-                  name={props.p1Name}
-                  setName={props.setP1Name}
                   value={props.p1Fruit}
                   other={props.isOnline ? undefined : props.p2Fruit}
                   onChange={props.setP1Fruit}
@@ -793,14 +791,33 @@ function Home(props: {
                 {!props.isOnline && <FruitPicker
                   title={props.vsCpu ? `CPU · ${DIFFICULTY_LABELS[props.difficulty]}` : "Jugador 2"}
                   color="var(--player2)"
-                  name={props.p2Name}
-                  setName={props.setP2Name}
                   value={props.p2Fruit}
                   other={props.p1Fruit}
                   onChange={props.setP2Fruit}
                 />}
               </div>
             </OptionsBlock>
+
+            {!props.isOnline && (
+              <OptionsBlock title="✏️ Vuestros nombres (¡puedes cambiarlos!)">
+                <div className={`grid ${props.vsCpu ? "" : "md:grid-cols-2"} gap-3 w-full`}>
+                  <NameField
+                    color="var(--player1)"
+                    label="Jugador 1"
+                    value={props.p1Name}
+                    onChange={props.setP1Name}
+                  />
+                  {!props.vsCpu && (
+                    <NameField
+                      color="var(--player2)"
+                      label="Jugador 2"
+                      value={props.p2Name}
+                      onChange={props.setP2Name}
+                    />
+                  )}
+                </div>
+              </OptionsBlock>
+            )}
 
             <OptionsBlock title="🖼️ Elige escenario">
               <div className="grid grid-cols-2 gap-3 w-full max-w-md">
