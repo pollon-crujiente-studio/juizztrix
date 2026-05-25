@@ -57,7 +57,20 @@ export const Route = createFileRoute("/")({
   component: Index,
 });
 
-const ALL_FRUITS: FruitId[] = ["orange", "kiwi", "watermelon", "lemon", "melon", "grapefruit"];
+const ALL_FRUITS: FruitId[] = [
+  "lemon",
+  "orange",
+  "lime",
+  "grapefruit",
+  "watermelon",
+  "melon",
+  "kiwi",
+  "pineapple",
+  "peach",
+  "banana",
+  "mango",
+  "avocado",
+];
 
 const SUNSET_DAY_NAMES = [
   "Lunes",
