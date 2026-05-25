@@ -12,11 +12,17 @@ const STYLES: Record<
   { rind: string; flesh: string; flesh2: string; seed?: string; label: string }
 > = {
   orange: { rind: "var(--fruit-orange-dark)", flesh: "var(--fruit-orange)", flesh2: "oklch(0.88 0.14 70)", seed: "oklch(0.95 0.06 80)", label: "Naranja" },
-  kiwi: { rind: "oklch(0.45 0.1 100)", flesh: "var(--fruit-kiwi)", flesh2: "oklch(0.88 0.14 130)", seed: "oklch(0.2 0.04 240)", label: "Kiwi" },
+  kiwi: { rind: "oklch(0.4 0.08 95)", flesh: "oklch(0.82 0.16 135)", flesh2: "oklch(0.92 0.04 135)", seed: "oklch(0.2 0.04 240)", label: "Kiwi" },
   watermelon: { rind: "var(--fruit-kiwi-dark)", flesh: "var(--fruit-watermelon)", flesh2: "oklch(0.85 0.18 20)", seed: "oklch(0.2 0.05 260)", label: "Sandía" },
   lemon: { rind: "var(--fruit-lemon-dark)", flesh: "var(--fruit-lemon)", flesh2: "oklch(0.97 0.1 100)", seed: "oklch(0.97 0.08 95)", label: "Limón" },
-  melon: { rind: "oklch(0.6 0.14 60)", flesh: "oklch(0.78 0.16 55)", flesh2: "oklch(0.86 0.14 65)", seed: "oklch(0.95 0.05 80)", label: "Melón" },
+  melon: { rind: "oklch(0.5 0.14 145)", flesh: "oklch(0.88 0.13 140)", flesh2: "oklch(0.94 0.08 140)", seed: "oklch(0.95 0.05 80)", label: "Melón" },
   grapefruit: { rind: "var(--fruit-grapefruit-dark)", flesh: "var(--fruit-grapefruit)", flesh2: "oklch(0.88 0.12 25)", seed: "oklch(0.95 0.06 30)", label: "Pomelo" },
+  lime: { rind: "oklch(0.45 0.13 140)", flesh: "oklch(0.86 0.18 135)", flesh2: "oklch(0.94 0.14 130)", seed: "oklch(0.95 0.05 110)", label: "Lima" },
+  pineapple: { rind: "oklch(0.55 0.13 80)", flesh: "oklch(0.9 0.18 95)", flesh2: "oklch(0.95 0.12 95)", label: "Piña" },
+  peach: { rind: "oklch(0.55 0.16 35)", flesh: "oklch(0.86 0.13 50)", flesh2: "oklch(0.92 0.1 55)", label: "Melocotón" },
+  banana: { rind: "oklch(0.85 0.16 95)", flesh: "oklch(0.95 0.1 95)", flesh2: "oklch(0.97 0.06 95)", label: "Plátano" },
+  mango: { rind: "oklch(0.55 0.15 55)", flesh: "oklch(0.85 0.18 75)", flesh2: "oklch(0.92 0.16 85)", label: "Mango" },
+  avocado: { rind: "oklch(0.25 0.05 145)", flesh: "oklch(0.85 0.12 120)", flesh2: "oklch(0.92 0.1 115)", label: "Aguacate" },
   dragon: { rind: "oklch(0.45 0.18 350)", flesh: "oklch(0.92 0.04 300)", flesh2: "oklch(0.7 0.22 350)", seed: "oklch(0.2 0.02 280)", label: "Fruta del Dragón" },
   rainbow: { rind: "oklch(0.5 0.05 280)", flesh: "oklch(0.92 0.05 320)", flesh2: "oklch(0.85 0.1 200)", label: "Sorbete Arcoíris" },
   coconut: { rind: "oklch(0.32 0.04 50)", flesh: "oklch(0.97 0.01 80)", flesh2: "oklch(0.92 0.02 80)", label: "Coco" },
@@ -42,11 +48,16 @@ export default function FruitSlice({ fruit, size = 48, className = "", faded }: 
   if (fruit === "coconut") {
     return <Coconut size={size} className={className} faded={faded} />;
   }
+  if (fruit === "pineapple") return <Pineapple size={size} className={className} faded={faded} />;
+  if (fruit === "peach") return <Peach size={size} className={className} faded={faded} />;
+  if (fruit === "banana") return <Banana size={size} className={className} faded={faded} />;
+  if (fruit === "mango") return <Mango size={size} className={className} faded={faded} />;
+  if (fruit === "avocado") return <Avocado size={size} className={className} faded={faded} />;
   const r = 50;
   // wedges
   const wedges = [];
-  // Melon and watermelon are drawn without radial wedges (single flesh disk).
-  const noWedges = fruit === "watermelon" || fruit === "melon";
+  // Watermelon, melon and kiwi are drawn without radial wedges (single flesh disk).
+  const noWedges = fruit === "watermelon" || fruit === "melon" || fruit === "kiwi";
   const segments = noWedges ? 1 : 8;
   for (let i = 0; i < segments; i++) {
     const a1 = (i / segments) * Math.PI * 2 - Math.PI / 2;
@@ -74,13 +85,15 @@ export default function FruitSlice({ fruit, size = 48, className = "", faded }: 
   // seeds for watermelon / kiwi / melon
   const seeds = [];
   if (fruit === "watermelon" || fruit === "kiwi" || fruit === "melon") {
-    const count = fruit === "watermelon" ? 6 : fruit === "melon" ? 10 : 12;
+    const count = fruit === "watermelon" ? 6 : fruit === "melon" ? 10 : 14;
     for (let i = 0; i < count; i++) {
       const ang = (i / count) * Math.PI * 2;
-      // Melon: clustered tightly around the center.
+      // Kiwi/Melon: clustered near the center, watermelon: outer ring.
       const rr =
         fruit === "melon"
           ? (i % 2 === 0 ? 5 : 9)
+          : fruit === "kiwi"
+          ? 16
           : 22;
       const sx = 50 + Math.cos(ang) * rr;
       const sy = 50 + Math.sin(ang) * rr;
