@@ -38,7 +38,7 @@ import {
 } from "@/lib/sounds";
 import { setMuted, isMuted, setVolume, getVolume } from "@/lib/sounds";
 import { registerMusic, unregisterMusic } from "@/lib/sounds";
-import { Settings, X, RotateCcw, LogOut, Volume2, VolumeX, Smartphone, Monitor, Wand2, Sparkles, TreePine, Square, Waves, Slice, Music, Shuffle } from "lucide-react";
+import { Settings, X, RotateCcw, LogOut, Volume2, VolumeX, Smartphone, Monitor, Wand2, Sparkles, TreePine, Square, Waves, Slice, Circle, Music, Shuffle } from "lucide-react";
 import introMusicUrl from "@/assets/Fruitrix_Welcome_Splash.mp3";
 import gameMusicUrl from "@/assets/sunshine-preparation.mp3";
 import nightMusicUrl from "@/assets/sunset-smoothie-jazz.mp3";
@@ -2783,11 +2783,12 @@ function SettingsMenu({
 
               <div className="mb-4">
                 <div className="text-display text-sm text-foreground/70 mb-2">Sombra</div>
-                <div className="grid grid-cols-2 gap-1 p-1 rounded-xl bg-white/60">
+                <div className="grid grid-cols-3 gap-1 p-1 rounded-xl bg-white/60">
                   {(
                     [
                       { v: "wave" as const, label: "Wave", Icon: Waves },
                       { v: "slice" as const, label: "Slice", Icon: Slice },
+                      { v: "bubble" as const, label: "Bubble", Icon: Circle },
                     ]
                   ).map(({ v, label, Icon }) => (
                     <button
