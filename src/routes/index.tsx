@@ -1086,79 +1086,115 @@ function FruitPicker({
       }
     }
   };
-  // Build a 5-fruit window centered on the current selection for the 3D ring.
-  const window5 = [-2, -1, 0, 1, 2].map((off) => {
-    const idx = ((currentIdx + off) % fruits.length + fruits.length) % fruits.length;
-    return { fruit: fruits[idx], off };
-  });
+  // Touch / pointer swipe support for mobile.
+  const touchRef = useRef<{ x: number; y: number; handled: boolean } | null>(null);
+  const onTouchStart = (e: React.TouchEvent) => {
+    const t = e.touches[0];
+    touchRef.current = { x: t.clientX, y: t.clientY, handled: false };
+  };
+  const onTouchMove = (e: React.TouchEvent) => {
+    if (!touchRef.current || touchRef.current.handled) return;
+    const t = e.touches[0];
+    const dx = t.clientX - touchRef.current.x;
+    const dy = t.clientY - touchRef.current.y;
+    if (Math.abs(dx) > 30 && Math.abs(dx) > Math.abs(dy)) {
+      change(dx < 0 ? 1 : -1);
+      touchRef.current.handled = true;
+    }
+  };
+  const onKeyDown = (e: React.KeyboardEvent) => {
+    if (e.key === "ArrowLeft") { e.preventDefault(); change(-1); }
+    else if (e.key === "ArrowRight") { e.preventDefault(); change(1); }
+  };
+
+  // Build a circular 3D ring around the current selection.
+  // Show up to 7 nearest fruits; each fruit appears at most once.
+  const n = fruits.length;
+  const visibleCount = Math.min(7, n);
+  const half = Math.floor(visibleCount / 2);
+  const ring: { fruit: FruitId; off: number }[] = [];
+  for (let off = -half; off <= half; off++) {
+    const idx = ((currentIdx + off) % n + n) % n;
+    ring.push({ fruit: fruits[idx], off });
+  }
+  const angleStep = 28; // degrees between items on the ring
+  const radius = 120; // px (depth of ring)
+
   return (
-    <div className="glass-board rounded-3xl p-4 md:p-5">
-      <div className="flex items-center gap-2 mb-3">
+    <div className="glass-board rounded-3xl p-3 md:p-5">
+      <div className="flex items-center gap-2 mb-2">
         <div className="w-3 h-3 rounded-full" style={{ background: color }} />
         <div className="text-display text-base md:text-lg flex-1 truncate">{title}</div>
       </div>
-      <div className="flex flex-col items-center mb-2">
-        <div className="relative" style={{ width: 96, height: 96 }}>
-          {/* Radiation lines highlight the chosen fruit */}
-          {!bursting && (
-            <div className="absolute inset-0 flex items-center justify-center pointer-events-none">
-              <RadiationLines color={color} size={150} count={14} speed={7} />
-            </div>
-          )}
-          <div className={bursting ? "animate-squish-out" : ""}>
-            <FruitSlice fruit={value} size={96} />
-          </div>
-          {bursting && (
-            <div className="absolute inset-0 flex items-center justify-center">
-              <LiquidSplash color={fruitColor(value)} size={120} />
-            </div>
-          )}
-        </div>
-        <div className="text-display text-base mt-1">{fruitLabel(value)}</div>
-      </div>
-      {/* 3D-style carousel */}
-      <div className="flex items-center justify-center gap-2 select-none">
+      {/* 3D circular carousel */}
+      <div
+        className="flex items-center justify-center gap-1 md:gap-2 select-none"
+        tabIndex={0}
+        onKeyDown={onKeyDown}
+      >
         <button
           aria-label="Anterior"
           onClick={() => change(-1)}
-          className="text-display w-9 h-9 rounded-full bg-white/70 hover:bg-white shadow text-lg leading-none"
+          className="text-display w-8 h-8 md:w-9 md:h-9 rounded-full bg-white/70 hover:bg-white shadow text-lg leading-none shrink-0"
         >
           ‹
         </button>
         <div
-          className="relative h-24 flex-1"
-          style={{ perspective: "600px" }}
+          className="relative flex-1 h-28 md:h-32 touch-pan-y"
+          style={{ perspective: "700px" }}
+          onTouchStart={onTouchStart}
+          onTouchMove={onTouchMove}
         >
-          <div className="absolute inset-0 flex items-center justify-center" style={{ transformStyle: "preserve-3d" }}>
-            {window5.map(({ fruit, off }) => {
+          <div
+            className="absolute inset-0 flex items-center justify-center"
+            style={{ transformStyle: "preserve-3d" }}
+          >
+            {/* Radiation behind the centered fruit */}
+            {!bursting && (
+              <div className="absolute inset-0 flex items-center justify-center pointer-events-none">
+                <RadiationLines color={color} size={130} count={14} speed={7} />
+              </div>
+            )}
+            {ring.map(({ fruit, off }) => {
               const taken = other !== undefined && fruit === other;
-              const abs = Math.abs(off);
-              const rot = off * 40; // degrees
-              const tx = off * 46; // px
-              const tz = -abs * 40; // depth
-              const scale = abs === 0 ? 1 : abs === 1 ? 0.72 : 0.5;
-              const opacity = abs === 0 ? 1 : abs === 1 ? 0.75 : 0.4;
+              const theta = off * angleStep; // degrees
+              const rad = (theta * Math.PI) / 180;
+              const x = Math.sin(rad) * radius;
+              const z = Math.cos(rad) * radius - radius; // 0 at center, negative further away
+              // Scale by depth: closer (z=0) bigger, further (z=-radius) smaller.
+              const depth = (z + radius) / radius; // 1 at center, ~0 at far sides
+              const scale = 0.45 + depth * 0.55;
+              const opacity = 0.35 + depth * 0.65;
+              const isCenter = off === 0;
               return (
                 <button
                   key={`${fruit}-${off}`}
-                  disabled={taken && off === 0}
+                  disabled={isCenter || taken}
                   onClick={() => {
-                    if (off === 0) return;
-                    if (taken) return;
+                    if (isCenter || taken) return;
                     onChange(fruit);
                   }}
                   className="absolute transition-all duration-300 ease-out rounded-2xl p-1.5"
                   style={{
-                    transform: `translateX(${tx}px) translateZ(${tz}px) rotateY(${rot}deg) scale(${scale})`,
-                    opacity: taken ? 0.25 : opacity,
-                    background: off === 0 ? "var(--accent, oklch(0.95 0.06 95))" : "oklch(1 0 0 / 0.55)",
-                    boxShadow: off === 0 ? "0 6px 18px rgba(0,0,0,0.18)" : "0 2px 6px rgba(0,0,0,0.08)",
-                    zIndex: 10 - abs,
-                    cursor: taken ? "not-allowed" : off === 0 ? "default" : "pointer",
+                    transform: `translate3d(${x}px, 0, ${z}px) rotateY(${-theta}deg) scale(${scale})`,
+                    opacity: taken ? 0.2 : opacity,
+                    background: isCenter ? "var(--accent, oklch(0.95 0.06 95))" : "oklch(1 0 0 / 0.55)",
+                    boxShadow: isCenter ? "0 8px 22px rgba(0,0,0,0.22)" : "0 2px 6px rgba(0,0,0,0.08)",
+                    zIndex: 100 + Math.round(depth * 100),
+                    cursor: taken ? "not-allowed" : isCenter ? "default" : "pointer",
                   }}
                   title={fruitLabel(fruit)}
                 >
-                  <FruitSlice fruit={fruit} size={off === 0 ? 56 : 40} faded={taken} />
+                  <div className="relative">
+                    <div className={isCenter && bursting ? "animate-squish-out" : ""}>
+                      <FruitSlice fruit={fruit} size={isCenter ? 72 : 48} faded={taken} />
+                    </div>
+                    {isCenter && bursting && (
+                      <div className="absolute inset-0 flex items-center justify-center">
+                        <LiquidSplash color={fruitColor(value)} size={90} />
+                      </div>
+                    )}
+                  </div>
                 </button>
               );
             })}
@@ -1167,11 +1203,12 @@ function FruitPicker({
         <button
           aria-label="Siguiente"
           onClick={() => change(1)}
-          className="text-display w-9 h-9 rounded-full bg-white/70 hover:bg-white shadow text-lg leading-none"
+          className="text-display w-8 h-8 md:w-9 md:h-9 rounded-full bg-white/70 hover:bg-white shadow text-lg leading-none shrink-0"
         >
           ›
         </button>
       </div>
+      <div className="text-display text-center text-sm md:text-base mt-1">{fruitLabel(value)}</div>
     </div>
   );
 }
