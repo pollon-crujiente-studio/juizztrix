@@ -445,6 +445,27 @@
 }
 .preview-blink { animation: preview-blink 0.55s ease-in-out infinite; }
 
+/* Wave/bubble layers use a ::before with an animated mask. Animating the
+   parent's opacity for the "forbidden" blink causes the compositor to
+   re-rasterize the masked layer on every frame on mobile, which makes the
+   rising motion appear to freeze. For those styles, suppress the parent
+   opacity blink and overlay a red flash via ::after instead — the mask
+   animation on ::before keeps running uninterrupted. */
+.preview-wave.preview-blink,
+.preview-bubble.preview-blink {
+  animation: none;
+}
+.preview-wave.preview-blink::after,
+.preview-bubble.preview-blink::after {
+  content: "";
+  position: absolute;
+  inset: 0;
+  pointer-events: none;
+  background-color: oklch(0.62 0.22 25 / 0.45);
+  border-radius: inherit;
+  animation: preview-blink 0.55s ease-in-out infinite;
+}
+
 /* Phase 2 transition: 3D flip on every existing fruit piece. */
 @keyframes phase-flip {
   0% { transform: perspective(400px) rotateY(0) scale(1); }
