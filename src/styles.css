@@ -410,6 +410,34 @@
   }
 }
 
+/* Bubble preview style — small circles rising vertically. Uses the same
+   per-player color and timing language as the wave/slice styles. */
+.preview-bubble {
+  position: absolute;
+  overflow: hidden;
+  background-color: transparent;
+}
+.preview-bubble::before {
+  content: "";
+  position: absolute;
+  inset: 0;
+  background-color: var(--bubble-color);
+  -webkit-mask-image: url("data:image/svg+xml;utf8,<svg xmlns='http://www.w3.org/2000/svg' width='40' height='60' viewBox='0 0 40 60'><circle cx='10' cy='52' r='4' fill='black'/><circle cx='28' cy='36' r='3' fill='black'/><circle cx='18' cy='20' r='5' fill='black'/><circle cx='34' cy='8' r='2.5' fill='black'/></svg>");
+          mask-image: url("data:image/svg+xml;utf8,<svg xmlns='http://www.w3.org/2000/svg' width='40' height='60' viewBox='0 0 40 60'><circle cx='10' cy='52' r='4' fill='black'/><circle cx='28' cy='36' r='3' fill='black'/><circle cx='18' cy='20' r='5' fill='black'/><circle cx='34' cy='8' r='2.5' fill='black'/></svg>");
+  -webkit-mask-size: 40px 60px;
+          mask-size: 40px 60px;
+  -webkit-mask-repeat: repeat;
+          mask-repeat: repeat;
+  animation: preview-bubble-rise 1.4s linear infinite;
+  will-change: -webkit-mask-position, mask-position;
+}
+@keyframes preview-bubble-rise {
+  to {
+    -webkit-mask-position: 0 -60px;
+            mask-position: 0 -60px;
+  }
+}
+
 /* Forbidden-overlap blink, applied on top of either preview style. */
 @keyframes preview-blink {
   0%, 100% { opacity: 1; }

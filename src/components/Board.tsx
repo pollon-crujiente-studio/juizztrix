@@ -6,7 +6,7 @@ import FruitSlice, { fruitColor } from "./FruitSlice";
 import LiquidSplash from "./LiquidSplash";
 
 export type BoardSkin = "glass" | "wood" | "slate";
-export type PreviewStyle = "wave" | "slice";
+export type PreviewStyle = "wave" | "slice" | "bubble";
 
 interface Props {
   state: GameState;
@@ -413,9 +413,19 @@ export default function BoardView({
                       style={
                         {
                           ["--wave-color" as any]: stripeColor,
-                          ["--wave-bg" as any]: overlapsExisting
-                            ? "transparent"
-                            : "oklch(1 0 0 / 0.7)",
+                          ["--wave-bg" as any]: "transparent",
+                          zIndex: 5,
+                        } as React.CSSProperties
+                      }
+                    />
+                  ) : previewStyle === "bubble" ? (
+                    <div
+                      className={`absolute inset-0 rounded-lg pointer-events-none preview-bubble ${
+                        previewKind === "forbidden" ? "preview-blink" : ""
+                      }`}
+                      style={
+                        {
+                          ["--bubble-color" as any]: stripeColor,
                           zIndex: 5,
                         } as React.CSSProperties
                       }
