@@ -289,11 +289,6 @@ export function playJingle() {
   ting.stop(tingT + 0.62);
 }
 
-/** Phase shift — slow swell. */
-export function playPhase() {
-  // intentionally below
-}
-
 /** Glass clink — two cups toasting. Short bright "ting" with metallic ring. */
 export function playClink() {
   if (muted) return;
@@ -334,7 +329,8 @@ export function playClink() {
   src.stop(t + dur + 0.02);
 }
 
-function _playPhaseImpl() {
+/** Phase shift — slow swell. */
+export function playPhase() {
   if (muted) return;
   const c = getCtx();
   if (!c) return;
@@ -355,9 +351,6 @@ function _playPhaseImpl() {
   osc.stop(t + 1);
   lfo.stop(t + 1);
 }
-// Re-export under original name to preserve behavior.
-Object.assign(playPhase, { /* noop */ });
-(playPhase as any).__impl = _playPhaseImpl;
 
 /** Burst of filtered noise = a single hand clap. */
 function clapHit(c: AudioContext, at: number, vol = 0.35) {
