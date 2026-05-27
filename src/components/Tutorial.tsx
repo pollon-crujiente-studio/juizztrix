@@ -409,6 +409,7 @@ export default function Tutorial({ onExit, boardSkin = "glass", previewStyle = "
             active={state.current === 1}
             fruitColor={fruitColor(P1F)}
             name="J1 · Sandía"
+            fruit={P1F}
             compact
           />
         </div>
@@ -436,6 +437,7 @@ export default function Tutorial({ onExit, boardSkin = "glass", previewStyle = "
             active={state.current === 2}
             fruitColor={fruitColor(P2F)}
             name="J2 · Kiwi"
+            fruit={P2F}
             compact
           />
         </div>

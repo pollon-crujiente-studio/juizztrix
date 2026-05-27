@@ -2104,6 +2104,7 @@ function Arena({
         active={state.current === 1 && !state.winner}
         fruitColor={fruitColor(state.players[1].fruit)}
         name={p1Name}
+        fruit={state.players[1].fruit}
         compact={compact}
       />
     </div>
@@ -2117,6 +2118,7 @@ function Arena({
         active={state.current === 2 && !state.winner}
         fruitColor={fruitColor(state.players[2].fruit)}
         name={p2Name}
+        fruit={state.players[2].fruit}
         compact={compact}
       />
     </div>
