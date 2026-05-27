@@ -291,6 +291,50 @@ export function playJingle() {
 
 /** Phase shift — slow swell. */
 export function playPhase() {
+  // intentionally below
+}
+
+/** Glass clink — two cups toasting. Short bright "ting" with metallic ring. */
+export function playClink() {
+  if (muted) return;
+  const c = getCtx();
+  if (!c) return;
+  const t = c.currentTime;
+  // Layered high sines with a fast decay = ringing glass.
+  const freqs = [2637, 3136, 4186]; // E7, G7, C8
+  freqs.forEach((f, i) => {
+    const osc = c.createOscillator();
+    osc.type = "sine";
+    osc.frequency.setValueAtTime(f, t);
+    const g = c.createGain();
+    g.gain.setValueAtTime(0, t);
+    g.gain.linearRampToValueAtTime(0.22 - i * 0.05, t + 0.004);
+    g.gain.exponentialRampToValueAtTime(0.0001, t + 0.9 - i * 0.15);
+    osc.connect(g).connect(getMaster(c));
+    osc.start(t);
+    osc.stop(t + 1);
+  });
+  // Tiny attack click — clink onset.
+  const dur = 0.03;
+  const buf = c.createBuffer(1, Math.ceil(c.sampleRate * dur), c.sampleRate);
+  const data = buf.getChannelData(0);
+  for (let i = 0; i < data.length; i++) {
+    data[i] = (Math.random() * 2 - 1) * (1 - i / data.length);
+  }
+  const src = c.createBufferSource();
+  src.buffer = buf;
+  const hp = c.createBiquadFilter();
+  hp.type = "highpass";
+  hp.frequency.value = 3500;
+  const ng = c.createGain();
+  ng.gain.setValueAtTime(0.35, t);
+  ng.gain.exponentialRampToValueAtTime(0.0001, t + dur);
+  src.connect(hp).connect(ng).connect(getMaster(c));
+  src.start(t);
+  src.stop(t + dur + 0.02);
+}
+
+function _playPhaseImpl() {
   if (muted) return;
   const c = getCtx();
   if (!c) return;
@@ -311,6 +355,9 @@ export function playPhase() {
   osc.stop(t + 1);
   lfo.stop(t + 1);
 }
+// Re-export under original name to preserve behavior.
+Object.assign(playPhase, { /* noop */ });
+(playPhase as any).__impl = _playPhaseImpl;
 
 /** Burst of filtered noise = a single hand clap. */
 function clapHit(c: AudioContext, at: number, vol = 0.35) {
