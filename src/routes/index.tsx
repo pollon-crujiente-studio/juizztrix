@@ -35,6 +35,7 @@ import {
   playSplash,
   playTick,
   playBlenderSplash,
+  playClink,
 } from "@/lib/sounds";
 import { setMuted, isMuted, setVolume, getVolume } from "@/lib/sounds";
 import { registerMusic, unregisterMusic } from "@/lib/sounds";
@@ -1616,8 +1617,60 @@ function Arena({
       setShowWinOverlay(false);
       return;
     }
-    const t = setTimeout(() => setShowWinOverlay(true), 2200);
-    return () => clearTimeout(t);
+    // Cups-toast animation: cups slide toward the center, growing, then
+    // clink. We delay the winner modal so the celebration plays first.
+    const cups: Array<{ el: HTMLDivElement | null; side: "left" | "right" }> = [
+      { el: cup1Ref.current, side: "left" },
+      { el: cup2Ref.current, side: "right" },
+    ];
+    // Snapshot original inline transforms/transitions so we can restore them
+    // on cleanup (e.g. when the player taps "Play again").
+    const snapshots = cups.map(({ el }) => ({
+      transform: el?.style.transform ?? "",
+      transition: el?.style.transition ?? "",
+      zIndex: el?.style.zIndex ?? "",
+    }));
+    const targets: Array<{ tx: number; ty: number } | null> = cups.map(({ el, side }) => {
+      if (!el) return null;
+      const r = el.getBoundingClientRect();
+      const cx = r.left + r.width / 2;
+      const cy = r.top + r.height / 2;
+      const stopShort = Math.min(window.innerWidth, window.innerHeight) * 0.06;
+      const sign = side === "left" ? 1 : -1;
+      return {
+        tx: window.innerWidth / 2 - cx - sign * stopShort,
+        ty: window.innerHeight / 2 - cy,
+      };
+    });
+    const tApproach = setTimeout(() => {
+      cups.forEach(({ el }, i) => {
+        const t = targets[i];
+        if (!el || !t) return;
+        el.classList.add("cup-celebrating");
+        el.style.transform = `translate(${t.tx}px, ${t.ty}px) scale(2.1)`;
+      });
+    }, 400);
+    const tClink = setTimeout(() => {
+      cups.forEach(({ el, side }) => {
+        if (!el) return;
+        el.classList.add(side === "left" ? "cup-clink-left" : "cup-clink-right");
+      });
+      playClink();
+      playApplause(2);
+    }, 1250);
+    const tModal = setTimeout(() => setShowWinOverlay(true), 2400);
+    return () => {
+      clearTimeout(tApproach);
+      clearTimeout(tClink);
+      clearTimeout(tModal);
+      cups.forEach(({ el }, i) => {
+        if (!el) return;
+        el.classList.remove("cup-celebrating", "cup-clink-left", "cup-clink-right");
+        el.style.transform = snapshots[i].transform;
+        el.style.transition = snapshots[i].transition;
+        el.style.zIndex = snapshots[i].zIndex;
+      });
+    };
   }, [state.winner]);
 
   const currentHand = state.sharedHand;
@@ -2104,6 +2157,7 @@ function Arena({
         active={state.current === 1 && !state.winner}
         fruitColor={fruitColor(state.players[1].fruit)}
         name={p1Name}
+        fruit={state.players[1].fruit}
         compact={compact}
       />
     </div>
@@ -2117,6 +2171,7 @@ function Arena({
         active={state.current === 2 && !state.winner}
         fruitColor={fruitColor(state.players[2].fruit)}
         name={p2Name}
+        fruit={state.players[2].fruit}
         compact={compact}
       />
     </div>
