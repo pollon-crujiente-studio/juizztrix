@@ -497,6 +497,7 @@ export default function OnlineMatch(props: Props) {
           active={state.current === myPlayer && !state.winner}
           fruitColor={myFruitColor}
           name={`Tú · ${props.displayName}`}
+          fruit={state.players[myPlayer!].fruit}
           compact={isMobile}
         />
         <div className="text-display text-center flex-1 min-w-0">
@@ -518,6 +519,7 @@ export default function OnlineMatch(props: Props) {
           active={state.current === oppPlayer && !state.winner}
           fruitColor={oppFruitColor}
           name={`Rival · ${phase.isP1 ? game.p2_name : game.p1_name}`}
+          fruit={state.players[oppPlayer].fruit}
           compact={isMobile}
         />
       </div>
