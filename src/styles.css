@@ -463,18 +463,18 @@
   will-change: transform;
 }
 @keyframes cup-clink-left {
-  0%   { transform: rotate(0deg); }
-  25%  { transform: rotate(12deg); }
-  50%  { transform: rotate(-6deg); }
-  75%  { transform: rotate(4deg); }
-  100% { transform: rotate(0deg); }
+  0%   { rotate: 0deg; }
+  25%  { rotate: 12deg; }
+  50%  { rotate: -6deg; }
+  75%  { rotate: 4deg; }
+  100% { rotate: 0deg; }
 }
 @keyframes cup-clink-right {
-  0%   { transform: rotate(0deg); }
-  25%  { transform: rotate(-12deg); }
-  50%  { transform: rotate(6deg); }
-  75%  { transform: rotate(-4deg); }
-  100% { transform: rotate(0deg); }
+  0%   { rotate: 0deg; }
+  25%  { rotate: -12deg; }
+  50%  { rotate: 6deg; }
+  75%  { rotate: -4deg; }
+  100% { rotate: 0deg; }
 }
 .cup-clink-left  { animation: cup-clink-left  0.55s ease-out both; transform-origin: 50% 90%; }
 .cup-clink-right { animation: cup-clink-right 0.55s ease-out both; transform-origin: 50% 90%; }
