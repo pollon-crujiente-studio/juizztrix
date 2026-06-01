@@ -901,6 +901,41 @@ export default function OnlineMatch(props: Props) {
           </div>
         </div>
       )}
+
+      {/* Phase-change flash (twilight -> night) */}
+      {phaseFlash && (
+        <div
+          className="fixed inset-0 z-20 pointer-events-none animate-fade-in"
+          style={{
+            background:
+              "radial-gradient(ellipse at center, oklch(0.85 0.18 60 / 0.55), transparent 70%)",
+          }}
+        />
+      )}
+
+      {/* Auto-victory by disconnect: clear full-screen message */}
+      {state.winner && (state.message === "Rival desconectado" || state.message === "Abandono") && (
+        <div className="fixed inset-0 z-40 flex items-center justify-center bg-black/60 backdrop-blur-sm pointer-events-none">
+          <div className="bg-background rounded-2xl px-6 py-5 shadow-2xl text-center max-w-sm mx-4">
+            <div className="text-5xl mb-2">{state.winner === myPlayer ? "🏆" : "😢"}</div>
+            <div className="text-display text-xl mb-1" style={{ color: "var(--primary)" }}>
+              {state.winner === myPlayer ? "¡Has ganado!" : "Has perdido"}
+            </div>
+            <p className="text-display text-sm text-foreground/70">
+              {state.message === "Rival desconectado"
+                ? (state.winner === myPlayer
+                    ? "Tu rival no logró reconectar en 2 minutos."
+                    : "No reconectaste a tiempo. La partida fue otorgada a tu rival.")
+                : (state.winner === myPlayer
+                    ? "Tu rival abandonó la partida."
+                    : "Abandonaste la partida.")}
+            </p>
+          </div>
+        </div>
+      )}
+
+      {/* Fireworks on victory */}
+      {state.winner && <Fireworks />}
     </div>
   );
 }
