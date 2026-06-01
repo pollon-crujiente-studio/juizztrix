@@ -134,7 +134,6 @@ export default function OnlineMatch(props: Props) {
   const prevPhaseRef = useRef<string | null>(null);
   const prevWinnerRef = useRef<Player | null>(null);
   const [phaseFlash, setPhaseFlash] = useState(false);
-  const wasInGameRef = useRef(false);
 
   // Helper: handle a server matchmaking response uniformly.
   const consumeMatchResult = (result: any) => {
