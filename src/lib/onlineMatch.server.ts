@@ -223,14 +223,20 @@ export async function acknowledgeColorWarning(input: { userId: string; gameId: s
 }
 
 async function refreshOwnQueue(input: QueueInput) {
-  await supabaseAdmin.from("matchmaking_queue").delete().eq("user_id", input.userId);
-  const { error } = await supabaseAdmin.from("matchmaking_queue").insert({
-    user_id: input.userId,
-    mode: input.mode,
-    variant: input.mode,
-    fruit: input.fruit,
-    display_name: input.displayName,
-  });
+  // Use upsert to avoid PK race when several tryMatch ticks fire concurrently.
+  const { error } = await supabaseAdmin
+    .from("matchmaking_queue")
+    .upsert(
+      {
+        user_id: input.userId,
+        mode: input.mode,
+        variant: input.mode,
+        fruit: input.fruit,
+        display_name: input.displayName,
+        created_at: new Date().toISOString(),
+      },
+      { onConflict: "user_id" },
+    );
   if (error) throw new Error(error.message);
 }
 
