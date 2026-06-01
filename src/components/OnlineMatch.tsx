@@ -315,11 +315,6 @@ export default function OnlineMatch(props: Props) {
   const isMyTurn = !!state && myPlayer !== null && state.current === myPlayer && !state.winner && phase.kind === "in-game";
 
   const oppPlayerId: Player | null = myPlayer === 1 ? 2 : myPlayer === 2 ? 1 : null;
-  const opponentUserId: string | null = !game
-    ? null
-    : phase.kind === "in-game" || phase.kind === "intro" || phase.kind === "warn-color" || phase.kind === "force-change" || phase.kind === "wait-rival-fruit"
-      ? (phase.isP1 ? (game.p2_id as string) : (game.p1_id as string))
-      : null;
 
   // Finish the online game declaring `winnerPlayer` the winner. Idempotent.
   const finishGameAs = async (winnerPlayer: Player, reason?: string) => {
@@ -342,45 +337,6 @@ export default function OnlineMatch(props: Props) {
       await updateStats(props.userId, won ? "win" : "loss", state.players[myPlayer].score);
     }
   };
-
-  // ---- PRESENCE: detect opponent disconnect during the game ----
-  useEffect(() => {
-    const ch = gameChannelRef.current;
-    if (!ch || !opponentUserId) return;
-    if (phase.kind !== "in-game" && phase.kind !== "intro") return;
-    if (state?.winner) return;
-
-    let mounted = true;
-    const checkPresence = () => {
-      if (!mounted) return;
-      const presence = ch.presenceState() as Record<string, Array<{ user_id?: string }>>;
-      const flat = Object.values(presence).flat();
-      const oppOnline = flat.some((p) => p?.user_id === opponentUserId);
-      setOppDisconnectedAt((cur) => {
-        if (oppOnline) return null;
-        return cur ?? Date.now();
-      });
-    };
-
-    const onSync = () => checkPresence();
-    const onJoin = () => checkPresence();
-    const onLeave = () => checkPresence();
-    ch.on("presence", { event: "sync" }, onSync);
-    ch.on("presence", { event: "join" }, onJoin);
-    ch.on("presence", { event: "leave" }, onLeave);
-
-    // Track our own presence. The channel is already SUBSCRIBED at this point
-    // (the other effect subscribed it on gameId change).
-    ch.track({ user_id: props.userId, online_at: new Date().toISOString() }).catch(() => {});
-    // Initial check shortly after, in case sync already fired before listeners attached.
-    const initial = setTimeout(checkPresence, 800);
-
-    return () => {
-      mounted = false;
-      clearTimeout(initial);
-      ch.untrack().catch(() => {});
-    };
-  }, [phase.kind, opponentUserId, props.userId, state?.winner, gameId]);
 
   // Countdown + auto-victory when opponent stays disconnected.
   useEffect(() => {
