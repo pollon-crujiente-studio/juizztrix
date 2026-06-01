@@ -209,10 +209,28 @@ export default function OnlineMatch(props: Props) {
       ? phase.gameId
       : null;
   const gameChannelRef = useRef<ReturnType<typeof supabase.channel> | null>(null);
+  const opponentPresentRef = useRef<boolean>(true);
+  const [, forcePresenceTick] = useState(0);
   useEffect(() => {
     if (!gameId) return;
+    // Compute opponent id from current game/phase snapshot.
+    const oppUid =
+      game && (phase.kind === "in-game" || phase.kind === "intro" || phase.kind === "warn-color" || phase.kind === "force-change" || phase.kind === "wait-rival-fruit")
+        ? (phase.isP1 ? (game.p2_id as string) : (game.p1_id as string))
+        : null;
+    const evaluatePresence = (chan: ReturnType<typeof supabase.channel>) => {
+      if (!oppUid) return;
+      const presence = chan.presenceState() as Record<string, Array<{ user_id?: string }>>;
+      const flat = Object.values(presence).flat();
+      const online = flat.some((p) => p?.user_id === oppUid);
+      opponentPresentRef.current = online;
+      setOppDisconnectedAt((cur) => (online ? null : (cur ?? Date.now())));
+      forcePresenceTick((n) => n + 1);
+    };
     const ch = supabase
-      .channel(`game-${gameId}`, { config: { broadcast: { self: false } } })
+      .channel(`game-${gameId}`, {
+        config: { broadcast: { self: false }, presence: { key: props.userId } },
+      })
       .on(
         "postgres_changes",
         { event: "UPDATE", schema: "public", table: "online_games", filter: `id=eq.${gameId}` },
@@ -244,13 +262,23 @@ export default function OnlineMatch(props: Props) {
           setOpponentOrigin(p.origin ?? null);
         }
       })
-      .subscribe();
+      .on("presence", { event: "sync" }, () => evaluatePresence(ch))
+      .on("presence", { event: "join" }, () => evaluatePresence(ch))
+      .on("presence", { event: "leave" }, () => evaluatePresence(ch))
+      .subscribe(async (status) => {
+        if (status === "SUBSCRIBED") {
+          try {
+            await ch.track({ user_id: props.userId, online_at: new Date().toISOString() });
+          } catch {}
+        }
+      });
     gameChannelRef.current = ch;
     return () => {
       gameChannelRef.current = null;
+      ch.untrack().catch(() => {});
       supabase.removeChannel(ch);
     };
-  }, [gameId, props.userId]);
+  }, [gameId, props.userId, game?.id, phase.kind === "in-game" || phase.kind === "intro" || phase.kind === "warn-color" || phase.kind === "force-change" || phase.kind === "wait-rival-fruit" ? phase.isP1 : null]);
 
   // Broadcast my hover via the same game channel
   useEffect(() => {
