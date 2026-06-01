@@ -11,6 +11,17 @@ import SmoothieCup from "@/components/SmoothieCup";
 import { useIsMobile } from "@/hooks/use-mobile";
 import { toast } from "sonner";
 import {
+  AlertDialog,
+  AlertDialogAction,
+  AlertDialogCancel,
+  AlertDialogContent,
+  AlertDialogDescription,
+  AlertDialogFooter,
+  AlertDialogHeader,
+  AlertDialogTitle,
+} from "@/components/ui/alert-dialog";
+import { Settings, LogOut, X } from "lucide-react";
+import {
   enterOnlineMatchmaking,
   leaveOnlineMatchmaking,
   changeOnlineMatchFruit,
@@ -76,6 +87,16 @@ export default function OnlineMatch(props: Props) {
   const elapsedRef = useRef(0);
   const introStartRef = useRef<number | null>(null);
   const variant = `${props.gameMode}`;
+
+  // Options menu + exit confirmation
+  const [optionsOpen, setOptionsOpen] = useState(false);
+  const [confirmExitOpen, setConfirmExitOpen] = useState(false);
+
+  // Opponent disconnection detection (Realtime Presence + 2 min grace)
+  const DISCONNECT_GRACE_MS = 2 * 60 * 1000;
+  const [oppDisconnectedAt, setOppDisconnectedAt] = useState<number | null>(null);
+  const [disconnectRemaining, setDisconnectRemaining] = useState<number>(DISCONNECT_GRACE_MS);
+  const finishingRef = useRef(false);
 
   // Helper: handle a server matchmaking response uniformly.
   const consumeMatchResult = (result: any) => {
@@ -188,10 +209,28 @@ export default function OnlineMatch(props: Props) {
       ? phase.gameId
       : null;
   const gameChannelRef = useRef<ReturnType<typeof supabase.channel> | null>(null);
+  const opponentPresentRef = useRef<boolean>(true);
+  const [, forcePresenceTick] = useState(0);
   useEffect(() => {
     if (!gameId) return;
+    // Compute opponent id from current game/phase snapshot.
+    const oppUid =
+      game && (phase.kind === "in-game" || phase.kind === "intro" || phase.kind === "warn-color" || phase.kind === "force-change" || phase.kind === "wait-rival-fruit")
+        ? (phase.isP1 ? (game.p2_id as string) : (game.p1_id as string))
+        : null;
+    const evaluatePresence = (chan: ReturnType<typeof supabase.channel>) => {
+      if (!oppUid) return;
+      const presence = chan.presenceState() as Record<string, Array<{ user_id?: string }>>;
+      const flat = Object.values(presence).flat();
+      const online = flat.some((p) => p?.user_id === oppUid);
+      opponentPresentRef.current = online;
+      setOppDisconnectedAt((cur) => (online ? null : (cur ?? Date.now())));
+      forcePresenceTick((n) => n + 1);
+    };
     const ch = supabase
-      .channel(`game-${gameId}`, { config: { broadcast: { self: false } } })
+      .channel(`game-${gameId}`, {
+        config: { broadcast: { self: false }, presence: { key: props.userId } },
+      })
       .on(
         "postgres_changes",
         { event: "UPDATE", schema: "public", table: "online_games", filter: `id=eq.${gameId}` },
@@ -223,13 +262,23 @@ export default function OnlineMatch(props: Props) {
           setOpponentOrigin(p.origin ?? null);
         }
       })
-      .subscribe();
+      .on("presence", { event: "sync" }, () => evaluatePresence(ch))
+      .on("presence", { event: "join" }, () => evaluatePresence(ch))
+      .on("presence", { event: "leave" }, () => evaluatePresence(ch))
+      .subscribe(async (status) => {
+        if (status === "SUBSCRIBED") {
+          try {
+            await ch.track({ user_id: props.userId, online_at: new Date().toISOString() });
+          } catch {}
+        }
+      });
     gameChannelRef.current = ch;
     return () => {
       gameChannelRef.current = null;
+      ch.untrack().catch(() => {});
       supabase.removeChannel(ch);
     };
-  }, [gameId, props.userId]);
+  }, [gameId, props.userId, game?.id, phase.kind === "in-game" || phase.kind === "intro" || phase.kind === "warn-color" || phase.kind === "force-change" || phase.kind === "wait-rival-fruit" ? phase.isP1 : null]);
 
   // Broadcast my hover via the same game channel
   useEffect(() => {
@@ -264,6 +313,65 @@ export default function OnlineMatch(props: Props) {
   const myPlayer: Player | null =
     phase.kind === "in-game" || phase.kind === "intro" ? (phase.isP1 ? 1 : 2) : null;
   const isMyTurn = !!state && myPlayer !== null && state.current === myPlayer && !state.winner && phase.kind === "in-game";
+
+  const oppPlayerId: Player | null = myPlayer === 1 ? 2 : myPlayer === 2 ? 1 : null;
+
+  // Finish the online game declaring `winnerPlayer` the winner. Idempotent.
+  const finishGameAs = async (winnerPlayer: Player, reason?: string) => {
+    if (finishingRef.current) return;
+    if (!game || !state || state.winner) return;
+    finishingRef.current = true;
+    const newState: GameState = { ...state, winner: winnerPlayer, message: reason ?? state.message };
+    setState(newState);
+    const { error } = await supabase
+      .from("online_games")
+      .update({ state: newState as any, winner: winnerPlayer, status: "finished" })
+      .eq("id", game.id);
+    if (error) {
+      finishingRef.current = false;
+      toast.error("No se pudo finalizar la partida");
+      return;
+    }
+    if (myPlayer) {
+      const won = winnerPlayer === myPlayer;
+      await updateStats(props.userId, won ? "win" : "loss", state.players[myPlayer].score);
+    }
+  };
+
+  // Countdown + auto-victory when opponent stays disconnected.
+  useEffect(() => {
+    if (oppDisconnectedAt === null) {
+      setDisconnectRemaining(DISCONNECT_GRACE_MS);
+      return;
+    }
+    const tick = () => {
+      const remaining = Math.max(0, DISCONNECT_GRACE_MS - (Date.now() - oppDisconnectedAt));
+      setDisconnectRemaining(remaining);
+      if (remaining <= 0 && myPlayer && !state?.winner) {
+        finishGameAs(myPlayer, "Rival desconectado");
+      }
+    };
+    tick();
+    const id = setInterval(tick, 250);
+    return () => clearInterval(id);
+  }, [oppDisconnectedAt, myPlayer, state?.winner]);
+
+  // Unified exit handler: in an active game, exiting = giving the win to the rival.
+  const requestExit = () => {
+    if (phase.kind === "in-game" && state && !state.winner) {
+      setOptionsOpen(false);
+      setConfirmExitOpen(true);
+      return;
+    }
+    props.onExit();
+  };
+  const confirmExitAndForfeit = async () => {
+    setConfirmExitOpen(false);
+    if (phase.kind === "in-game" && state && !state.winner && oppPlayerId) {
+      await finishGameAs(oppPlayerId, "Abandono");
+    }
+    props.onExit();
+  };
 
   const handleCellClick = async (x: number, y: number) => {
     if (!state || !shape || !isMyTurn || phase.kind !== "in-game") return;
@@ -578,11 +686,96 @@ export default function OnlineMatch(props: Props) {
         </button>
       )}
 
-      <button onClick={props.onExit} className="text-display px-4 py-1.5 md:py-2 text-sm rounded-full bg-white/80 hover:bg-white shadow">
-        Salir
+      <button
+        onClick={() => setOptionsOpen(true)}
+        aria-label="Opciones"
+        className="text-display px-4 py-1.5 md:py-2 text-sm rounded-full bg-white/80 hover:bg-white shadow inline-flex items-center gap-2"
+      >
+        <Settings size={16} /> Opciones
       </button>
+
+      {/* Options panel */}
+      {optionsOpen && (
+        <div
+          className="fixed inset-0 z-40 bg-black/50 backdrop-blur-sm flex items-end md:items-center justify-center"
+          onClick={() => setOptionsOpen(false)}
+        >
+          <div
+            className="bg-background rounded-t-2xl md:rounded-2xl w-full md:w-[420px] max-w-full p-5 shadow-2xl"
+            onClick={(e) => e.stopPropagation()}
+          >
+            <div className="flex items-center justify-between mb-3">
+              <h3 className="text-display text-lg">Opciones</h3>
+              <button
+                onClick={() => setOptionsOpen(false)}
+                aria-label="Cerrar"
+                className="p-1 rounded-full hover:bg-muted"
+              >
+                <X size={18} />
+              </button>
+            </div>
+            <div className="flex flex-col gap-2">
+              <button
+                onClick={() => {
+                  setOptionsOpen(false);
+                  requestExit();
+                }}
+                className="text-display w-full text-left px-4 py-3 rounded-xl bg-destructive/10 hover:bg-destructive/20 text-destructive inline-flex items-center gap-2"
+              >
+                <LogOut size={18} /> Salir de la partida
+              </button>
+            </div>
+          </div>
+        </div>
+      )}
+
+      {/* Exit confirmation */}
+      <AlertDialog open={confirmExitOpen} onOpenChange={setConfirmExitOpen}>
+        <AlertDialogContent>
+          <AlertDialogHeader>
+            <AlertDialogTitle>¿Salir de la partida?</AlertDialogTitle>
+            <AlertDialogDescription>
+              Si sales perderás la partida.
+            </AlertDialogDescription>
+          </AlertDialogHeader>
+          <AlertDialogFooter>
+            <AlertDialogCancel>Seguir jugando</AlertDialogCancel>
+            <AlertDialogAction
+              onClick={confirmExitAndForfeit}
+              className="bg-destructive text-destructive-foreground hover:bg-destructive/90"
+            >
+              Salir y perder
+            </AlertDialogAction>
+          </AlertDialogFooter>
+        </AlertDialogContent>
+      </AlertDialog>
+
+      {/* Opponent disconnect overlay */}
+      {oppDisconnectedAt !== null && !state.winner && phase.kind === "in-game" && (
+        <div className="fixed inset-0 z-30 flex items-center justify-center bg-black/60 backdrop-blur-sm pointer-events-none">
+          <div className="bg-background rounded-2xl px-6 py-5 shadow-2xl text-center max-w-sm mx-4">
+            <div className="text-4xl mb-2">📡</div>
+            <div className="text-display text-lg mb-1" style={{ color: "var(--primary)" }}>
+              Rival desconectado
+            </div>
+            <p className="text-display text-sm text-foreground/70 mb-3">
+              Esperando a que vuelva. Si no regresa, ganarás automáticamente.
+            </p>
+            <div className="text-display text-3xl font-bold tabular-nums">
+              {formatMs(disconnectRemaining)}
+            </div>
+          </div>
+        </div>
+      )}
     </div>
   );
+}
+
+function formatMs(ms: number) {
+  const total = Math.max(0, Math.ceil(ms / 1000));
+  const m = Math.floor(total / 60);
+  const s = total % 60;
+  return `${m}:${s.toString().padStart(2, "0")}`;
 }
 
 function IntroOverlay({ starterName, starterIsMe, countdown }: { starterName: string; starterIsMe: boolean; countdown: number }) {
