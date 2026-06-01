@@ -738,6 +738,21 @@ export default function OnlineMatch(props: Props) {
                 ? "Tu turno"
                 : "Turno del rival"}
           </div>
+          {state.winner && state.message && (
+            <div className="text-display text-[11px] md:text-xs opacity-80 mt-0.5">
+              {state.winner === myPlayer
+                ? (state.message === "Rival desconectado"
+                    ? "Tu rival no reconectó a tiempo"
+                    : state.message === "Abandono"
+                      ? "Tu rival abandonó la partida"
+                      : state.message)
+                : (state.message === "Rival desconectado"
+                    ? "No reconectaste a tiempo"
+                    : state.message === "Abandono"
+                      ? "Abandonaste la partida"
+                      : state.message)}
+            </div>
+          )}
         </div>
         <SmoothieCup
           player={oppPlayer}
