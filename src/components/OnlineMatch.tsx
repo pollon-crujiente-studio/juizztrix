@@ -8,8 +8,19 @@ import BoardView, { type BoardSkin, type PreviewStyle } from "@/components/Board
 import RecipeCard from "@/components/RecipeCard";
 import FruitSlice, { fruitColor, fruitLabel } from "@/components/FruitSlice";
 import SmoothieCup from "@/components/SmoothieCup";
+import Fireworks from "@/components/Fireworks";
 import { useIsMobile } from "@/hooks/use-mobile";
 import { toast } from "sonner";
+import {
+  registerMusic,
+  isMuted,
+  playDrop,
+  playPhase,
+  playApplause,
+  playClink,
+} from "@/lib/sounds";
+import sunshineUrl from "@/assets/sunshine-preparation.mp3";
+import sunsetUrl from "@/assets/sunset-smoothie-jazz.mp3";
 import {
   AlertDialog,
   AlertDialogAction,
@@ -27,6 +38,29 @@ import {
   changeOnlineMatchFruit,
   acknowledgeOnlineColorWarning,
 } from "@/lib/onlineMatch.functions";
+
+// Module-level audio cache so StrictMode double-mount cannot stack duplicates.
+let onlineMusic: { day: HTMLAudioElement; night: HTMLAudioElement } | null = null;
+function getOnlineMusic() {
+  if (typeof window === "undefined") return null;
+  if (!onlineMusic) {
+    const day = new Audio(sunshineUrl);
+    day.loop = true;
+    registerMusic(day);
+    const night = new Audio(sunsetUrl);
+    night.loop = true;
+    registerMusic(night);
+    onlineMusic = { day, night };
+  }
+  return onlineMusic;
+}
+function stopOnlineMusic() {
+  if (!onlineMusic) return;
+  onlineMusic.day.pause();
+  onlineMusic.day.currentTime = 0;
+  onlineMusic.night.pause();
+  onlineMusic.night.currentTime = 0;
+}
 
 interface Props {
   userId: string;
@@ -97,6 +131,10 @@ export default function OnlineMatch(props: Props) {
   const [oppDisconnectedAt, setOppDisconnectedAt] = useState<number | null>(null);
   const [disconnectRemaining, setDisconnectRemaining] = useState<number>(DISCONNECT_GRACE_MS);
   const finishingRef = useRef(false);
+  const prevPhaseRef = useRef<string | null>(null);
+  const prevWinnerRef = useRef<Player | null>(null);
+  const [phaseFlash, setPhaseFlash] = useState(false);
+  const wasInGameRef = useRef(false);
 
   // Helper: handle a server matchmaking response uniformly.
   const consumeMatchResult = (result: any) => {
@@ -105,6 +143,22 @@ export default function OnlineMatch(props: Props) {
     setState(result.game.state as GameState);
     const isP1 = result.isP1 as boolean;
     const warning = (result.game.match_warning ?? { kind: "ok" }) as MatchWarning;
+    // Resume: if the game already has progress (any score, any placed cell,
+    // or any flips done this turn), jump straight back into it. Don't replay
+    // the 5s intro.
+    const gs = result.game.state as GameState | null;
+    const hasProgress =
+      !!gs &&
+      !gs.winner &&
+      (gs.players?.[1]?.score > 0 ||
+        gs.players?.[2]?.score > 0 ||
+        gs.flipsThisTurn > 0 ||
+        (Array.isArray(gs.board) && gs.board.some((row) => row.some((c) => c !== null))));
+    if (hasProgress && warning.kind !== "same") {
+      setPhase({ kind: "in-game", gameId: result.game.id, isP1 });
+      toast.success("Reconectado a la partida");
+      return;
+    }
     if (warning.kind === "same") {
       if (warning.forceChangeUserId === props.userId) {
         setPhase({ kind: "force-change", gameId: result.game.id, isP1 });
@@ -338,6 +392,67 @@ export default function OnlineMatch(props: Props) {
     }
   };
 
+  // ---- MUSIC & BACKGROUND (sunshine / sunset) ----
+  useEffect(() => {
+    if (phase.kind !== "in-game" && phase.kind !== "intro") {
+      stopOnlineMusic();
+      return;
+    }
+    const pair = getOnlineMusic();
+    if (!pair || !state) return;
+    const wantNight = state.phase === "night" || !!state.winner;
+    const target = wantNight ? pair.night : pair.day;
+    const other = wantNight ? pair.day : pair.night;
+    other.pause();
+    if (!isMuted() && target.paused) {
+      target.play().catch(() => {
+        const resume = () => {
+          target.play().catch(() => {});
+          window.removeEventListener("pointerdown", resume);
+          window.removeEventListener("keydown", resume);
+        };
+        window.addEventListener("pointerdown", resume, { once: true });
+        window.addEventListener("keydown", resume, { once: true });
+      });
+    }
+  }, [phase.kind, state?.phase, state?.winner]);
+
+  // Stop all music on unmount.
+  useEffect(() => () => stopOnlineMusic(), []);
+
+  // Sync global background gradient with current phase, like the local game.
+  useEffect(() => {
+    if (!state || (phase.kind !== "in-game" && phase.kind !== "intro")) return;
+    const root = document.documentElement;
+    root.dataset.phase = state.winner ? "finale" : state.phase;
+    return () => {
+      delete root.dataset.phase;
+    };
+  }, [state?.phase, state?.winner, phase.kind]);
+
+  // Phase transition feedback (twilight -> night) + winner SFX.
+  useEffect(() => {
+    if (!state) return;
+    if (prevPhaseRef.current && prevPhaseRef.current !== state.phase) {
+      playPhase();
+      setPhaseFlash(true);
+      const id = setTimeout(() => setPhaseFlash(false), 1200);
+      prevPhaseRef.current = state.phase;
+      return () => clearTimeout(id);
+    }
+    prevPhaseRef.current = state.phase;
+  }, [state?.phase]);
+
+  useEffect(() => {
+    if (!state) return;
+    if (state.winner && prevWinnerRef.current !== state.winner) {
+      prevWinnerRef.current = state.winner;
+      playClink();
+      playApplause(2);
+    }
+    if (!state.winner) prevWinnerRef.current = null;
+  }, [state?.winner]);
+
   // Countdown + auto-victory when opponent stays disconnected.
   useEffect(() => {
     if (oppDisconnectedAt === null) {
@@ -375,6 +490,9 @@ export default function OnlineMatch(props: Props) {
 
   const handleCellClick = async (x: number, y: number) => {
     if (!state || !shape || !isMyTurn || phase.kind !== "in-game") return;
+    // Block all interaction while the exit confirmation is open or while
+    // we're in the middle of finalizing the game.
+    if (confirmExitOpen || finishingRef.current) return;
     const check = canPlace(state, shape, x, y);
     if (!check.ok) {
       toast.error(check.reason);
@@ -382,6 +500,7 @@ export default function OnlineMatch(props: Props) {
     }
     const result = place(state, shape, x, y, 0);
     if (!result) return;
+    playDrop();
     setState(result.state);
     const { error } = await supabase
       .from("online_games")
