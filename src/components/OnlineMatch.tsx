@@ -702,11 +702,96 @@ export default function OnlineMatch(props: Props) {
         </button>
       )}
 
-      <button onClick={props.onExit} className="text-display px-4 py-1.5 md:py-2 text-sm rounded-full bg-white/80 hover:bg-white shadow">
-        Salir
+      <button
+        onClick={() => setOptionsOpen(true)}
+        aria-label="Opciones"
+        className="text-display px-4 py-1.5 md:py-2 text-sm rounded-full bg-white/80 hover:bg-white shadow inline-flex items-center gap-2"
+      >
+        <Settings size={16} /> Opciones
       </button>
+
+      {/* Options panel */}
+      {optionsOpen && (
+        <div
+          className="fixed inset-0 z-40 bg-black/50 backdrop-blur-sm flex items-end md:items-center justify-center"
+          onClick={() => setOptionsOpen(false)}
+        >
+          <div
+            className="bg-background rounded-t-2xl md:rounded-2xl w-full md:w-[420px] max-w-full p-5 shadow-2xl"
+            onClick={(e) => e.stopPropagation()}
+          >
+            <div className="flex items-center justify-between mb-3">
+              <h3 className="text-display text-lg">Opciones</h3>
+              <button
+                onClick={() => setOptionsOpen(false)}
+                aria-label="Cerrar"
+                className="p-1 rounded-full hover:bg-muted"
+              >
+                <X size={18} />
+              </button>
+            </div>
+            <div className="flex flex-col gap-2">
+              <button
+                onClick={() => {
+                  setOptionsOpen(false);
+                  requestExit();
+                }}
+                className="text-display w-full text-left px-4 py-3 rounded-xl bg-destructive/10 hover:bg-destructive/20 text-destructive inline-flex items-center gap-2"
+              >
+                <LogOut size={18} /> Salir de la partida
+              </button>
+            </div>
+          </div>
+        </div>
+      )}
+
+      {/* Exit confirmation */}
+      <AlertDialog open={confirmExitOpen} onOpenChange={setConfirmExitOpen}>
+        <AlertDialogContent>
+          <AlertDialogHeader>
+            <AlertDialogTitle>¿Salir de la partida?</AlertDialogTitle>
+            <AlertDialogDescription>
+              Si sales perderás la partida.
+            </AlertDialogDescription>
+          </AlertDialogHeader>
+          <AlertDialogFooter>
+            <AlertDialogCancel>Seguir jugando</AlertDialogCancel>
+            <AlertDialogAction
+              onClick={confirmExitAndForfeit}
+              className="bg-destructive text-destructive-foreground hover:bg-destructive/90"
+            >
+              Salir y perder
+            </AlertDialogAction>
+          </AlertDialogFooter>
+        </AlertDialogContent>
+      </AlertDialog>
+
+      {/* Opponent disconnect overlay */}
+      {oppDisconnectedAt !== null && !state.winner && phase.kind === "in-game" && (
+        <div className="fixed inset-0 z-30 flex items-center justify-center bg-black/60 backdrop-blur-sm pointer-events-none">
+          <div className="bg-background rounded-2xl px-6 py-5 shadow-2xl text-center max-w-sm mx-4">
+            <div className="text-4xl mb-2">📡</div>
+            <div className="text-display text-lg mb-1" style={{ color: "var(--primary)" }}>
+              Rival desconectado
+            </div>
+            <p className="text-display text-sm text-foreground/70 mb-3">
+              Esperando a que vuelva. Si no regresa, ganarás automáticamente.
+            </p>
+            <div className="text-display text-3xl font-bold tabular-nums">
+              {formatMs(disconnectRemaining)}
+            </div>
+          </div>
+        </div>
+      )}
     </div>
   );
+}
+
+function formatMs(ms: number) {
+  const total = Math.max(0, Math.ceil(ms / 1000));
+  const m = Math.floor(total / 60);
+  const s = total % 60;
+  return `${m}:${s.toString().padStart(2, "0")}`;
 }
 
 function IntroOverlay({ starterName, starterIsMe, countdown }: { starterName: string; starterIsMe: boolean; countdown: number }) {
