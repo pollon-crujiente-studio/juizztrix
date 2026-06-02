@@ -996,7 +996,7 @@ function Home(props: {
                 )}
                 <li>
                   <span className="opacity-60">Escenario:</span>{" "}
-                  <b>{SCENARIO_LABELS[props.scenario]}</b>
+                  <b>{SCENE_DAY_LABELS[props.sceneDay]} · {SCENARIO_LABELS[props.scenario]}</b>
                 </li>
                 <li>
                   <span className="opacity-60">Tablero:</span>{" "}
