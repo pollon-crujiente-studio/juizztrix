@@ -824,8 +824,8 @@ function Home(props: {
               <div className="grid grid-cols-2 gap-3 w-full max-w-md">
                 {(
                   [
-                    { v: "diffuse" as const, label: "Diffuse", desc: "Fondo difuminado clásico" },
-                    { v: "real" as const, label: "Real", desc: "Escenario realista (próximamente)" },
+                    { v: "real" as const, label: "Real", desc: "Foto realista del escenario" },
+                    { v: "mosaic" as const, label: "Mosaic", desc: "Mosaico artístico del escenario" },
                   ]
                 ).map(({ v, label, desc }) => (
                   <button
