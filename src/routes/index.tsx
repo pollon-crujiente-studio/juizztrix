@@ -314,6 +314,8 @@ function Index() {
           setPreviewStyle={setPreviewStyle}
           scenario={scenario}
           setScenario={setScenario}
+          sceneDay={sceneDay}
+          setSceneDay={setSceneDay}
           onRules={() => setScreen("rules")}
           onTutorial={() => setScreen("tutorial")}
           onOnline={() => {
