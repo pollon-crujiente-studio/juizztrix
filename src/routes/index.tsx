@@ -2407,6 +2407,7 @@ function Arena({
         className="relative min-h-screen flex flex-col items-center px-2 py-2"
         style={{ minHeight: "100dvh" }}
       >
+        {sceneBg}
         {topBar}
 
         {orientation === "portrait" ? (
@@ -2468,6 +2469,7 @@ function Arena({
   // ---------- DESKTOP LAYOUT (original) ----------
   return (
     <div ref={arenaRef} className="relative min-h-screen px-3 py-4 md:py-6 flex flex-col items-center">
+      {sceneBg}
       {topBar}
 
       <div className="w-full max-w-6xl grid grid-cols-[1fr,auto] gap-4 md:gap-6 items-start">
