@@ -1465,6 +1465,8 @@ function Arena({
   setBoardSkin,
   previewStyle,
   setPreviewStyle,
+  scenario,
+  sceneDay,
   onExit,
 }: {
   p1Fruit: FruitId;
@@ -1482,6 +1484,8 @@ function Arena({
   setBoardSkin: (s: BoardSkin) => void;
   previewStyle: PreviewStyle;
   setPreviewStyle: (s: PreviewStyle) => void;
+  scenario: Scenario;
+  sceneDay: SceneDay;
   onExit: () => void;
 }) {
   const [state, setState] = useState<GameState>(() =>
