@@ -53,6 +53,12 @@ import Tutorial from "@/components/Tutorial";
 import OnlineMatch from "@/components/OnlineMatch";
 import { useAuth } from "@/hooks/useAuth";
 import { useNavigate } from "@tanstack/react-router";
+import { SceneBackground } from "@/components/SceneBackground";
+import {
+  AVAILABLE_SCENE_DAYS,
+  SCENE_DAY_LABELS,
+  type SceneDay,
+} from "@/lib/scenarios";
 
 export const Route = createFileRoute("/")({
   component: Index,
@@ -84,8 +90,8 @@ const SUNSET_DAY_NAMES = [
 ] as const;
 
 const SCENARIO_LABELS: Record<Scenario, string> = {
-  diffuse: "Diffuse (difuminado)",
   real: "Real",
+  mosaic: "Mosaic",
 };
 
 const BOARD_SKIN_LABELS: Record<BoardSkin, string> = {
@@ -206,14 +212,26 @@ function Index() {
     }
   };
   const [scenario, setScenarioState] = useState<Scenario>(() => {
-    if (typeof window === "undefined") return "diffuse";
+    if (typeof window === "undefined") return "real";
     const v = window.localStorage.getItem("fruitrix:scenario");
-    return v === "real" || v === "diffuse" ? (v as Scenario) : "diffuse";
+    return v === "real" || v === "mosaic" ? (v as Scenario) : "real";
   });
   const setScenario = (s: Scenario) => {
     setScenarioState(s);
     if (typeof window !== "undefined") {
       window.localStorage.setItem("fruitrix:scenario", s);
+    }
+  };
+
+  const [sceneDay, setSceneDayState] = useState<SceneDay>(() => {
+    if (typeof window === "undefined") return 1;
+    const v = Number(window.localStorage.getItem("fruitrix:sceneDay"));
+    return (AVAILABLE_SCENE_DAYS.includes(v as SceneDay) ? (v as SceneDay) : 1);
+  });
+  const setSceneDay = (d: SceneDay) => {
+    setSceneDayState(d);
+    if (typeof window !== "undefined") {
+      window.localStorage.setItem("fruitrix:sceneDay", String(d));
     }
   };
 
@@ -296,6 +314,8 @@ function Index() {
           setPreviewStyle={setPreviewStyle}
           scenario={scenario}
           setScenario={setScenario}
+          sceneDay={sceneDay}
+          setSceneDay={setSceneDay}
           onRules={() => setScreen("rules")}
           onTutorial={() => setScreen("tutorial")}
           onOnline={() => {
@@ -341,6 +361,8 @@ function Index() {
           setBoardSkin={setBoardSkin}
           previewStyle={previewStyle}
           setPreviewStyle={setPreviewStyle}
+          scenario={scenario}
+          sceneDay={sceneDay}
           onExit={() => setScreen("home")}
         />
       )}
@@ -462,7 +484,7 @@ function BoardSkinPreview({ skin }: { skin: BoardSkin }) {
 
 type HomeStage = "welcome" | "mode" | "variant" | "options" | "ready";
 
-type Scenario = "diffuse" | "real";
+type Scenario = "real" | "mosaic";
 
 function Home(props: {
   p1Fruit: FruitId;
@@ -491,6 +513,8 @@ function Home(props: {
   setPreviewStyle: (s: PreviewStyle) => void;
   scenario: Scenario;
   setScenario: (s: Scenario) => void;
+  sceneDay: SceneDay;
+  setSceneDay: (d: SceneDay) => void;
   onStart: () => void;
   onRules: () => void;
   onTutorial: () => void;
@@ -824,8 +848,8 @@ function Home(props: {
               <div className="grid grid-cols-2 gap-3 w-full max-w-md">
                 {(
                   [
-                    { v: "diffuse" as const, label: "Diffuse", desc: "Fondo difuminado clásico" },
-                    { v: "real" as const, label: "Real", desc: "Escenario realista (próximamente)" },
+                    { v: "real" as const, label: "Real", desc: "Foto realista del escenario" },
+                    { v: "mosaic" as const, label: "Mosaic", desc: "Mosaico artístico del escenario" },
                   ]
                 ).map(({ v, label, desc }) => (
                   <button
@@ -841,6 +865,31 @@ function Home(props: {
                     <div className="text-[11px] opacity-60 leading-tight mt-0.5">{desc}</div>
                   </button>
                 ))}
+              </div>
+              <div className="mt-3 w-full max-w-md">
+                <div className="text-display text-xs opacity-70 mb-1.5">Día (escenario)</div>
+                <div className="grid grid-cols-7 gap-1.5">
+                  {([1,2,3,4,5,6,7] as SceneDay[]).map((d) => {
+                    const enabled = AVAILABLE_SCENE_DAYS.includes(d);
+                    return (
+                      <button
+                        key={d}
+                        disabled={!enabled}
+                        onClick={() => enabled && props.setSceneDay(d)}
+                        title={SCENE_DAY_LABELS[d] + (enabled ? "" : " · próximamente")}
+                        className={`text-display text-[11px] py-1.5 rounded-xl transition-all ${
+                          props.sceneDay === d
+                            ? "bg-accent ring-2 ring-foreground/30 scale-[1.04] shadow"
+                            : enabled
+                              ? "bg-white/70 hover:bg-white"
+                              : "bg-white/30 opacity-50 cursor-not-allowed"
+                        }`}
+                      >
+                        {SCENE_DAY_LABELS[d].slice(0,3)}
+                      </button>
+                    );
+                  })}
+                </div>
               </div>
             </OptionsBlock>
 
@@ -947,7 +996,7 @@ function Home(props: {
                 )}
                 <li>
                   <span className="opacity-60">Escenario:</span>{" "}
-                  <b>{SCENARIO_LABELS[props.scenario]}</b>
+                  <b>{SCENE_DAY_LABELS[props.sceneDay]} · {SCENARIO_LABELS[props.scenario]}</b>
                 </li>
                 <li>
                   <span className="opacity-60">Tablero:</span>{" "}
@@ -1445,6 +1494,8 @@ function Arena({
   setBoardSkin,
   previewStyle,
   setPreviewStyle,
+  scenario,
+  sceneDay,
   onExit,
 }: {
   p1Fruit: FruitId;
@@ -1462,6 +1513,8 @@ function Arena({
   setBoardSkin: (s: BoardSkin) => void;
   previewStyle: PreviewStyle;
   setPreviewStyle: (s: PreviewStyle) => void;
+  scenario: Scenario;
+  sceneDay: SceneDay;
   onExit: () => void;
 }) {
   const [state, setState] = useState<GameState>(() =>
@@ -2306,6 +2359,15 @@ function Arena({
     />
   );
 
+  const scenePhase: "sunshine" | "sunset" | "night" = state.winner
+    ? "night"
+    : state.phase === "night"
+      ? "sunset"
+      : "sunshine";
+  const sceneBg = (
+    <SceneBackground day={sceneDay} variant={scenario} phase={scenePhase} />
+  );
+
   const topBar = (
     <div className={`w-full ${mobile ? "" : "max-w-6xl"} flex items-start justify-between gap-3 mb-2 md:mb-3`}>
       <div
@@ -2374,6 +2436,7 @@ function Arena({
         className="relative min-h-screen flex flex-col items-center px-2 py-2"
         style={{ minHeight: "100dvh" }}
       >
+        {sceneBg}
         {topBar}
 
         {orientation === "portrait" ? (
@@ -2435,6 +2498,7 @@ function Arena({
   // ---------- DESKTOP LAYOUT (original) ----------
   return (
     <div ref={arenaRef} className="relative min-h-screen px-3 py-4 md:py-6 flex flex-col items-center">
+      {sceneBg}
       {topBar}
 
       <div className="w-full max-w-6xl grid grid-cols-[1fr,auto] gap-4 md:gap-6 items-start">
