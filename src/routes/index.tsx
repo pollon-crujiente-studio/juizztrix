@@ -53,6 +53,12 @@ import Tutorial from "@/components/Tutorial";
 import OnlineMatch from "@/components/OnlineMatch";
 import { useAuth } from "@/hooks/useAuth";
 import { useNavigate } from "@tanstack/react-router";
+import { SceneBackground } from "@/components/SceneBackground";
+import {
+  AVAILABLE_SCENE_DAYS,
+  SCENE_DAY_LABELS,
+  type SceneDay,
+} from "@/lib/scenarios";
 
 export const Route = createFileRoute("/")({
   component: Index,
