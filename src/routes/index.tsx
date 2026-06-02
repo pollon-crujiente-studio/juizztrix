@@ -2330,6 +2330,15 @@ function Arena({
     />
   );
 
+  const scenePhase: "sunshine" | "sunset" | "night" = state.winner
+    ? "night"
+    : state.phase === "night"
+      ? "sunset"
+      : "sunshine";
+  const sceneBg = (
+    <SceneBackground day={sceneDay} variant={scenario} phase={scenePhase} />
+  );
+
   const topBar = (
     <div className={`w-full ${mobile ? "" : "max-w-6xl"} flex items-start justify-between gap-3 mb-2 md:mb-3`}>
       <div
