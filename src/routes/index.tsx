@@ -462,7 +462,7 @@ function BoardSkinPreview({ skin }: { skin: BoardSkin }) {
 
 type HomeStage = "welcome" | "mode" | "variant" | "options" | "ready";
 
-type Scenario = "diffuse" | "real";
+type Scenario = "real" | "mosaic";
 
 function Home(props: {
   p1Fruit: FruitId;
