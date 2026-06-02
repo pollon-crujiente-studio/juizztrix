@@ -223,6 +223,18 @@ function Index() {
     }
   };
 
+  const [sceneDay, setSceneDayState] = useState<SceneDay>(() => {
+    if (typeof window === "undefined") return 1;
+    const v = Number(window.localStorage.getItem("fruitrix:sceneDay"));
+    return (AVAILABLE_SCENE_DAYS.includes(v as SceneDay) ? (v as SceneDay) : 1);
+  });
+  const setSceneDay = (d: SceneDay) => {
+    setSceneDayState(d);
+    if (typeof window !== "undefined") {
+      window.localStorage.setItem("fruitrix:sceneDay", String(d));
+    }
+  };
+
   // Intro music: plays while on the home/rules screens, stops when the game starts.
   const introAudioRef = useRef<HTMLAudioElement | null>(null);
   useEffect(() => {
