@@ -866,6 +866,31 @@ function Home(props: {
                   </button>
                 ))}
               </div>
+              <div className="mt-3 w-full max-w-md">
+                <div className="text-display text-xs opacity-70 mb-1.5">Día (escenario)</div>
+                <div className="grid grid-cols-7 gap-1.5">
+                  {([1,2,3,4,5,6,7] as SceneDay[]).map((d) => {
+                    const enabled = AVAILABLE_SCENE_DAYS.includes(d);
+                    return (
+                      <button
+                        key={d}
+                        disabled={!enabled}
+                        onClick={() => enabled && props.setSceneDay(d)}
+                        title={SCENE_DAY_LABELS[d] + (enabled ? "" : " · próximamente")}
+                        className={`text-display text-[11px] py-1.5 rounded-xl transition-all ${
+                          props.sceneDay === d
+                            ? "bg-accent ring-2 ring-foreground/30 scale-[1.04] shadow"
+                            : enabled
+                              ? "bg-white/70 hover:bg-white"
+                              : "bg-white/30 opacity-50 cursor-not-allowed"
+                        }`}
+                      >
+                        {SCENE_DAY_LABELS[d].slice(0,3)}
+                      </button>
+                    );
+                  })}
+                </div>
+              </div>
             </OptionsBlock>
 
             <OptionsBlock title="🎲 Elige el tablero">
