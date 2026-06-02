@@ -511,6 +511,8 @@ function Home(props: {
   setPreviewStyle: (s: PreviewStyle) => void;
   scenario: Scenario;
   setScenario: (s: Scenario) => void;
+  sceneDay: SceneDay;
+  setSceneDay: (d: SceneDay) => void;
   onStart: () => void;
   onRules: () => void;
   onTutorial: () => void;
