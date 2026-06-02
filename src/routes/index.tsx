@@ -84,8 +84,8 @@ const SUNSET_DAY_NAMES = [
 ] as const;
 
 const SCENARIO_LABELS: Record<Scenario, string> = {
-  diffuse: "Diffuse (difuminado)",
   real: "Real",
+  mosaic: "Mosaic",
 };
 
 const BOARD_SKIN_LABELS: Record<BoardSkin, string> = {
