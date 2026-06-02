@@ -206,9 +206,9 @@ function Index() {
     }
   };
   const [scenario, setScenarioState] = useState<Scenario>(() => {
-    if (typeof window === "undefined") return "diffuse";
+    if (typeof window === "undefined") return "real";
     const v = window.localStorage.getItem("fruitrix:scenario");
-    return v === "real" || v === "diffuse" ? (v as Scenario) : "diffuse";
+    return v === "real" || v === "mosaic" ? (v as Scenario) : "real";
   });
   const setScenario = (s: Scenario) => {
     setScenarioState(s);
