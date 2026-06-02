@@ -359,6 +359,8 @@ function Index() {
           setBoardSkin={setBoardSkin}
           previewStyle={previewStyle}
           setPreviewStyle={setPreviewStyle}
+          scenario={scenario}
+          sceneDay={sceneDay}
           onExit={() => setScreen("home")}
         />
       )}
