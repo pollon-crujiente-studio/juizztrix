@@ -1,5 +1,9 @@
 import sunshineMosaicV from "@/assets/scenes/monday_vertical_sunshine_mosaic.avif.asset.json";
 import sunsetMosaicV from "@/assets/scenes/monday_vertical_sunset_mosaic.avif.asset.json";
+import nightMosaicV from "@/assets/scenes/monday_vertical_night_mosaic.avif.asset.json";
+import sunshineRealV from "@/assets/scenes/monday_vertical_sunshine_real.avif.asset.json";
+import sunsetRealV from "@/assets/scenes/monday_vertical_sunset_real.avif.asset.json";
+import nightRealV from "@/assets/scenes/monday_vertical_night_real.avif.asset.json";
 import sunshineRealH from "@/assets/scenes/monday_horizontal_sunshine_real.png.asset.json";
 import sunsetRealH from "@/assets/scenes/monday_horizontal_sunset_real.png.asset.json";
 import nightRealH from "@/assets/scenes/monday_horizontal_night_real.png.asset.json";
@@ -26,8 +30,11 @@ type DayMap = Record<SceneVariant, Partial<Record<SceneOrientation, Slot>>>;
 const SCENES: Partial<Record<SceneDay, DayMap>> = {
   1: {
     real: {
-      // Vertical real Monday: imágenes vacías al subir; faltan.
-      vertical: {},
+      vertical: {
+        sunshine: sunshineRealV.url,
+        sunset: sunsetRealV.url,
+        night: nightRealV.url,
+      },
       horizontal: {
         sunshine: sunshineRealH.url,
         sunset: sunsetRealH.url,
@@ -38,7 +45,7 @@ const SCENES: Partial<Record<SceneDay, DayMap>> = {
       vertical: {
         sunshine: sunshineMosaicV.url,
         sunset: sunsetMosaicV.url,
-        // night mosaic vertical: archivo subido vacío -> falta.
+        night: nightMosaicV.url,
       },
       // horizontal mosaic: faltan todas.
       horizontal: {},
