@@ -1,8 +1,8 @@
 import sunshineMosaicV from "@/assets/scenes/monday_vertical_sunshine_mosaic.avif.asset.json";
 import sunsetMosaicV from "@/assets/scenes/monday_vertical_sunset_mosaic.avif.asset.json";
-import sunshineRealH from "@/assets/scenes/monday_horizontal_sunshine_real_monday.png.asset.json";
-import sunsetRealH from "@/assets/scenes/monday_horizontal_sunset_real_monday.png.asset.json";
-import nightRealH from "@/assets/scenes/monday_horizontal_night_real_monday.png.asset.json";
+import sunshineRealH from "@/assets/scenes/monday_horizontal_sunshine_real.png.asset.json";
+import sunsetRealH from "@/assets/scenes/monday_horizontal_sunset_real.png.asset.json";
+import nightRealH from "@/assets/scenes/monday_horizontal_night_real.png.asset.json";
 
 export type SceneDay = 1 | 2 | 3 | 4 | 5 | 6 | 7;
 export type SceneVariant = "real" | "mosaic";
