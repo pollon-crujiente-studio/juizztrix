@@ -7,6 +7,9 @@ import nightRealV from "@/assets/scenes/monday_vertical_night_real.avif.asset.js
 import sunshineRealH from "@/assets/scenes/monday_horizontal_sunshine_real.png.asset.json";
 import sunsetRealH from "@/assets/scenes/monday_horizontal_sunset_real.png.asset.json";
 import nightRealH from "@/assets/scenes/monday_horizontal_night_real.png.asset.json";
+import sunshineMosaicH from "@/assets/scenes/monday_horizontal_sunshine_mosaic.avif.asset.json";
+import sunsetMosaicH from "@/assets/scenes/monday_horizontal_sunset_mosaic.avif.asset.json";
+import nightMosaicH from "@/assets/scenes/monday_horizontal_night_mosaic.avif.asset.json";
 
 export type SceneDay = 1 | 2 | 3 | 4 | 5 | 6 | 7;
 export type SceneVariant = "real" | "mosaic";
@@ -47,8 +50,11 @@ const SCENES: Partial<Record<SceneDay, DayMap>> = {
         sunset: sunsetMosaicV.url,
         night: nightMosaicV.url,
       },
-      // horizontal mosaic: faltan todas.
-      horizontal: {},
+      horizontal: {
+        sunshine: sunshineMosaicH.url,
+        sunset: sunsetMosaicH.url,
+        night: nightMosaicH.url,
+      },
     },
   },
 };
