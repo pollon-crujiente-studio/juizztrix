@@ -34,6 +34,19 @@ export function SceneBackground({ day, variant, phase }: Props) {
     };
   }, []);
 
+  // Mark the document so global body-gradient overlays are suppressed while a
+  // scene background is mounted (otherwise the night/finale gradients defined
+  // in styles.css cover the sunset/night scene images).
+  useEffect(() => {
+    const root = document.documentElement;
+    const prev = root.dataset.scene;
+    root.dataset.scene = "1";
+    return () => {
+      if (prev === undefined) delete root.dataset.scene;
+      else root.dataset.scene = prev;
+    };
+  }, []);
+
   const phases: ScenePhase[] = ["sunshine", "sunset", "night"];
 
   return (

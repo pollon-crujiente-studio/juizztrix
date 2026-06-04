@@ -203,6 +203,15 @@
   html[data-phase="night"] body::before {
     opacity: 1;
   }
+  /* When a scene background is mounted, suppress the body gradient overlays
+     so the scene images (sunset/night) are visible instead of the gradients. */
+  html[data-scene="1"] body::before,
+  html[data-scene="1"] body::after {
+    opacity: 0 !important;
+  }
+  html[data-scene="1"] body {
+    background: #000;
+  }
 
   /* Finale overlay — fades in over the existing scene when the game ends. */
   body::after {
