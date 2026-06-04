@@ -2432,13 +2432,11 @@ function Arena({
 
         {orientation === "portrait" ? (
           <div className="w-full flex flex-col items-center gap-2">
-            {/* Cups + phase/turn ABOVE the board */}
+            {/* Cups + recipes ABOVE the board */}
             <div className="w-full flex items-start justify-between gap-2 px-1">
               {cup1(true)}
               <div className="flex flex-col items-center gap-1.5 flex-1">
-                {phaseBadge}
-              {timersBadge}
-                {turnBadge(true)}
+                {recipeQueue(false)}
               </div>
               {cup2(true)}
             </div>
@@ -2446,8 +2444,12 @@ function Arena({
             {/* Board — full width */}
             {boardEl}
 
-            {/* Recipes BELOW */}
-            <div className="mt-1">{recipeQueue(false)}</div>
+            {/* Phase/turn BELOW */}
+            <div className="mt-1 flex flex-col items-center gap-1.5">
+              {phaseBadge}
+              {timersBadge}
+              {turnBadge(true)}
+            </div>
 
             {error && (
               <div className="mt-1 text-display text-xs px-3 py-1.5 rounded-full bg-destructive text-destructive-foreground shadow">
@@ -2457,11 +2459,9 @@ function Arena({
           </div>
         ) : (
           <div className="w-full flex items-center justify-center gap-2">
-            {/* Left side: cups + phase/turn stacked */}
+            {/* Left side: cups + recipes stacked */}
             <div className="flex flex-col items-center gap-2 shrink-0">
-              {phaseBadge}
-              {timersBadge}
-              {turnBadge(true)}
+              {recipeQueue(true)}
               <div className="flex gap-1">
                 {cup1(true)}
                 {cup2(true)}
@@ -2471,8 +2471,12 @@ function Arena({
             {/* Center: board fills the height */}
             {boardEl}
 
-            {/* Right side: recipes */}
-            <div className="shrink-0">{recipeQueue(true)}</div>
+            {/* Right side: phase/turn */}
+            <div className="shrink-0 flex flex-col items-center gap-2">
+              {phaseBadge}
+              {timersBadge}
+              {turnBadge(true)}
+            </div>
           </div>
         )}
 
@@ -2494,7 +2498,11 @@ function Arena({
 
       <div className="w-full max-w-6xl grid grid-cols-[1fr,auto] gap-4 md:gap-6 items-start">
         <div className="flex flex-col items-center">
-          <div className="flex items-end gap-4 md:gap-6 mb-3">{recipeQueue(false)}</div>
+          <div className="flex items-end gap-4 md:gap-6 mb-3">
+            {phaseBadge}
+            {timersBadge}
+            {turnBadge(false)}
+          </div>
 
           <div className="flex items-start gap-3 md:gap-5 w-full justify-center">
             {cup1()}
@@ -2510,9 +2518,7 @@ function Arena({
         </div>
 
         <div className="flex flex-col items-center gap-3 self-center">
-          {phaseBadge}
-              {timersBadge}
-          {turnBadge(false)}
+          {recipeQueue(false)}
         </div>
       </div>
       {renderOverlays()}
