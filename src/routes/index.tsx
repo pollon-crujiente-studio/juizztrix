@@ -2370,16 +2370,7 @@ function Arena({
 
   const topBar = (
     <div className={`w-full ${mobile ? "" : "max-w-6xl"} flex items-start justify-between gap-3 mb-2 md:mb-3`}>
-      <div
-        className={`text-display ${mobile ? "text-xl" : "text-2xl md:text-3xl"}`}
-        style={{
-          background: "var(--gradient-juice)",
-          WebkitBackgroundClip: "text",
-          WebkitTextFillColor: "transparent",
-        }}
-      >
-        Fruitrix!
-      </div>
+      <div />
       <SettingsMenu
         open={menuOpen}
         onToggle={() => {
