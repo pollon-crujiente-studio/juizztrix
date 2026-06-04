@@ -726,30 +726,31 @@ export default function OnlineMatch(props: Props) {
           fruit={state.players[myPlayer!].fruit}
           compact={isMobile}
         />
-        <div className="text-display text-center flex-1 min-w-0">
-          <div className="text-xs opacity-60">{state.phase === "twilight" ? "☀️ Sunshine!" : "🌙 Golden Hour"}</div>
-          <div className={`${isMobile ? "text-sm" : "text-lg"} ${isMyTurn ? "text-primary font-bold" : "opacity-60"}`}>
-            {state.winner
-              ? state.winner === myPlayer
-                ? "🎉 ¡Has ganado!"
-                : "😢 Has perdido"
-              : isMyTurn
-                ? "Tu turno"
-                : "Turno del rival"}
+        <div className="flex-1 min-w-0 flex flex-row items-center justify-center gap-3 md:gap-4">
+          <div className="flex flex-col items-center gap-1">
+            <div className="text-display text-[10px] md:text-xs opacity-60">
+              {isMyTurn ? "Tuya" : "Rival"}
+            </div>
+            {state.sharedHand[0] && (
+              <RecipeCard
+                shape={isMyTurn && shape ? shape : state.sharedHand[0]}
+                color={fruitColor(state.players[state.current].fruit)}
+                selected={isMyTurn}
+                onRotate={isMyTurn ? handleRotate : undefined}
+                size={isMobile ? 12 : 18}
+              />
+            )}
           </div>
-          {state.winner && state.message && (
-            <div className="text-display text-[11px] md:text-xs opacity-80 mt-0.5">
-              {state.winner === myPlayer
-                ? (state.message === "Rival desconectado"
-                    ? "Tu rival no reconectó a tiempo"
-                    : state.message === "Abandono"
-                      ? "Tu rival abandonó la partida"
-                      : state.message)
-                : (state.message === "Rival desconectado"
-                    ? "No reconectaste a tiempo"
-                    : state.message === "Abandono"
-                      ? "Abandonaste la partida"
-                      : state.message)}
+          {state.sharedHand[1] && (
+            <div className="flex flex-col items-center gap-1">
+              <div className="text-display text-[10px] md:text-xs opacity-60">Siguiente</div>
+              <RecipeCard shape={state.sharedHand[1]} color="#888" size={isMobile ? 10 : 14} />
+            </div>
+          )}
+          {state.sharedHand[2] && (
+            <div className="flex flex-col items-center gap-1">
+              <div className="text-display text-[10px] md:text-xs opacity-60">Después</div>
+              <RecipeCard shape={state.sharedHand[2]} color="#aaa" size={isMobile ? 9 : 12} />
             </div>
           )}
         </div>
@@ -783,31 +784,30 @@ export default function OnlineMatch(props: Props) {
           opponentOrigin={showOpponentGhost ? opponentOrigin : null}
         />
 
-        <div className="glass-board rounded-2xl p-2 md:p-3 flex flex-row items-center justify-center gap-3 md:gap-4 w-full max-w-3xl">
-          <div className="flex flex-col items-center gap-1">
-            <div className="text-display text-[10px] md:text-xs opacity-60">
-              {isMyTurn ? "Tuya" : "Rival"}
-            </div>
-            {state.sharedHand[0] && (
-              <RecipeCard
-                shape={isMyTurn && shape ? shape : state.sharedHand[0]}
-                color={fruitColor(state.players[state.current].fruit)}
-                selected={isMyTurn}
-                onRotate={isMyTurn ? handleRotate : undefined}
-                size={isMobile ? 12 : 18}
-              />
-            )}
+        <div className="glass-board rounded-2xl p-2 md:p-3 text-display text-center w-full max-w-3xl">
+          <div className="text-xs opacity-60">{state.phase === "twilight" ? "☀️ Sunshine!" : "🌙 Golden Hour"}</div>
+          <div className={`${isMobile ? "text-sm" : "text-lg"} ${isMyTurn ? "text-primary font-bold" : "opacity-60"}`}>
+            {state.winner
+              ? state.winner === myPlayer
+                ? "🎉 ¡Has ganado!"
+                : "😢 Has perdido"
+              : isMyTurn
+                ? "Tu turno"
+                : "Turno del rival"}
           </div>
-          {state.sharedHand[1] && (
-            <div className="flex flex-col items-center gap-1">
-              <div className="text-display text-[10px] md:text-xs opacity-60">Siguiente</div>
-              <RecipeCard shape={state.sharedHand[1]} color="#888" size={isMobile ? 10 : 14} />
-            </div>
-          )}
-          {state.sharedHand[2] && (
-            <div className="flex flex-col items-center gap-1">
-              <div className="text-display text-[10px] md:text-xs opacity-60">Después</div>
-              <RecipeCard shape={state.sharedHand[2]} color="#aaa" size={isMobile ? 9 : 12} />
+          {state.winner && state.message && (
+            <div className="text-display text-[11px] md:text-xs opacity-80 mt-0.5">
+              {state.winner === myPlayer
+                ? (state.message === "Rival desconectado"
+                    ? "Tu rival no reconectó a tiempo"
+                    : state.message === "Abandono"
+                      ? "Tu rival abandonó la partida"
+                      : state.message)
+                : (state.message === "Rival desconectado"
+                    ? "No reconectaste a tiempo"
+                    : state.message === "Abandono"
+                      ? "Abandonaste la partida"
+                      : state.message)}
             </div>
           )}
         </div>
