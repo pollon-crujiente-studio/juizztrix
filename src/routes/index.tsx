@@ -722,13 +722,45 @@ function Home(props: {
         )}
 
         {stage === "options" && (
-          <div key="options" className={`${stageClass} w-full max-w-5xl flex flex-col items-center gap-2 md:gap-6 overflow-y-auto max-h-full pb-2`}>
-            <h2 className="text-display text-lg md:text-4xl text-center" style={{ color: "var(--primary)" }}>
+          <div key="options" className={`${stageClass} w-full max-w-5xl flex flex-col items-center gap-1.5 md:gap-3 max-h-full overflow-hidden`}>
+            <h2 className="text-display text-base md:text-2xl text-center" style={{ color: "var(--primary)" }}>
               Últimos ajustes ✨
             </h2>
 
+            <OptionsBlock
+              title={
+                props.isOnline
+                  ? "Elige tu fruta"
+                  : props.vsCpu
+                  ? "Elige vuestras frutas"
+                  : "Elegid vuestras frutas"
+              }
+            >
+              <div className={`grid ${props.isOnline ? "" : "md:grid-cols-2"} gap-3 md:gap-6 w-full`}>
+                <FruitPicker
+                  color="var(--player1)"
+                  value={props.p1Fruit}
+                  other={props.isOnline ? undefined : props.p2Fruit}
+                  onChange={props.setP1Fruit}
+                  nameValue={props.isOnline ? undefined : props.p1Name}
+                  onNameChange={props.isOnline ? undefined : props.setP1Name}
+                  nameLabel={props.isOnline ? "Tú" : "Jugador 1"}
+                />
+                {!props.isOnline && <FruitPicker
+                  color="var(--player2)"
+                  value={props.p2Fruit}
+                  other={props.p1Fruit}
+                  onChange={props.setP2Fruit}
+                  nameValue={props.vsCpu ? undefined : props.p2Name}
+                  onNameChange={props.vsCpu ? undefined : props.setP2Name}
+                  nameLabel={props.vsCpu ? `CPU · ${DIFFICULTY_LABELS[props.difficulty]}` : "Jugador 2"}
+                  readOnlyName={props.vsCpu}
+                />}
+              </div>
+            </OptionsBlock>
+
             {props.vsCpu && props.gameMode !== "sunset" && (
-              <OptionsBlock title="🎚️ Dificultad de la CPU">
+              <OptionsBlock title="Dificultad de la CPU">
                 <div className="grid grid-cols-2 md:grid-cols-5 gap-2 w-full">
                   {([0, 1, 2, 3, 4] as Difficulty[]).map((d) => (
                     <button
@@ -750,7 +782,7 @@ function Home(props: {
             )}
 
             {props.gameMode === "sunset" && !props.isOnline && (
-              <OptionsBlock title="📅 Día de la semana (Sunset Rush)">
+              <OptionsBlock title="Día de la semana (Sunset Rush)">
                 <div className="grid grid-cols-7 gap-2 w-full">
                   {([1, 2, 3, 4, 5, 6, 7] as SunsetDay[]).map((d) => (
                     <button
@@ -790,111 +822,68 @@ function Home(props: {
             )}
 
             {props.gameMode === "sunset" && props.isOnline && (
-              <OptionsBlock title="📅 Día de la semana (Sunset Rush)">
+              <OptionsBlock title="Día de la semana (Sunset Rush)">
                 <div className="text-display text-sm text-foreground/70">
                   El día se elige aleatoriamente al emparejar a los jugadores.
                 </div>
               </OptionsBlock>
             )}
 
-            <OptionsBlock
-              title={`🍉 ${
-                props.isOnline
-                  ? "Elige tu fruta"
-                  : props.vsCpu
-                  ? "Elige vuestras frutas"
-                  : "Elegid vuestras frutas"
-              }`}
-            >
-              <div className={`grid ${props.isOnline ? "" : "md:grid-cols-2"} gap-6 w-full`}>
-                <FruitPicker
-                  title={props.isOnline ? "Tú" : "Jugador 1"}
-                  color="var(--player1)"
-                  value={props.p1Fruit}
-                  other={props.isOnline ? undefined : props.p2Fruit}
-                  onChange={props.setP1Fruit}
-                />
-                {!props.isOnline && <FruitPicker
-                  title={props.vsCpu ? `CPU · ${DIFFICULTY_LABELS[props.difficulty]}` : "Jugador 2"}
-                  color="var(--player2)"
-                  value={props.p2Fruit}
-                  other={props.p1Fruit}
-                  onChange={props.setP2Fruit}
-                />}
-              </div>
-            </OptionsBlock>
-
-            {!props.isOnline && (
-              <OptionsBlock title="✏️ Vuestros nombres (¡puedes cambiarlos!)">
-                <div className={`grid ${props.vsCpu ? "" : "md:grid-cols-2"} gap-3 w-full`}>
-                  <NameField
-                    color="var(--player1)"
-                    label="Jugador 1"
-                    value={props.p1Name}
-                    onChange={props.setP1Name}
-                  />
-                  {!props.vsCpu && (
-                    <NameField
-                      color="var(--player2)"
-                      label="Jugador 2"
-                      value={props.p2Name}
-                      onChange={props.setP2Name}
-                    />
-                  )}
-                </div>
-              </OptionsBlock>
-            )}
-
-            <OptionsBlock title="🖼️ Elige escenario">
-              <div className="grid grid-cols-2 gap-3 w-full max-w-md">
-                {(
-                  [
-                    { v: "real" as const, label: "Real", desc: "Foto realista del escenario" },
-                    { v: "mosaic" as const, label: "Mosaic", desc: "Mosaico artístico del escenario" },
-                  ]
-                ).map(({ v, label, desc }) => (
-                  <button
-                    key={v}
-                    onClick={() => props.setScenario(v)}
-                    className={`text-display px-4 py-3 rounded-2xl text-left transition-all ${
-                      props.scenario === v
-                        ? "bg-accent ring-2 ring-foreground/30 scale-[1.03] shadow"
-                        : "bg-white/70 hover:bg-white"
-                    }`}
-                  >
-                    <div className="text-base">{label}</div>
-                    <div className="text-[11px] opacity-60 leading-tight mt-0.5">{desc}</div>
-                  </button>
-                ))}
-              </div>
-              <div className="mt-3 w-full max-w-md">
-                <div className="text-display text-xs opacity-70 mb-1.5">Día (escenario)</div>
-                <div className="grid grid-cols-7 gap-1.5">
-                  {([1,2,3,4,5,6,7] as SceneDay[]).map((d) => {
-                    const enabled = AVAILABLE_SCENE_DAYS.includes(d);
-                    return (
+            <OptionsBlock title="Elige escenario">
+              <div className="flex flex-col md:flex-row gap-3 w-full items-start">
+                <div className="flex-1 min-w-0 w-full">
+                  <div className="grid grid-cols-2 gap-2 md:gap-3 w-full">
+                    {(
+                      [
+                        { v: "real" as const, label: "Real", desc: "Foto realista del escenario" },
+                        { v: "mosaic" as const, label: "Mosaic", desc: "Mosaico artístico del escenario" },
+                      ]
+                    ).map(({ v, label, desc }) => (
                       <button
-                        key={d}
-                        disabled={!enabled}
-                        onClick={() => enabled && props.setSceneDay(d)}
-                        title={SCENE_DAY_LABELS[d] + (enabled ? "" : " · próximamente")}
-                        className={`text-display text-[11px] py-1.5 rounded-xl transition-all ${
-                          props.sceneDay === d
-                            ? "bg-accent ring-2 ring-foreground/30 scale-[1.04] shadow"
-                            : enabled
-                              ? "bg-white/70 hover:bg-white"
-                              : "bg-white/30 opacity-50 cursor-not-allowed"
+                        key={v}
+                        onClick={() => props.setScenario(v)}
+                        className={`text-display px-3 py-2 rounded-2xl text-left transition-all ${
+                          props.scenario === v
+                            ? "bg-accent ring-2 ring-foreground/30 scale-[1.03] shadow"
+                            : "bg-white/70 hover:bg-white"
                         }`}
                       >
-                        {SCENE_DAY_LABELS[d].slice(0,3)}
+                        <div className="text-sm md:text-base">{label}</div>
+                        <div className="text-[10px] md:text-[11px] opacity-60 leading-tight mt-0.5">{desc}</div>
                       </button>
-                    );
-                  })}
+                    ))}
+                  </div>
+                  <div className="mt-2 w-full">
+                    <div className="text-display text-[11px] opacity-70 mb-1">Día (escenario)</div>
+                    <div className="grid grid-cols-7 gap-1">
+                      {([1,2,3,4,5,6,7] as SceneDay[]).map((d) => {
+                        const enabled = AVAILABLE_SCENE_DAYS.includes(d);
+                        return (
+                          <button
+                            key={d}
+                            disabled={!enabled}
+                            onClick={() => enabled && props.setSceneDay(d)}
+                            title={SCENE_DAY_LABELS[d] + (enabled ? "" : " · próximamente")}
+                            className={`text-display text-[10px] py-1 rounded-lg transition-all ${
+                              props.sceneDay === d
+                                ? "bg-accent ring-2 ring-foreground/30 scale-[1.04] shadow"
+                                : enabled
+                                  ? "bg-white/70 hover:bg-white"
+                                  : "bg-white/30 opacity-50 cursor-not-allowed"
+                            }`}
+                          >
+                            {SCENE_DAY_LABELS[d].slice(0,3)}
+                          </button>
+                        );
+                      })}
+                    </div>
+                  </div>
                 </div>
+                <ScenarioThumbnail day={props.sceneDay} variant={props.scenario} />
               </div>
             </OptionsBlock>
 
-            <OptionsBlock title="🎲 Elige el tablero">
+            <OptionsBlock title="Elige el tablero">
               <div className="grid grid-cols-3 gap-3 md:gap-5 w-full max-w-2xl">
                 {(
                   [
