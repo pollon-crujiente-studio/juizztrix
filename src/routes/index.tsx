@@ -1243,8 +1243,11 @@ function FruitPicker({
                   style={{
                     transform: `translate3d(${x}px, 0, ${z}px) rotateY(${-theta}deg) scale(${scale})`,
                     opacity: taken ? 0.2 : opacity,
-                    background: isCenter ? "var(--accent, oklch(0.95 0.06 95))" : "oklch(1 0 0 / 0.55)",
-                    boxShadow: isCenter ? "0 8px 22px rgba(0,0,0,0.22)" : "0 2px 6px rgba(0,0,0,0.08)",
+                    background: isCenter ? "oklch(1 0 0 / 0.18)" : "oklch(1 0 0 / 0.55)",
+                    backdropFilter: isCenter ? "blur(6px)" : undefined,
+                    WebkitBackdropFilter: isCenter ? "blur(6px)" : undefined,
+                    border: isCenter ? "1px solid oklch(1 0 0 / 0.45)" : undefined,
+                    boxShadow: isCenter ? "0 8px 22px rgba(0,0,0,0.18), inset 0 0 18px oklch(1 0 0 / 0.25)" : "0 2px 6px rgba(0,0,0,0.08)",
                     zIndex: 100 + Math.round(depth * 100),
                     cursor: taken ? "not-allowed" : isCenter ? "default" : "pointer",
                   }}
