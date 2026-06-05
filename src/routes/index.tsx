@@ -110,9 +110,37 @@ const GAME_MODE_LABELS: Record<GameMode, string> = {
 
 function OptionsBlock({ title, children }: { title: string; children: ReactNode }) {
   return (
-    <div className="anim-float-in glass-board rounded-2xl md:rounded-3xl p-2 md:p-5 w-full">
-      <div className="text-display text-xs md:text-base text-foreground/80 mb-1 md:mb-3">{title}</div>
+    <div className="anim-float-in glass-board rounded-2xl md:rounded-3xl p-2 md:p-3 w-full">
+      <div className="text-display text-xs md:text-sm text-foreground/80 mb-1 md:mb-2">{title}</div>
       {children}
+    </div>
+  );
+}
+
+function ScenarioThumbnail({ day, variant }: { day: SceneDay; variant: Scenario }) {
+  const [orientation, setOrientation] = useState<"vertical" | "horizontal">(() => {
+    if (typeof window === "undefined") return "horizontal";
+    return window.innerHeight > window.innerWidth ? "vertical" : "horizontal";
+  });
+  useEffect(() => {
+    const update = () =>
+      setOrientation(window.innerHeight > window.innerWidth ? "vertical" : "horizontal");
+    window.addEventListener("resize", update);
+    return () => window.removeEventListener("resize", update);
+  }, []);
+  const url = getSceneImage(day, variant, orientation, "sunshine");
+  return (
+    <div
+      className="shrink-0 rounded-2xl overflow-hidden border border-white/40 shadow-md bg-black/30"
+      style={{ width: 132, height: 88 }}
+    >
+      {url ? (
+        <img src={url} alt="" className="w-full h-full object-cover" draggable={false} />
+      ) : (
+        <div className="w-full h-full grid place-items-center text-[10px] text-white/70">
+          Sin imagen
+        </div>
+      )}
     </div>
   );
 }
