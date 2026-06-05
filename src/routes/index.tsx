@@ -788,7 +788,7 @@ function Home(props: {
             </OptionsBlock>
 
             {props.vsCpu && props.gameMode !== "sunset" && (
-              <OptionsBlock title="Dificultad de la CPU">
+              <OptionsBlock title="Dificultad">
                 <div className="grid grid-cols-2 md:grid-cols-5 gap-2 w-full">
                   {([0, 1, 2, 3, 4] as Difficulty[]).map((d) => (
                     <button
@@ -800,9 +800,8 @@ function Home(props: {
                           : "bg-white/70 hover:bg-white"
                       }`}
                     >
-                      <div className="text-xs opacity-60">Nivel {d}</div>
+                      <div className="text-xs opacity-60">Nivel {d + 1}</div>
                       <div className="text-sm leading-tight">{DIFFICULTY_LABELS[d]}</div>
-                      <div className="text-[10px] opacity-60 leading-tight mt-0.5">{DIFFICULTY_DESC[d]}</div>
                     </button>
                   ))}
                 </div>

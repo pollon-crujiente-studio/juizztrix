@@ -5,11 +5,11 @@ import { rotateCW } from "./tetrominoes";
 export type Difficulty = 0 | 1 | 2 | 3 | 4;
 
 export const DIFFICULTY_LABELS: Record<Difficulty, string> = {
-  0: "Pinche Aprendiz",
-  1: "Ayudante de Cocina",
+  0: "Aprendiz",
+  1: "Ayudante",
   2: "Barman con Estilo",
   3: "Mixólogo Experto",
-  4: "Gran Maestro Fruitrix",
+  4: "Gran Maestro JuizzTrix!",
 };
 
 export const DIFFICULTY_DESC: Record<Difficulty, string> = {
