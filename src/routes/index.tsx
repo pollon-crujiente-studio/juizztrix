@@ -57,6 +57,7 @@ import { SceneBackground } from "@/components/SceneBackground";
 import {
   AVAILABLE_SCENE_DAYS,
   SCENE_DAY_LABELS,
+  getSceneImage,
   type SceneDay,
 } from "@/lib/scenarios";
 
