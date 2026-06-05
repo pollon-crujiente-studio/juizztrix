@@ -1105,13 +1105,21 @@ function FruitPicker({
   other,
   onChange,
   bursting,
+  nameValue,
+  onNameChange,
+  nameLabel,
+  readOnlyName,
 }: {
-  title: string;
+  title?: string;
   color: string;
   value: FruitId;
   other?: FruitId;
   onChange: (f: FruitId) => void;
   bursting?: boolean;
+  nameValue?: string;
+  onNameChange?: (v: string) => void;
+  nameLabel?: string;
+  readOnlyName?: boolean;
 }) {
   const fruits = ALL_FRUITS;
   const currentIdx = Math.max(0, fruits.indexOf(value));
@@ -1161,11 +1169,28 @@ function FruitPicker({
   const radius = 120; // px (depth of ring)
 
   return (
-    <div className="glass-board rounded-3xl p-3 md:p-5">
-      <div className="flex items-center gap-2 mb-2">
-        <div className="w-3 h-3 rounded-full" style={{ background: color }} />
-        <div className="text-display text-base md:text-lg flex-1 truncate">{title}</div>
-      </div>
+    <div className="glass-board rounded-3xl p-2 md:p-4">
+      {nameValue !== undefined && onNameChange && !readOnlyName ? (
+        <label className="flex items-center gap-2 px-3 py-1.5 mb-2 rounded-2xl bg-white/70 hover:bg-white transition-colors shadow-inner cursor-text border-2 border-dashed border-foreground/15 focus-within:border-solid focus-within:border-accent">
+          <span className="w-3 h-3 rounded-full shrink-0" style={{ background: color }} />
+          <span className="text-display text-[10px] uppercase tracking-wider opacity-60 shrink-0">
+            {nameLabel}
+          </span>
+          <input
+            value={nameValue}
+            onChange={(e) => onNameChange(e.target.value)}
+            maxLength={24}
+            placeholder="Tu nombre…"
+            className="text-display text-sm md:text-base bg-transparent outline-none flex-1 min-w-0"
+          />
+          <span aria-hidden className="text-foreground/40 text-xs">✏️</span>
+        </label>
+      ) : (
+        <div className="flex items-center gap-2 mb-2">
+          <div className="w-3 h-3 rounded-full" style={{ background: color }} />
+          <div className="text-display text-sm md:text-base flex-1 truncate">{nameLabel ?? title}</div>
+        </div>
+      )}
       {/* 3D circular carousel */}
       <div
         className="flex items-center justify-center gap-1 md:gap-2 select-none"
@@ -1180,7 +1205,7 @@ function FruitPicker({
           ‹
         </button>
         <div
-          className="relative flex-1 h-28 md:h-32 touch-pan-y"
+          className="relative flex-1 h-24 md:h-28 touch-pan-y"
           style={{ perspective: "700px" }}
           onTouchStart={onTouchStart}
           onTouchMove={onTouchMove}
