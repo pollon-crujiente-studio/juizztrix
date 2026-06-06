@@ -2404,6 +2404,39 @@ function Arena({
     </div>
   );
 
+  // Horizontal recipe row used in mobile: the three recipes side by side,
+  // smaller so they always fit without vertical scroll.
+  const recipeQueueMobileRow = (
+    <div className="glass-board rounded-[2rem] px-2 py-1.5 flex items-center justify-center gap-1.5 w-full">
+      <RecipeCard
+        shape={shapeOverride[0] ?? currentHand[0]}
+        selected
+        onRotate={handleRotate}
+        color={fruitColor(state.players[upcomingPlayers[0]].fruit)}
+        size={12}
+      />
+      {currentHand.slice(1, 3).map((shape, i) => (
+        <div key={i} className="opacity-85">
+          <RecipeCard
+            shape={shape}
+            color={fruitColor(state.players[upcomingPlayers[i + 1]].fruit)}
+            size={12}
+            disabled
+          />
+        </div>
+      ))}
+    </div>
+  );
+
+  // Mobile top badges: phase ON TOP of turn, both centered. Turn badge stays
+  // in a fixed centered slot so it never shifts when the active player changes.
+  const topBadgesMobile = (
+    <div className="w-full flex flex-col items-center gap-1.5 mb-1">
+      {phaseBadge}
+      {turnBadge(true)}
+    </div>
+  );
+
   // ----- Mobile-specific board sizing -----
   // Portrait: full viewport width minus a tiny padding (also bounded by ~55% height).
   // Landscape: full viewport height minus space reserved for top bar + a small margin.
@@ -2507,17 +2540,15 @@ function Arena({
 
         {orientation === "portrait" ? (
           <div className="w-full flex flex-col items-center gap-2">
-            {/* Cups + recipes ABOVE the board */}
+            {/* Recipes — horizontal row at the top */}
+            {recipeQueueMobileRow}
+
+            {/* Cups on the sides, phase + turn centered above the board */}
             <div className="w-full flex items-start justify-between gap-2 px-1">
               {cup1(true)}
-              <div className="flex flex-col items-center gap-1.5 flex-1">
-                {recipeQueue(false)}
-              </div>
+              <div className="flex-1 flex justify-center">{topBadgesMobile}</div>
               {cup2(true)}
             </div>
-
-            {/* Phase centered + turn left/right ABOVE the board */}
-            {topBadgesRow(true)}
 
             {/* Board — full width */}
             {boardEl}
@@ -2532,7 +2563,7 @@ function Arena({
           <div className="w-full flex items-center justify-center gap-2">
             {/* Left side: cups + recipes stacked */}
             <div className="flex flex-col items-center gap-2 shrink-0">
-              {recipeQueue(true)}
+              {recipeQueueMobileRow}
               <div className="flex gap-1">
                 {cup1(true)}
                 {cup2(true)}
@@ -2541,7 +2572,7 @@ function Arena({
 
             {/* Center: phase/turn row above board */}
             <div className="flex flex-col items-center gap-1.5">
-              {topBadgesRow(true)}
+              {topBadgesMobile}
               {boardEl}
             </div>
           </div>
