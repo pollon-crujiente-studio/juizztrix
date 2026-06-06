@@ -2540,17 +2540,15 @@ function Arena({
 
         {orientation === "portrait" ? (
           <div className="w-full flex flex-col items-center gap-2">
-            {/* Cups + recipes ABOVE the board */}
+            {/* Recipes — horizontal row at the top */}
+            {recipeQueueMobileRow}
+
+            {/* Cups on the sides, phase + turn centered above the board */}
             <div className="w-full flex items-start justify-between gap-2 px-1">
               {cup1(true)}
-              <div className="flex flex-col items-center gap-1.5 flex-1">
-                {recipeQueue(false)}
-              </div>
+              <div className="flex-1 flex justify-center">{topBadgesMobile}</div>
               {cup2(true)}
             </div>
-
-            {/* Phase centered + turn left/right ABOVE the board */}
-            {topBadgesRow(true)}
 
             {/* Board — full width */}
             {boardEl}
@@ -2565,7 +2563,7 @@ function Arena({
           <div className="w-full flex items-center justify-center gap-2">
             {/* Left side: cups + recipes stacked */}
             <div className="flex flex-col items-center gap-2 shrink-0">
-              {recipeQueue(true)}
+              {recipeQueueMobileRow}
               <div className="flex gap-1">
                 {cup1(true)}
                 {cup2(true)}
@@ -2574,7 +2572,7 @@ function Arena({
 
             {/* Center: phase/turn row above board */}
             <div className="flex flex-col items-center gap-1.5">
-              {topBadgesRow(true)}
+              {topBadgesMobile}
               {boardEl}
             </div>
           </div>
