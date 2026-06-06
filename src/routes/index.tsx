@@ -2404,6 +2404,39 @@ function Arena({
     </div>
   );
 
+  // Horizontal recipe row used in mobile: the three recipes side by side,
+  // smaller so they always fit without vertical scroll.
+  const recipeQueueMobileRow = (
+    <div className="glass-board rounded-[2rem] px-2 py-1.5 flex items-center justify-center gap-1.5 w-full">
+      <RecipeCard
+        shape={shapeOverride[0] ?? currentHand[0]}
+        selected
+        onRotate={handleRotate}
+        color={fruitColor(state.players[upcomingPlayers[0]].fruit)}
+        size={12}
+      />
+      {currentHand.slice(1, 3).map((shape, i) => (
+        <div key={i} className="opacity-85">
+          <RecipeCard
+            shape={shape}
+            color={fruitColor(state.players[upcomingPlayers[i + 1]].fruit)}
+            size={12}
+            disabled
+          />
+        </div>
+      ))}
+    </div>
+  );
+
+  // Mobile top badges: phase ON TOP of turn, both centered. Turn badge stays
+  // in a fixed centered slot so it never shifts when the active player changes.
+  const topBadgesMobile = (
+    <div className="w-full flex flex-col items-center gap-1.5 mb-1">
+      {phaseBadge}
+      {turnBadge(true)}
+    </div>
+  );
+
   // ----- Mobile-specific board sizing -----
   // Portrait: full viewport width minus a tiny padding (also bounded by ~55% height).
   // Landscape: full viewport height minus space reserved for top bar + a small margin.
