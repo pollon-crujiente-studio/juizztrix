@@ -2275,23 +2275,28 @@ function Arena({
     </div>
   );
 
+  const phaseLabel =
+    gameMode === "sunset"
+      ? `🌇 Sunset Rush · Día ${sunsetDay}`
+      : gameMode === "rainbow"
+      ? state.phase === "twilight"
+        ? "🌈 Sunshine!"
+        : "🌈 Rainbow Hour"
+      : state.phase === "twilight"
+      ? "☀️ Sunshine!"
+      : "🌇 Golden Hour";
   const phaseBadge = (
     <div
-      className={`text-display px-3 py-1 rounded-full text-xs sm:text-sm shadow ${
-        state.phase === "twilight"
-          ? "bg-secondary text-secondary-foreground"
-          : "bg-primary text-primary-foreground"
-      }`}
+      className="text-display rounded-full glass-board text-center whitespace-nowrap px-5 py-2 md:px-7 md:py-2.5 text-sm md:text-lg"
+      style={{
+        background:
+          state.phase === "twilight"
+            ? "color-mix(in oklab, var(--secondary) 45%, white 55%)"
+            : "color-mix(in oklab, var(--primary) 45%, white 55%)",
+        border: "2px solid rgba(255,255,255,0.7)",
+      }}
     >
-      {gameMode === "sunset"
-        ? `🌇 Sunset Rush · Día ${sunsetDay}`
-        : gameMode === "rainbow"
-        ? state.phase === "twilight"
-          ? "🌈 Sunshine!"
-          : "🌈 Rainbow Hour"
-        : state.phase === "twilight"
-        ? "☀️ Sunshine!"
-        : "🌇 Golden Hour"}
+      {phaseLabel}
     </div>
   );
 
@@ -2317,19 +2322,22 @@ function Arena({
       </div>
     </div>
   ) : null;
+  const TURN_W = 168;
+  const TURN_W_COMPACT = 132;
   const turnBadge = (compact = false) => (
     <div
-      className={`text-display ${
-        compact ? "text-sm px-3 py-1" : "text-base md:text-lg px-5 py-2"
-      } rounded-full shadow-md text-center`}
+      className={`text-display rounded-full glass-board text-center ${
+        compact ? "text-xs px-3 py-1.5" : "text-sm md:text-base px-4 py-2"
+      }`}
       style={{
-        background: `color-mix(in oklab, ${playerColor} 30%, white)`,
+        width: compact ? TURN_W_COMPACT : TURN_W,
+        background: `color-mix(in oklab, ${playerColor} 25%, white)`,
         border: `2px solid ${playerColor}`,
       }}
     >
       <div className="text-[10px] sm:text-xs opacity-70 leading-tight">Turno de</div>
       <div className="flex items-center justify-center gap-1.5 leading-tight">
-        <b>{playerName(state.current)}</b>
+        <b className="truncate">{playerName(state.current)}</b>
         <FruitSliceInline fruit={state.players[state.current].fruit} />
       </div>
       {cpuPlayer && (
@@ -2347,37 +2355,51 @@ function Arena({
       )}
     </div>
   );
-
-  const recipeQueue = (compact = false) => (
-    <div className={`flex ${compact ? "flex-col" : "items-end"} gap-2 ${compact ? "" : "md:gap-6"}`}>
-      <div className="flex flex-col items-center">
-        <div className="text-display text-[10px] sm:text-xs text-foreground/60 uppercase tracking-wider mb-1">
-          Receta
-        </div>
-        <RecipeCard
-          shape={shapeOverride[0] ?? currentHand[0]}
-          selected
-          onRotate={handleRotate}
-          color={fruitColor(state.players[state.current].fruit)}
-          size={compact ? 18 : 22}
-        />
+  const turnSlot = (compact = false) =>
+    state.current === 1 ? turnBadge(compact) : (
+      <div style={{ width: compact ? TURN_W_COMPACT : TURN_W }} aria-hidden />
+    );
+  const turnSlotRight = (compact = false) =>
+    state.current === 2 ? turnBadge(compact) : (
+      <div style={{ width: compact ? TURN_W_COMPACT : TURN_W }} aria-hidden />
+    );
+  const topBadgesRow = (compact = false) => (
+    <div className="w-full flex items-start justify-between gap-2 mb-2 md:mb-3">
+      {turnSlot(compact)}
+      <div className="flex flex-col items-center gap-1.5 flex-1 min-w-0">
+        {phaseBadge}
+        {timersBadge}
       </div>
-      <div className="flex flex-col items-center">
-        <div className="text-display text-[9px] sm:text-[10px] text-foreground/50 uppercase tracking-wider mb-1">
-          Siguientes
-        </div>
-        <div className="flex items-end gap-2">
-          {currentHand.slice(1, 3).map((shape, i) => (
-            <div key={i} className="opacity-70">
-              <RecipeCard
-                shape={shape}
-                color={fruitColor(state.players[state.current].fruit)}
-                size={compact ? 11 : 14}
-                disabled
-              />
-            </div>
-          ))}
-        </div>
+      {turnSlotRight(compact)}
+    </div>
+  );
+
+  const otherPlayer: 1 | 2 = state.current === 1 ? 2 : 1;
+  const upcomingPlayers: (1 | 2)[] = [state.current, otherPlayer, state.current];
+  const recipeQueue = (compact = false) => (
+    <div
+      className={`glass-board rounded-[2rem] p-2.5 md:p-3 flex ${
+        compact ? "flex-col" : "items-center"
+      } gap-2 md:gap-3`}
+    >
+      <RecipeCard
+        shape={shapeOverride[0] ?? currentHand[0]}
+        selected
+        onRotate={handleRotate}
+        color={fruitColor(state.players[upcomingPlayers[0]].fruit)}
+        size={compact ? 16 : 22}
+      />
+      <div className={`flex ${compact ? "flex-row" : "flex-col"} gap-1.5 md:gap-2`}>
+        {currentHand.slice(1, 3).map((shape, i) => (
+          <div key={i} className="opacity-85">
+            <RecipeCard
+              shape={shape}
+              color={fruitColor(state.players[upcomingPlayers[i + 1]].fruit)}
+              size={compact ? 10 : 13}
+              disabled
+            />
+          </div>
+        ))}
       </div>
     </div>
   );
@@ -2494,15 +2516,11 @@ function Arena({
               {cup2(true)}
             </div>
 
+            {/* Phase centered + turn left/right ABOVE the board */}
+            {topBadgesRow(true)}
+
             {/* Board — full width */}
             {boardEl}
-
-            {/* Phase/turn BELOW */}
-            <div className="mt-1 flex flex-col items-center gap-1.5">
-              {phaseBadge}
-              {timersBadge}
-              {turnBadge(true)}
-            </div>
 
             {error && (
               <div className="mt-1 text-display text-xs px-3 py-1.5 rounded-full bg-destructive text-destructive-foreground shadow">
@@ -2521,14 +2539,10 @@ function Arena({
               </div>
             </div>
 
-            {/* Center: board fills the height */}
-            {boardEl}
-
-            {/* Right side: phase/turn */}
-            <div className="shrink-0 flex flex-col items-center gap-2">
-              {phaseBadge}
-              {timersBadge}
-              {turnBadge(true)}
+            {/* Center: phase/turn row above board */}
+            <div className="flex flex-col items-center gap-1.5">
+              {topBadgesRow(true)}
+              {boardEl}
             </div>
           </div>
         )}
@@ -2551,11 +2565,7 @@ function Arena({
 
       <div className="w-full max-w-6xl grid grid-cols-[1fr,auto] gap-4 md:gap-6 items-start">
         <div className="flex flex-col items-center">
-          <div className="flex items-end gap-4 md:gap-6 mb-3">
-            {phaseBadge}
-            {timersBadge}
-            {turnBadge(false)}
-          </div>
+          {topBadgesRow(false)}
 
           <div className="flex items-start gap-3 md:gap-5 w-full justify-center">
             {cup1()}
