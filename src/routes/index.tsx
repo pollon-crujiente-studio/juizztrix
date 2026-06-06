@@ -2364,13 +2364,13 @@ function Arena({
       <div style={{ width: compact ? TURN_W_COMPACT : TURN_W }} aria-hidden />
     );
   const topBadgesRow = (compact = false) => (
-    <div className="w-full grid grid-cols-3 items-start gap-2 mb-2 md:mb-3">
-      <div className="justify-self-start">{turnSlot(compact)}</div>
-      <div className="justify-self-center flex flex-col items-center gap-1.5">
+    <div className="w-full flex items-start justify-between gap-2 mb-2 md:mb-3">
+      {turnSlot(compact)}
+      <div className="flex flex-col items-center gap-1.5 flex-1 min-w-0">
         {phaseBadge}
         {timersBadge}
       </div>
-      <div className="justify-self-end">{turnSlotRight(compact)}</div>
+      {turnSlotRight(compact)}
     </div>
   );
 
