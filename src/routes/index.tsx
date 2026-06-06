@@ -2332,9 +2332,17 @@ function Arena({
         <b>{playerName(state.current)}</b>
         <FruitSliceInline fruit={state.players[state.current].fruit} />
       </div>
-      {isCpuTurn && (
-        <div className="text-[10px] sm:text-xs opacity-80 mt-0.5">
-          {cpuThinking ? "🤖 pensando…" : "🤖"}
+      {cpuPlayer && (
+        <div
+          className="text-[10px] sm:text-xs mt-0.5 leading-tight"
+          style={{
+            opacity: isCpuTurn ? 0.8 : 0,
+            visibility: isCpuTurn ? "visible" : "hidden",
+          }}
+        >
+          <span className="inline-block" style={{ minWidth: "7ch" }}>
+            {isCpuTurn && !cpuThinking ? "🤖" : "🤖 pensando…"}
+          </span>
         </div>
       )}
     </div>
