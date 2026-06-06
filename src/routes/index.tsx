@@ -2516,15 +2516,11 @@ function Arena({
               {cup2(true)}
             </div>
 
+            {/* Phase centered + turn left/right ABOVE the board */}
+            {topBadgesRow(true)}
+
             {/* Board — full width */}
             {boardEl}
-
-            {/* Phase/turn BELOW */}
-            <div className="mt-1 flex flex-col items-center gap-1.5">
-              {phaseBadge}
-              {timersBadge}
-              {turnBadge(true)}
-            </div>
 
             {error && (
               <div className="mt-1 text-display text-xs px-3 py-1.5 rounded-full bg-destructive text-destructive-foreground shadow">
@@ -2543,14 +2539,10 @@ function Arena({
               </div>
             </div>
 
-            {/* Center: board fills the height */}
-            {boardEl}
-
-            {/* Right side: phase/turn */}
-            <div className="shrink-0 flex flex-col items-center gap-2">
-              {phaseBadge}
-              {timersBadge}
-              {turnBadge(true)}
+            {/* Center: phase/turn row above board */}
+            <div className="flex flex-col items-center gap-1.5">
+              {topBadgesRow(true)}
+              {boardEl}
             </div>
           </div>
         )}
@@ -2573,11 +2565,7 @@ function Arena({
 
       <div className="w-full max-w-6xl grid grid-cols-[1fr,auto] gap-4 md:gap-6 items-start">
         <div className="flex flex-col items-center">
-          <div className="flex items-end gap-4 md:gap-6 mb-3">
-            {phaseBadge}
-            {timersBadge}
-            {turnBadge(false)}
-          </div>
+          {topBadgesRow(false)}
 
           <div className="flex items-start gap-3 md:gap-5 w-full justify-center">
             {cup1()}
