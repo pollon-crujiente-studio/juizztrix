@@ -2540,9 +2540,6 @@ function Arena({
 
         {orientation === "portrait" ? (
           <div className="w-full flex flex-col items-center gap-2">
-            {/* Recipes — horizontal row at the top */}
-            {recipeQueueMobileRow}
-
             {/* Cups on the sides, phase + turn centered above the board */}
             <div className="w-full flex items-start justify-between gap-2 px-1">
               {cup1(true)}
@@ -2552,6 +2549,9 @@ function Arena({
 
             {/* Board — full width */}
             {boardEl}
+
+            {/* Recipes — horizontal row below the board */}
+            {recipeQueueMobileRow}
 
             {error && (
               <div className="mt-1 text-display text-xs px-3 py-1.5 rounded-full bg-destructive text-destructive-foreground shadow">
