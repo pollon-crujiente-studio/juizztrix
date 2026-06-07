@@ -46,8 +46,12 @@ const SCENES: Partial<Record<SceneDay, DayMap>> = {
     },
     mosaic: {
       vertical: {
-        sunshine: sunshineMosaicV.url,
-        sunset: sunsetMosaicV.url,
+        // NOTE: the uploaded vertical mosaic assets were mislabeled — the file
+        // named "sunshine" is actually the dusk image, and the file named
+        // "sunset" is the bright daylight image. Swap them at the mapping
+        // layer so the visible phase matches the game phase.
+        sunshine: sunsetMosaicV.url,
+        sunset: sunshineMosaicV.url,
         night: nightMosaicV.url,
       },
       horizontal: {
