@@ -1,4 +1,4 @@
-import { useEffect, useRef, useState } from "react";
+import { memo, useEffect, useMemo, useRef, useState } from "react";
 import type { Board, FruitId, GameState, TetroShape } from "@/game/types";
 import { SIZE, canPlace, getPlacementCells } from "@/game/engine";
 import { shapeBounds } from "@/game/tetrominoes";
@@ -35,6 +35,181 @@ interface Props {
   opponentOrigin?: { x: number; y: number } | null;
 }
 
+type PreviewKind = "intense" | "dark" | "forbidden";
+
+const CELL_INDEXES = Array.from({ length: SIZE * SIZE }, (_, i) => i);
+
+const GLASS_CELL_STYLE: React.CSSProperties = {
+  background: "oklch(1 0 0 / 0.35)",
+  border: "1.5px solid oklch(1 0 0 / 0.6)",
+  boxShadow: "inset 0 -2px 0 oklch(0 0 0 / 0.05), inset 0 2px 0 oklch(1 0 0 / 0.5)",
+};
+const PLAIN_CELL_STYLE: React.CSSProperties = { borderWidth: "1.5px", borderStyle: "solid" };
+
+/** Decorative bubbles behind the board. Never changes, so it renders once. */
+const BoardBubbles = memo(function BoardBubbles() {
+  const [count] = useState(() =>
+    typeof window !== "undefined" && window.innerWidth < 768 ? 6 : 14,
+  );
+  return (
+    <div
+      className="absolute inset-0 overflow-hidden rounded-3xl pointer-events-none"
+      style={{ contain: "strict" }}
+    >
+      {Array.from({ length: count }).map((_, i) => (
+        <div
+          key={i}
+          className="absolute rounded-full bg-white/40"
+          style={{
+            width: 8 + (i % 4) * 6,
+            height: 8 + (i % 4) * 6,
+            left: `${(i * 73) % 95}%`,
+            bottom: -20,
+            willChange: "transform, opacity",
+            transform: "translateZ(0)",
+            animation: `bubble-rise ${6 + (i % 5)}s linear ${i * 0.4}s infinite`,
+          }}
+        />
+      ))}
+    </div>
+  );
+});
+
+interface CellProps {
+  x: number;
+  y: number;
+  fruit: FruitId | null;
+  owner: 1 | 2 | null;
+  skin: BoardSkin;
+  previewKind: PreviewKind | null;
+  previewStyle: PreviewStyle;
+  stripeColor: string | null;
+  stripeAngle: string;
+  dropping: boolean;
+  phaseFlip: boolean;
+  /** Color of the squeeze splash while this cell is being flipped, else null. */
+  flipColor: string | null;
+  clearingFruit: FruitId | null;
+  /** Color of the rival's ghost piece over this cell, else null. */
+  opponentColor: string | null;
+  fruitSize: number;
+}
+
+/**
+ * One board square. Every prop is a primitive, so React.memo skips the 40+
+ * squares that did not change when the shadow moves.
+ */
+const BoardCell = memo(function BoardCell({
+  x,
+  y,
+  fruit,
+  owner,
+  skin,
+  previewKind,
+  previewStyle,
+  stripeColor,
+  stripeAngle,
+  dropping,
+  phaseFlip,
+  flipColor,
+  clearingFruit,
+  opponentColor,
+  fruitSize,
+}: CellProps) {
+  const isPreview = previewKind !== null;
+  const overlapsExisting = isPreview && fruit !== null;
+  const blink = previewKind === "forbidden" ? "preview-blink" : "";
+  return (
+    <div
+      data-cell={`${x},${y}`}
+      className={`aspect-square rounded-lg relative flex items-center justify-center ${
+        !isPreview && skin !== "glass" ? "cell-base" : ""
+      }`}
+      style={skin === "glass" ? GLASS_CELL_STYLE : PLAIN_CELL_STYLE}
+    >
+      {fruit && (
+        <div
+          className={`relative ${dropping ? "animate-fruit-drop" : "animate-pop-in"} ${
+            phaseFlip ? "animate-phase-flip" : ""
+          }`}
+          style={{
+            animationDelay: phaseFlip ? `${((x + y) % 5) * 60}ms` : undefined,
+            opacity: overlapsExisting ? 0.5 : undefined,
+            transition: "opacity 120ms ease-out",
+          }}
+        >
+          <div
+            className="absolute inset-0 rounded-full"
+            style={{
+              boxShadow: `0 0 0 2px ${owner === 1 ? "var(--player1)" : "var(--player2)"}`,
+              borderRadius: "50%",
+              margin: "-2px",
+            }}
+          />
+          <FruitSlice fruit={fruit} size={fruitSize} />
+          {flipColor && (
+            <div
+              className="absolute inset-[-30%] rounded-full pointer-events-none"
+              style={{
+                background: `radial-gradient(circle, ${flipColor} 0%, transparent 70%)`,
+                animation: "splash 0.6s ease-out forwards",
+              }}
+            />
+          )}
+        </div>
+      )}
+      {/* Preview overlay — rendered ABOVE the fruit so the shadow visually
+          covers the slice underneath. */}
+      {isPreview &&
+        (previewStyle === "wave" ? (
+          <div
+            className={`absolute inset-0 rounded-lg pointer-events-none preview-wave ${blink}`}
+            style={
+              {
+                ["--wave-color" as any]: stripeColor,
+                ["--wave-bg" as any]: "transparent",
+                zIndex: 5,
+              } as React.CSSProperties
+            }
+          />
+        ) : previewStyle === "bubble" ? (
+          <div
+            className={`absolute inset-0 rounded-lg pointer-events-none preview-bubble ${blink}`}
+            style={{ ["--bubble-color" as any]: stripeColor, zIndex: 5 } as React.CSSProperties}
+          />
+        ) : (
+          <div
+            className={`absolute inset-0 rounded-lg pointer-events-none preview-stripes preview-stripes-up ${blink}`}
+            style={
+              {
+                ["--stripe-color" as any]: stripeColor,
+                ["--stripe-angle" as any]: stripeAngle,
+                backgroundColor: "transparent",
+                zIndex: 5,
+              } as React.CSSProperties
+            }
+          />
+        ))}
+      {clearingFruit && (
+        <div className="pointer-events-none absolute inset-0 flex items-center justify-center">
+          <LiquidSplash color={fruitColor(clearingFruit)} size={70} />
+        </div>
+      )}
+      {opponentColor && (
+        <div
+          className="absolute inset-0 rounded-lg pointer-events-none"
+          style={{
+            background: `repeating-linear-gradient(45deg, ${opponentColor} 0 4px, transparent 4px 8px)`,
+            opacity: 0.45,
+            zIndex: 4,
+          }}
+        />
+      )}
+    </div>
+  );
+});
+
+
 export default function BoardView({
   state,
   selectedShape,
@@ -55,26 +230,24 @@ export default function BoardView({
   const gridRef = useRef<HTMLDivElement | null>(null);
   const board: Board = state.board;
 
-  // Measure cell size so fruits/preview fit perfectly.
-  const [cellPx, setCellPx] = useState<number>(0);
+  // Measure cell size + gap once per resize (ResizeObserver hands us the
+  // content box, so no layout read is forced while rendering).
+  const [metrics, setMetrics] = useState<{ cellPx: number; gap: number }>({ cellPx: 0, gap: 0 });
+  const cellPx = metrics.cellPx;
   useEffect(() => {
     const grid = gridRef.current;
     if (!grid) return;
-    const update = () => {
-      const r = grid.getBoundingClientRect();
+    const ro = new ResizeObserver((entries) => {
+      const entry = entries[entries.length - 1];
+      if (!entry) return;
+      const width = entry.contentRect.width;
       const cs = window.getComputedStyle(grid);
       const gap = parseFloat(cs.columnGap || cs.gap || "0") || 0;
-      const inner = r.width - gap * (SIZE - 1);
-      setCellPx(Math.max(0, inner / SIZE));
-    };
-    update();
-    const ro = new ResizeObserver(update);
+      const next = Math.max(0, (width - gap * (SIZE - 1)) / SIZE);
+      setMetrics((m) => (m.cellPx === next && m.gap === gap ? m : { cellPx: next, gap }));
+    });
     ro.observe(grid);
-    window.addEventListener("resize", update);
-    return () => {
-      ro.disconnect();
-      window.removeEventListener("resize", update);
-    };
+    return () => ro.disconnect();
   }, []);
 
   // Track newly-placed cells for the drop animation.
@@ -106,24 +279,30 @@ export default function BoardView({
   // Origin is the top-left cell (already normalized to 0,0). The mouse cell
   // becomes the origin directly (the piece appears with its top-left anchored
   // at the mouse tip).
-  const previewCells = (() => {
+  const previewCells = useMemo(() => {
     if (!selectedShape || !origin) return null;
     const cells = getPlacementCells(selectedShape, origin.x, origin.y);
     const check = canPlace(state, selectedShape, origin.x, origin.y);
-    return { cells, ok: check.ok, reason: check.reason };
-  })();
+    return {
+      cells,
+      keys: new Set(cells.map((c) => `${c.x},${c.y}`)),
+      ok: check.ok,
+      reason: check.reason,
+    };
+  }, [state, selectedShape, origin]);
 
-  const opponentPreviewCells = (() => {
+  const opponentKeys = useMemo(() => {
     if (!opponentShape || !opponentOrigin) return null;
-    return getPlacementCells(opponentShape, opponentOrigin.x, opponentOrigin.y);
-  })();
+    return new Set(
+      getPlacementCells(opponentShape, opponentOrigin.x, opponentOrigin.y).map((c) => `${c.x},${c.y}`),
+    );
+  }, [opponentShape, opponentOrigin]);
 
   // Use the CURRENT player's fruit color for the shadow fill (not the team color).
   const playerFruit = state.players[state.current].fruit;
   const playerFruitColor = fruitColor(playerFruit);
   // Diagonal stripes / waves scroll toward the current player's side.
   const stripeAngle = state.current === 1 ? "135deg" : "45deg";
-  const stripeAnimClass = "preview-stripes-up";
   // Forbidden / error tint (red).
   const errorColor = "oklch(0.62 0.22 25)";
   // Marching-ants dashed border color: intense sky blue for both players,
@@ -139,10 +318,13 @@ export default function BoardView({
     rotateFiredFor: Set<number>;
   }>({ mode: "idle", rotateFiredFor: new Set() });
 
+  // Grid rect cached for the duration of a touch drag (layout is stable while
+  // the finger is down), so touchmove never forces a layout read.
+  const dragRectRef = useRef<DOMRect | null>(null);
   const cellFromClient = (clientX: number, clientY: number): { x: number; y: number } | null => {
     const grid = gridRef.current;
     if (!grid) return null;
-    const r = grid.getBoundingClientRect();
+    const r = dragRectRef.current ?? grid.getBoundingClientRect();
     const relX = clientX - r.left;
     const relY = clientY - r.top;
     if (relX < 0 || relY < 0 || relX > r.width || relY > r.height) return null;
@@ -164,7 +346,7 @@ export default function BoardView({
 
   const isOnShadow = (cell: { x: number; y: number }) => {
     if (!previewCells) return false;
-    return previewCells.cells.some((c) => c.x === cell.x && c.y === cell.y);
+    return previewCells.keys.has(`${cell.x},${cell.y}`);
   };
 
   const onTouchStart = (e: React.TouchEvent) => {
@@ -182,6 +364,7 @@ export default function BoardView({
       return;
     }
     const t = e.touches[0];
+    dragRectRef.current = gridRef.current?.getBoundingClientRect() ?? null;
     const cell = cellFromClient(t.clientX, t.clientY);
     if (!cell) return;
     // If touch starts on the existing shadow → confirm mode.
@@ -206,13 +389,16 @@ export default function BoardView({
     // Any movement converts a "confirm" tap into a drag.
     dragRef.current.mode = "drag";
     const clamped = clampOrigin(selectedShape, cell.x, cell.y);
-    onOriginChange?.(clamped);
+    if (!origin || origin.x !== clamped.x || origin.y !== clamped.y) {
+      onOriginChange?.(clamped);
+    }
     e.preventDefault();
   };
 
   const onTouchEnd = (e: React.TouchEvent) => {
     if (!touchMode || !selectedShape) return;
     if (e.touches.length !== 0) return;
+    dragRectRef.current = null;
     const mode = dragRef.current.mode;
     dragRef.current.mode = "idle";
     dragRef.current.rotateFiredFor.clear();
@@ -251,42 +437,24 @@ export default function BoardView({
     touchAction: touchMode ? "none" : undefined,
   };
 
-  // Computed pixel rect for the marching-ants box around the bounding box.
-  const marchingBox = (() => {
+  // Pixel rect for the marching-ants box, from the cached metrics.
+  const marchingBox = useMemo(() => {
     if (!selectedShape || !origin || cellPx <= 0) return null;
-    const grid = gridRef.current;
-    const cs = grid ? window.getComputedStyle(grid) : null;
-    const gap = cs ? parseFloat(cs.columnGap || cs.gap || "0") || 0 : 0;
+    const gap = metrics.gap;
     const { w, h } = shapeBounds(selectedShape);
-    const left = origin.x * (cellPx + gap);
-    const top = origin.y * (cellPx + gap);
-    const width = w * cellPx + (w - 1) * gap;
-    const height = h * cellPx + (h - 1) * gap;
-    return { left, top, width, height };
-  })();
+    return {
+      left: origin.x * (cellPx + gap),
+      top: origin.y * (cellPx + gap),
+      width: w * cellPx + (w - 1) * gap,
+      height: h * cellPx + (h - 1) * gap,
+    };
+  }, [selectedShape, origin, cellPx, metrics.gap]);
+
+  const fruitSize = cellPx > 0 ? Math.floor(cellPx * 0.92) : 56;
 
   return (
     <div className="relative">
-      <div
-        className="absolute inset-0 overflow-hidden rounded-3xl pointer-events-none"
-        style={{ contain: "strict" }}
-      >
-        {Array.from({ length: typeof window !== "undefined" && window.innerWidth < 768 ? 6 : 14 }).map((_, i) => (
-          <div
-            key={i}
-            className="absolute rounded-full bg-white/40"
-            style={{
-              width: 8 + (i % 4) * 6,
-              height: 8 + (i % 4) * 6,
-              left: `${(i * 73) % 95}%`,
-              bottom: -20,
-              willChange: "transform, opacity",
-              transform: "translateZ(0)",
-              animation: `bubble-rise ${6 + (i % 5)}s linear ${i * 0.4}s infinite`,
-            }}
-          />
-        ))}
-      </div>
+      <BoardBubbles />
 
       <div
         className={`${
@@ -309,159 +477,51 @@ export default function BoardView({
           onTouchEnd={onTouchEnd}
           onTouchCancel={onTouchEnd}
         >
-          {Array.from({ length: SIZE * SIZE }).map((_, i) => {
+          {CELL_INDEXES.map((i) => {
             const x = i % SIZE;
             const y = Math.floor(i / SIZE);
-            const cell = board[y][x];
+            const cell = board[y]?.[x] ?? null;
             const key = `${x},${y}`;
-            const isPreview = previewCells?.cells.some((c) => c.x === x && c.y === y);
-            const previewOk = previewCells?.ok;
-            // Per-cell semantics: a preview cell can be empty, an allowed
-            // overlap (Night), or a forbidden overlap (Twilight or > FLIP_LIMIT).
-            const overlapsExisting = isPreview && !!cell;
-            const cellAllowed = isPreview && previewOk;
+            const isPreview = previewCells?.keys.has(key) ?? false;
             // intense → empty preview cell
             // dark → allowed overlap
-            // red blinking → forbidden overlap (or any cell when the whole
-            // placement is rejected and this cell is on top of a fruit)
-            const previewKind: "intense" | "dark" | "forbidden" | null = !isPreview
+            // forbidden → overlap that is not allowed (blinks red)
+            const previewKind: PreviewKind | null = !isPreview
               ? null
-              : !cellAllowed && overlapsExisting
-                ? "forbidden"
-                : !cellAllowed
-                  ? "intense"
-                  : overlapsExisting
-                    ? "dark"
-                    : "intense";
+              : !previewCells?.ok
+                ? cell
+                  ? "forbidden"
+                  : "intense"
+                : cell
+                  ? "dark"
+                  : "intense";
             const stripeColor =
-              previewKind === "forbidden"
-                ? errorColor
-                : previewKind === "dark"
-                  ? `color-mix(in oklab, ${playerFruitColor} 70%, white)`
-                  : playerFruitColor;
-            const clearingFruit = clearing.get(key);
-            const isClearing = !!clearingFruit;
-            const isFlipping = flipping.has(key);
-            const isOpponentPreview = opponentPreviewCells?.some(
-              (c) => c.x === x && c.y === y,
-            );
-
+              previewKind === null
+                ? null
+                : previewKind === "forbidden"
+                  ? errorColor
+                  : previewKind === "dark"
+                    ? `color-mix(in oklab, ${playerFruitColor} 70%, white)`
+                    : playerFruitColor;
             return (
-              <div
+              <BoardCell
                 key={key}
-                data-cell={`${x},${y}`}
-                className={`aspect-square rounded-lg relative flex items-center justify-center ${
-                  !isPreview && skin !== "glass" ? "cell-base" : ""
-                }`}
-                style={
-                  skin === "glass"
-                    ? {
-                        background: "oklch(1 0 0 / 0.35)",
-                        border: "1.5px solid oklch(1 0 0 / 0.6)",
-                        boxShadow:
-                          "inset 0 -2px 0 oklch(0 0 0 / 0.05), inset 0 2px 0 oklch(1 0 0 / 0.5)",
-                      }
-                    : { borderWidth: "1.5px", borderStyle: "solid" }
-                }
-              >
-                {cell && (
-                  <div
-                    className={`relative ${
-                      dropping.has(key) ? "animate-fruit-drop" : "animate-pop-in"
-                    } ${phaseFlipping?.has(key) ? "animate-phase-flip" : ""}`}
-                    style={{
-                      animationDelay: phaseFlipping?.has(key)
-                        ? `${((x + y) % 5) * 60}ms`
-                        : undefined,
-                      opacity: overlapsExisting ? 0.5 : undefined,
-                      transition: "opacity 120ms ease-out",
-                    }}
-                  >
-                    <div
-                      className="absolute inset-0 rounded-full"
-                      style={{
-                        boxShadow: `0 0 0 2px ${
-                          cell.owner === 1 ? "var(--player1)" : "var(--player2)"
-                        }`,
-                        borderRadius: "50%",
-                        margin: "-2px",
-                      }}
-                    />
-                    <FruitSlice
-                      fruit={cell.fruit}
-                      size={cellPx > 0 ? Math.floor(cellPx * 0.92) : 56}
-                    />
-                    {isFlipping && (
-                      <div
-                        className="absolute inset-[-30%] rounded-full pointer-events-none"
-                        style={{
-                          background: `radial-gradient(circle, ${playerFruitColor} 0%, transparent 70%)`,
-                          animation: "splash 0.6s ease-out forwards",
-                        }}
-                      />
-                    )}
-                  </div>
-                )}
-                {/* Preview overlay — rendered ABOVE the fruit so the shadow
-                    visually covers the slice underneath. */}
-                {isPreview && (
-                  previewStyle === "wave" ? (
-                    <div
-                      className={`absolute inset-0 rounded-lg pointer-events-none preview-wave ${
-                        previewKind === "forbidden" ? "preview-blink" : ""
-                      }`}
-                      style={
-                        {
-                          ["--wave-color" as any]: stripeColor,
-                          ["--wave-bg" as any]: "transparent",
-                          zIndex: 5,
-                        } as React.CSSProperties
-                      }
-                    />
-                  ) : previewStyle === "bubble" ? (
-                    <div
-                      className={`absolute inset-0 rounded-lg pointer-events-none preview-bubble ${
-                        previewKind === "forbidden" ? "preview-blink" : ""
-                      }`}
-                      style={
-                        {
-                          ["--bubble-color" as any]: stripeColor,
-                          zIndex: 5,
-                        } as React.CSSProperties
-                      }
-                    />
-                  ) : (
-                    <div
-                      className={`absolute inset-0 rounded-lg pointer-events-none preview-stripes ${stripeAnimClass} ${
-                        previewKind === "forbidden" ? "preview-blink" : ""
-                      }`}
-                      style={
-                        {
-                          ["--stripe-color" as any]: stripeColor,
-                          ["--stripe-angle" as any]: stripeAngle,
-                          backgroundColor: "transparent",
-                          zIndex: 5,
-                        } as React.CSSProperties
-                      }
-                    />
-                  )
-                )}
-                {isClearing && (
-                  <div className="pointer-events-none absolute inset-0 flex items-center justify-center">
-                    <LiquidSplash color={fruitColor(clearingFruit!)} size={70} />
-                  </div>
-                )}
-                {isOpponentPreview && !isPreview && (
-                  <div
-                    className="absolute inset-0 rounded-lg pointer-events-none"
-                    style={{
-                      background: `repeating-linear-gradient(45deg, ${fruitColor(state.players[state.current].fruit)} 0 4px, transparent 4px 8px)`,
-                      opacity: 0.45,
-                      zIndex: 4,
-                    }}
-                  />
-                )}
-              </div>
+                x={x}
+                y={y}
+                fruit={cell ? cell.fruit : null}
+                owner={cell ? cell.owner : null}
+                skin={skin}
+                previewKind={previewKind}
+                previewStyle={previewStyle}
+                stripeColor={stripeColor}
+                stripeAngle={stripeAngle}
+                dropping={dropping.has(key)}
+                phaseFlip={phaseFlipping?.has(key) ?? false}
+                flipColor={flipping.has(key) ? playerFruitColor : null}
+                clearingFruit={clearing.get(key) ?? null}
+                opponentColor={!isPreview && opponentKeys?.has(key) ? playerFruitColor : null}
+                fruitSize={fruitSize}
+              />
             );
           })}
 
@@ -471,8 +531,9 @@ export default function BoardView({
               className="absolute pointer-events-none preview-march"
               style={
                 {
-                  left: marchingBox.left,
-                  top: marchingBox.top,
+                  left: 0,
+                  top: 0,
+                  transform: `translate3d(${marchingBox.left}px, ${marchingBox.top}px, 0)`,
                   width: marchingBox.width,
                   height: marchingBox.height,
                   ["--march-color" as any]: previewCells.ok ? marchColor : errorColor,

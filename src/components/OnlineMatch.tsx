@@ -62,6 +62,9 @@ function stopOnlineMusic() {
   onlineMusic.night.currentTime = 0;
 }
 
+/** Minimum gap between two "rival shadow" messages (20 per second at most). */
+const HOVER_SEND_MS = 50;
+
 interface Props {
   userId: string;
   displayName: string;
@@ -334,12 +337,39 @@ export default function OnlineMatch(props: Props) {
   }, [gameId, props.userId, game?.id, phase.kind === "in-game" || phase.kind === "intro" || phase.kind === "warn-color" || phase.kind === "force-change" || phase.kind === "wait-rival-fruit" ? phase.isP1 : null]);
 
   // Broadcast my hover via the same game channel
+  // Throttled to one message every HOVER_SEND_MS, always sending the latest
+  // position last, and never repeating a position the rival already has.
+  const hoverRef = useRef<{
+    latest: { x: number; y: number } | null;
+    sentKey: string | null;
+    lastSentAt: number;
+    timer: ReturnType<typeof setTimeout> | null;
+  }>({ latest: null, sentKey: null, lastSentAt: 0, timer: null });
   useEffect(() => {
     if (phase.kind !== "in-game") return;
-    const ch = gameChannelRef.current;
-    if (!ch) return;
-    ch.send({ type: "broadcast", event: "hover", payload: { userId: props.userId, origin } });
+    const h = hoverRef.current;
+    h.latest = origin;
+    const flush = () => {
+      h.timer = null;
+      const ch = gameChannelRef.current;
+      if (!ch) return;
+      const key = h.latest ? `${h.latest.x},${h.latest.y}` : "none";
+      if (key === h.sentKey) return;
+      h.sentKey = key;
+      h.lastSentAt = performance.now();
+      ch.send({ type: "broadcast", event: "hover", payload: { userId: props.userId, origin: h.latest } });
+    };
+    const wait = HOVER_SEND_MS - (performance.now() - h.lastSentAt);
+    if (wait <= 0) flush();
+    else if (!h.timer) h.timer = setTimeout(flush, wait);
   }, [origin, phase.kind, props.userId]);
+  useEffect(() => {
+    const h = hoverRef.current;
+    return () => {
+      if (h.timer) clearTimeout(h.timer);
+      h.timer = null;
+    };
+  }, []);
 
   // Set initial shape preview when state changes
   useEffect(() => {
