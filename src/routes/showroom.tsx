@@ -6,9 +6,9 @@ import FruitSlice from "@/components/FruitSlice";
 export const Route = createFileRoute("/showroom")({
   head: () => ({ meta: [
     { title: "Laboratorio de estilos · JuizzTrix" },
-    { name: "description", content: "Prueba tres direcciones visuales para los botones y los indicadores de JuizzTrix." },
+    { name: "description", content: "Prueba cuatro estilos para JuizzTrix, incluido California Sunshine Comic Grunge." },
     { property: "og:title", content: "Laboratorio de estilos · JuizzTrix" },
-    { property: "og:description", content: "Tres estilos, un mismo juego. Un showroom interactivo de JuizzTrix." },
+    { property: "og:description", content: "Cuatro estilos, un mismo juego. Playa californiana y cómic grunge en un showroom interactivo." },
     { property: "og:type", content: "website" },
     { name: "twitter:card", content: "summary" },
     { name: "robots", content: "noindex" },
@@ -20,6 +20,7 @@ const styles = [
   { id: "candy", name: "Juicy Candy", tag: "01 / APETECIBLE", description: "Cristal de caramelo, zumo brillante y formas suaves.", detail: "Volumen · Brillos · Rebote", full: "Juicy Candy Arcade" },
   { id: "tiki", name: "Tiki Lounge", tag: "02 / TROPICAL", description: "Madera cálida, latón y una noche de coctelería.", detail: "Madera · Ámbar · Calidez", full: "Tiki Cocktail Lounge" },
   { id: "cyber", name: "Cyber Pop", tag: "03 / ELÉCTRICO", description: "Neón cítrico, contraste y carácter de recreativa.", detail: "Neón · Cómic · Precisión", full: "Cyber Retro Pop" },
+  { id: "sunshine", name: "Sunshine Grunge", tag: "04 / CALIFORNIA SOUL", description: "Salitre, tinta y sol. Un cómic recién salido de la playa.", detail: "Surf · Tinta · Sol", full: "California Sunshine Comic Grunge" },
 ] as const;
 const phases = ["Sunshine", "Sunset", "Night"] as const;
 const phaseIcons = [Sun, Sunset, Moon] as const;
@@ -30,7 +31,7 @@ function Showroom() {
   useEffect(() => setReady(true), []);
   const [phase, setPhase] = useState(0);
   const [player, setPlayer] = useState<1 | 2>(1);
-  const [sample, setSample] = useState(0);
+  const [sample, setSample] = useState(3);
   const [rotations, setRotations] = useState(0);
   const [pressed, setPressed] = useState<string | null>(null);
   const PhaseIcon = phaseIcons[phase] ?? Sun;
@@ -42,22 +43,32 @@ function Showroom() {
           <span className="showroom-label"><FlaskConical size={15} /> JUizzTRIX / DESIGN LAB</span>
         </header>
         <section className="showroom-heading">
-          <p className="showroom-eyebrow">EL MISMO JUEGO. TRES PERSONALIDADES.</p>
-          <h1>Un poco más de <em>jugo.</em></h1>
-          <p>Prueba el tacto de los botones y descubre cómo podría sentirse JuizzTrix.</p>
+          <p className="showroom-eyebrow">NUEVA MUESTRA / CALIFORNIA SUNSHINE</p>
+          <h1>Más sol. Más <em>carácter.</em></h1>
+          <p>Playa californiana, tinta de cómic y una buena dosis de zumo.</p>
         </section>
         <div className="showroom-controls" aria-label="Controles de la muestra">
           <button onClick={() => setPhase((phase + 1) % 3)}><PhaseIcon size={17} /> Fase: {phases[phase]} <RotateCw size={14} /></button>
           <button onClick={() => setPlayer(player === 1 ? 2 : 1)}>Turno: Jugador {player} <RotateCw size={14} /></button>
         </div>
         <div className="showroom-mobile-nav">
-          <button aria-label="Estilo anterior" onClick={() => setSample((sample + 2) % 3)}><ArrowLeft size={20} /></button>
-          <span>{sample + 1} / 3 · {styles[sample]?.full}</span>
-          <button aria-label="Estilo siguiente" onClick={() => setSample((sample + 1) % 3)}><ArrowRight size={20} /></button>
+          <button aria-label="Estilo anterior" onClick={() => setSample((sample + styles.length - 1) % styles.length)}><ArrowLeft size={20} /></button>
+          <span>{sample + 1} / {styles.length} · {styles[sample]?.name}</span>
+          <button aria-label="Estilo siguiente" onClick={() => setSample((sample + 1) % styles.length)}><ArrowRight size={20} /></button>
         </div>
         <section className="showroom-gallery" aria-label="Muestras de estilos">
           {styles.map((style, index) => (
             <article key={style.id} className={`showroom-card showroom-${style.id}`} data-active={index === sample} data-phase={phase} aria-label={style.full}>
+              {style.id === "sunshine" && <svg className="showroom-coast" viewBox="0 0 300 700" preserveAspectRatio="xMidYMid slice" aria-hidden="true">
+                <circle className="coast-sun" cx="210" cy="155" r="76" />
+                <path className="coast-sea" d="M0 390 Q80 365 150 390 T300 390 V700 H0Z" />
+                <path className="coast-sand" d="M0 540 Q130 480 300 565 V700 H0Z" />
+                <g className="coast-palm" transform="translate(15 170) rotate(-12)">
+                  <path d="M30 235 Q70 120 40 42" fill="none" stroke="currentColor" strokeWidth="9" />
+                  <path d="M40 45 Q-15 -8 -50 48 Q-6 22 40 45 M40 45 Q35 -32 95 -16 Q62 1 40 45 M40 45 Q110 0 130 65 Q85 32 40 45 M40 45 Q-5 55 -20 107 Q18 78 40 45 M40 45 Q105 58 105 115 Q75 77 40 45" fill="currentColor" />
+                </g>
+                <path className="coast-wave" d="M0 438 Q60 418 120 438 T300 438 M0 457 Q80 437 160 457 T300 457" fill="none" strokeWidth="3" />
+              </svg>}
               <div className="showroom-card-title"><span>{style.tag}</span><h2>{style.name}</h2><p>{style.description}</p></div>
               <div className="showroom-stage">
                 <div className="showroom-phase"><PhaseIcon size={22} /><span>{phases[phase]}</span><small>FASE {phase + 1}</small></div>

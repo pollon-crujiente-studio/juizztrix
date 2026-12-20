@@ -676,16 +676,16 @@
 
 /* Design lab: isolated visual samples, never applied to the match UI. */
 .showroom-page {
-  --lab-bg: oklch(0.17 0.035 280);
-  --lab-surface: oklch(0.23 0.035 280);
-  --lab-ink: oklch(0.96 0.015 95);
-  --lab-muted: oklch(0.72 0.035 280);
-  --lab-line: oklch(0.42 0.03 280);
-  --lab-accent: oklch(0.87 0.17 115);
+  --lab-bg: oklch(0.95 0.04 85);
+  --lab-surface: oklch(0.99 0.015 85);
+  --lab-ink: oklch(0.24 0.025 55);
+  --lab-muted: oklch(0.43 0.035 55);
+  --lab-line: oklch(0.72 0.07 75);
+  --lab-accent: oklch(0.54 0.18 35);
   --lab-shadow: oklch(0.08 0.02 280 / 0.5);
   --lab-light: oklch(1 0 0 / 0.55);
   position: fixed; inset: 0; z-index: 30; height: 100dvh; overflow: hidden;
-  background: radial-gradient(ellipse at 50% -20%, oklch(0.31 0.08 290), transparent 65%), var(--lab-bg);
+  background: radial-gradient(circle at 90% 10%, oklch(0.86 0.17 85 / 0.45), transparent 40%), radial-gradient(circle at 8% 90%, oklch(0.77 0.12 185 / 0.3), transparent 50%), var(--lab-bg);
   color: var(--lab-ink); font-family: var(--font-body, sans-serif);
 }
 .showroom-shell { max-width: 1240px; height: 100%; margin: auto; padding: 24px 40px; display: flex; flex-direction: column; }
@@ -700,7 +700,7 @@
 .showroom-heading > p:last-child { font-size: 13px; color: var(--lab-muted); }
 .showroom-controls { display: flex; justify-content: center; gap: 10px; margin-bottom: 24px; }
 .showroom-controls button { display: flex; align-items: center; justify-content: center; gap: 8px; min-height: 44px; padding: 0 16px; border: 1px solid var(--lab-line); border-radius: 99px; background: var(--lab-surface); font-size: 12px; }
-.showroom-gallery { display: grid; grid-template-columns: repeat(3, minmax(0, 1fr)); gap: 20px; min-height: 0; }
+.showroom-gallery { display: grid; grid-template-columns: repeat(4, minmax(0, 1fr)); gap: 16px; min-height: 0; }
 .showroom-card { border: 1px solid var(--sample-border); border-radius: 26px; overflow: hidden; background: var(--sample-bg); color: var(--sample-ink); box-shadow: 0 18px 40px var(--lab-shadow); }
 .showroom-candy {
   --sample-bg: oklch(0.96 0.035 345); --sample-ink: oklch(0.33 0.1 330);
@@ -763,6 +763,39 @@
 .showroom-cyber .showroom-board > div, .showroom-cyber .showroom-piece > span { border-radius: 1px; }
 .showroom-card[data-phase="1"] .showroom-phase { color: var(--sample-primary); }
 .showroom-card[data-phase="2"] .showroom-phase { color: var(--sample-alt); background: var(--sample-deep); }
+.showroom-sunshine {
+  --sample-bg: oklch(0.94 0.08 90); --sample-ink: oklch(0.2 0.025 50);
+  --sample-border: var(--sample-ink); --sample-panel: oklch(0.99 0.03 85 / 0.93);
+  --sample-primary: oklch(0.7 0.2 40); --sample-deep: var(--sample-ink);
+  --sample-alt: oklch(0.52 0.12 185); --sample-cell: oklch(0.94 0.055 85);
+  --sample-shine: oklch(0.88 0.17 90); --sample-on: var(--sample-ink);
+  --coast-sky: oklch(0.85 0.1 195); --coast-sun: oklch(0.87 0.18 85);
+  --coast-ocean: oklch(0.7 0.12 185); --coast-sand: oklch(0.92 0.09 80);
+  position: relative; isolation: isolate; border: 3px solid var(--sample-ink); border-radius: 8px 25px 8px 25px;
+  background: var(--coast-sky); box-shadow: 6px 6px 0 var(--sample-ink);
+}
+.showroom-sunshine[data-phase="1"] { --coast-sky: oklch(0.77 0.13 35); --coast-sun: oklch(0.87 0.15 70); }
+.showroom-sunshine[data-phase="2"] { --coast-sky: oklch(0.36 0.08 270); --coast-sun: oklch(0.95 0.035 90); }
+.showroom-coast { position: absolute; inset: 0; width: 100%; height: 100%; z-index: -2; }
+.coast-sun { fill: var(--coast-sun); }
+.coast-sea { fill: var(--coast-ocean); }
+.coast-sand { fill: var(--coast-sand); }
+.coast-palm { color: var(--sample-ink); opacity: 0.75; }
+.coast-wave { stroke: var(--sample-panel); }
+.showroom-sunshine::after { content: ""; position: absolute; inset: 0; z-index: -1; pointer-events: none; background: radial-gradient(var(--sample-ink) 0.6px, transparent 0.9px) 0 0 / 5px 5px; opacity: 0.13; }
+.showroom-sunshine .showroom-card-title { background: var(--sample-panel); border-bottom: 3px solid var(--sample-ink); }
+.showroom-sunshine .showroom-card-title h2 { font-style: italic; text-transform: uppercase; font-size: 26px; line-height: 1; letter-spacing: -1.3px; }
+.showroom-sunshine .showroom-card-title > span { opacity: 1; font-size: 8px; letter-spacing: 1.2px; }
+.showroom-sunshine .showroom-phase { border-radius: 4px 16px 4px 16px; background: var(--coast-sun); border: 3px solid var(--sample-ink); box-shadow: 4px 4px 0 var(--sample-ink); color: var(--sample-ink); transform: rotate(-2deg); }
+.showroom-sunshine .showroom-turn { border: 2px solid var(--sample-ink); border-radius: 6px 18px 6px 18px; box-shadow: 3px 3px 0 var(--sample-ink); }
+.showroom-sunshine .showroom-board { border: 3px solid var(--sample-ink); border-radius: 6px; box-shadow: 4px 4px 0 var(--sample-ink); }
+.showroom-sunshine .showroom-board > div { border: 1px solid color-mix(in oklab, var(--sample-ink) 28%, transparent); border-radius: 2px; }
+.showroom-sunshine .showroom-recipes { border: 2px solid var(--sample-ink); border-radius: 5px 15px 5px 15px; box-shadow: 3px 3px 0 var(--sample-ink); }
+.showroom-sunshine .showroom-piece [data-filled="true"] { border: 1px solid var(--sample-ink); box-shadow: none; border-radius: 1px; }
+.showroom-sunshine .showroom-action { border: 3px solid var(--sample-ink); border-radius: 5px 18px 5px 18px; background: var(--coast-sun); box-shadow: 5px 5px 0 var(--sample-ink); text-transform: uppercase; font-style: italic; }
+.showroom-sunshine .showroom-action:active { transform: translate3d(4px, 4px, 0) scale(0.98); }
+.showroom-sunshine .showroom-secondary { border: 2px solid var(--sample-ink); border-radius: 4px; font-weight: 800; }
+.showroom-sunshine footer { background: var(--sample-panel); opacity: 1; font-weight: 900; }
 .showroom-note { text-align: center; font-size: 11px; color: var(--lab-muted); margin-top: 20px; }
 .showroom-mobile-nav { display: none; }
 .showroom-entry { border: 1px solid var(--primary); color: var(--foreground); background: var(--card); border-radius: 99px; padding: 10px 18px; min-height: 44px; display: inline-flex; align-items: center; font-size: 12px; }
