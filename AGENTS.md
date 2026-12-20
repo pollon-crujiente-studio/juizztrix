@@ -5,3 +5,4 @@
 - CPU move search goes through `requestAIMove` (`src/game/aiClient.ts`), which runs `src/game/ai.worker.ts` and falls back to the main thread. Why: minimax freezes the screen on phones otherwise.
 - Never tick a clock by writing to `GameState`. Sunset Rush time is written with `applyElapsed` (`src/game/sunsetClock.ts`) only on a move or timeout; `SunsetClock` repaints itself. Why: a ticking game state re-renders the whole match.
 - Realtime "hover" broadcasts are throttled (`HOVER_SEND_MS`). Why: one message per pointer move floods the socket.
+- Scenario backgrounds are compressed AVIF assets registered in `src/lib/scenarios.ts`; the menu warms them with `preloadScene` and `SceneBackground` requests only the visible phase at high priority, the rest after it. Why: loading every phase at once at match start left the screen black for seconds.

@@ -1,12 +1,12 @@
 import sunshineMosaicV from "@/assets/scenes/monday_vertical_sunshine_mosaic.avif.asset.json";
 import sunsetMosaicV from "@/assets/scenes/monday_vertical_sunset_mosaic.avif.asset.json";
 import nightMosaicV from "@/assets/scenes/monday_vertical_night_mosaic.avif.asset.json";
-import sunshineRealV from "@/assets/scenes/monday_vertical_sunshine_real.avif.asset.json";
-import sunsetRealV from "@/assets/scenes/monday_vertical_sunset_real.avif.asset.json";
-import nightRealV from "@/assets/scenes/monday_vertical_night_real.avif.asset.json";
-import sunshineRealH from "@/assets/scenes/monday_horizontal_sunshine_real.png.asset.json";
-import sunsetRealH from "@/assets/scenes/monday_horizontal_sunset_real.png.asset.json";
-import nightRealH from "@/assets/scenes/monday_horizontal_night_real.png.asset.json";
+import sunshineRealV from "@/assets/scenes/monday_vertical_sunshine_real_v2.avif.asset.json";
+import sunsetRealV from "@/assets/scenes/monday_vertical_sunset_real_v2.avif.asset.json";
+import nightRealV from "@/assets/scenes/monday_vertical_night_real_v2.avif.asset.json";
+import sunshineRealH from "@/assets/scenes/monday_horizontal_sunshine_real_v2.avif.asset.json";
+import sunsetRealH from "@/assets/scenes/monday_horizontal_sunset_real_v2.avif.asset.json";
+import nightRealH from "@/assets/scenes/monday_horizontal_night_real_v2.avif.asset.json";
 import sunshineMosaicH from "@/assets/scenes/monday_horizontal_sunshine_mosaic.avif.asset.json";
 import sunsetMosaicH from "@/assets/scenes/monday_horizontal_sunset_mosaic.avif.asset.json";
 import nightMosaicH from "@/assets/scenes/monday_horizontal_night_mosaic.avif.asset.json";
@@ -73,3 +73,80 @@ export function getSceneImage(
 }
 
 export const AVAILABLE_SCENE_DAYS: SceneDay[] = [1];
+/** Colores dominantes (cielo, horizonte, suelo) de cada fase de un día. Se
+ *  pintan como degradado mientras la foto del escenario termina de llegar,
+ *  para que nunca se vea una pantalla negra. */
+const SCENE_COLORS: Partial<Record<SceneDay, Record<ScenePhase, [string, string, string]>>> = {
+  1: {
+    sunshine: ["#37a3d3", "#90adb4", "#8b7965"],
+    sunset: ["#04417a", "#8f6331", "#371409"],
+    night: ["#01193f", "#264867", "#121c24"],
+  },
+};
+
+export function getSceneGradient(day: SceneDay, phase: ScenePhase): string | null {
+  const c = SCENE_COLORS[day]?.[phase];
+  return c ? `linear-gradient(180deg, ${c[0]} 0%, ${c[1]} 55%, ${c[2]} 100%)` : null;
+}
+
+export const SCENE_PHASES: readonly ScenePhase[] = ["sunshine", "sunset", "night"];
+
+export function currentSceneOrientation(): SceneOrientation {
+  if (typeof window === "undefined") return "horizontal";
+  return window.innerHeight > window.innerWidth ? "vertical" : "horizontal";
+}
+
+/* ---------------- Precarga ---------------- */
+
+// Imágenes ya pedidas. Guardar el objeto las mantiene decodificadas en
+// memoria, así la partida las pinta en el primer fotograma.
+const requested = new Map<string, HTMLImageElement>();
+const ready = new Set<string>();
+
+/** true si la imagen ya está descargada y lista para pintarse. */
+export function isSceneImageReady(url: string): boolean {
+  return ready.has(url);
+}
+
+export function markSceneImageReady(url: string): void {
+  ready.add(url);
+}
+
+function requestImage(url: string, priority: "high" | "low"): void {
+  if (typeof window === "undefined" || requested.has(url)) return;
+  const img = new Image();
+  img.decoding = "async";
+  img.fetchPriority = priority;
+  img.onload = () => {
+    const done = () => ready.add(url);
+    if (typeof img.decode === "function") img.decode().then(done, done);
+    else done();
+  };
+  img.src = url;
+  requested.set(url, img);
+}
+
+/** Descarga por adelantado las imágenes de un escenario. Las fases de
+ *  `first` van con prioridad alta; el resto se pide después, cuando el
+ *  navegador está libre, para no competir por la conexión. Devuelve una
+ *  función que cancela la parte aplazada. */
+export function preloadScene(
+  day: SceneDay,
+  variant: SceneVariant,
+  orientation: SceneOrientation,
+  first: readonly ScenePhase[],
+): () => void {
+  if (typeof window === "undefined") return () => {};
+  const rest: string[] = [];
+  for (const phase of SCENE_PHASES) {
+    const url = getSceneImage(day, variant, orientation, phase);
+    if (!url) continue;
+    if (first.includes(phase)) requestImage(url, "high");
+    else rest.push(url);
+  }
+  if (rest.length === 0) return () => {};
+  const timer = window.setTimeout(() => {
+    for (const url of rest) requestImage(url, "low");
+  }, 1200);
+  return () => window.clearTimeout(timer);
+}

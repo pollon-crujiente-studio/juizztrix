@@ -14,7 +14,7 @@ import introMusicUrl from "@/assets/Fruitrix_Welcome_Splash.mp3";
 import fruitrixLogo from "@/assets/fruitrix-logo.png";
 import { useAuth } from "@/hooks/useAuth";
 import { useNavigate } from "@tanstack/react-router";
-import { AVAILABLE_SCENE_DAYS, SCENE_DAY_LABELS, getSceneImage, type SceneDay } from "@/lib/scenarios";
+import { AVAILABLE_SCENE_DAYS, SCENE_DAY_LABELS, currentSceneOrientation, getSceneImage, preloadScene, type SceneDay } from "@/lib/scenarios";
 import { SUNSET_DAY_NAMES, SCENARIO_LABELS, BOARD_SKIN_LABELS, GAME_MODE_LABELS, type Scenario } from "@/components/game/constants";
 import { type MusicPairChoice } from "@/components/game/matchMusic";
 import { FruitPicker } from "@/components/game/FruitPicker";
@@ -433,6 +433,17 @@ function Home(props: {
   const [stage, setStage] = useState<HomeStage>("welcome");
   const [exiting, setExiting] = useState(false);
   const [licuando, setLicuando] = useState(false);
+
+  // Download the chosen scenario while the player is still in the menus, so
+  // the background is already there when the match opens. Sunset Rush opens
+  // on the sunset image; every other mode opens on the sunshine one.
+  const { sceneDay, scenario, gameMode } = props;
+  useEffect(() => {
+    if (stage !== "options" && stage !== "ready") return;
+    return preloadScene(sceneDay, scenario, currentSceneOrientation(), [
+      gameMode === "sunset" ? "sunset" : "sunshine",
+    ]);
+  }, [stage, sceneDay, scenario, gameMode]);
 
   /** Animate the current stage out, then advance. */
   const goTo = (next: HomeStage) => {
