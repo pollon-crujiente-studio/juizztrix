@@ -855,3 +855,198 @@
 @media (prefers-reduced-motion: reduce) {
   .showroom-action, .showroom-piece { transition: none; }
 }
+
+/* Sunshine Grunge: sun-bleached paper, surf stickers and comic-book ink. */
+:root {
+  --comic-ink: oklch(0.23 0.035 245);
+  --comic-paper: oklch(0.97 0.035 90);
+  --comic-leaf: oklch(0.58 0.14 155);
+  --foreground: var(--comic-ink);
+  --card: var(--comic-paper);
+  --card-foreground: var(--comic-ink);
+  --popover: var(--comic-paper);
+  --popover-foreground: var(--comic-ink);
+  --primary: oklch(0.7 0.19 35);
+  --primary-foreground: var(--comic-ink);
+  --secondary: oklch(0.8 0.13 185);
+  --secondary-foreground: var(--comic-ink);
+  --accent: oklch(0.9 0.17 95);
+  --accent-foreground: var(--comic-ink);
+  --border: var(--comic-ink);
+  --ring: var(--comic-leaf);
+  --gradient-juice: linear-gradient(115deg, var(--accent), oklch(0.8 0.17 65));
+  --glass: color-mix(in oklab, var(--comic-paper) 92%, transparent);
+  --glass-border: var(--comic-ink);
+  --shadow-bubble: 3px 3px 0 var(--comic-ink);
+}
+body:not(:has(.showroom-page)) .glass-board {
+  border: 2px solid var(--comic-ink) !important;
+  border-radius: 5px 15px 5px 15px;
+  box-shadow: 3px 3px 0 var(--comic-ink);
+  backdrop-filter: none;
+  color: var(--comic-ink);
+}
+body:not(:has(.showroom-page)) button.text-display,
+body:not(:has(.showroom-page)) [data-slot="alert-dialog-content"],
+body:not(:has(.showroom-page)) [role="dialog"] {
+  border: 2px solid var(--comic-ink);
+  border-radius: 4px 13px 4px 13px;
+  box-shadow: 3px 3px 0 var(--comic-ink);
+}
+body:not(:has(.showroom-page)) button.text-display {
+  min-height: 44px;
+  min-width: 44px;
+  transition: transform 140ms ease, opacity 140ms ease;
+}
+body:not(:has(.showroom-page)) button.text-display:active:not(:disabled) {
+  transform: translate3d(2px, 2px, 0);
+  box-shadow: 1px 1px 0 var(--comic-ink);
+}
+body:not(:has(.showroom-page)) button:focus-visible,
+.comic-fruit-grid:focus-visible { outline: 3px solid var(--ring); outline-offset: 3px; }
+body:not(:has(.showroom-page)) button:disabled { cursor: not-allowed; }
+body:not(:has(.showroom-page)) .game-board-frame {
+  border: 3px solid var(--comic-ink) !important;
+  border-radius: 8px;
+  box-shadow: 5px 5px 0 var(--comic-ink);
+}
+body:not(:has(.showroom-page)) .game-board-frame.glass-board { background: color-mix(in oklab, var(--secondary) 28%, transparent); }
+.game-board-frame [data-cell] { border-radius: 4px; }
+.comic-recipe {
+  border: 2px solid var(--comic-ink);
+  border-radius: 4px 10px 4px 10px;
+  box-shadow: 2px 2px 0 var(--comic-ink) !important;
+  padding: 8px;
+  background: var(--comic-paper) !important;
+}
+.comic-recipe .grid > div { border-radius: 2px; }
+.comic-recipe > button { min-width: 44px; min-height: 44px; }
+.sunshine-menu {
+  height: 100dvh;
+  width: 100%;
+  padding: 12px 20px;
+  position: relative;
+  isolation: isolate;
+}
+.sunshine-menu > header { flex-shrink: 0; margin-bottom: 8px; }
+.sunshine-menu > header img { max-height: 170px; }
+.sunshine-menu[data-stage="options"] > header img,
+.sunshine-menu[data-stage="ready"] > header img { max-height: 64px; }
+.sunshine-menu > div { position: relative; z-index: 1; }
+.sunshine-coast { position: fixed; inset: 0; width: 100%; height: 100%; color: var(--comic-ink); z-index: -1; pointer-events: none; opacity: .85; }
+.sunshine-menu h2 { color: var(--comic-ink) !important; text-transform: uppercase; font-style: italic; text-shadow: 2px 2px 0 var(--comic-paper); }
+.sunshine-menu button.text-display { color: var(--comic-ink); }
+.sunshine-menu button.text-display > .text-white { color: var(--comic-ink); text-shadow: none; }
+.sunshine-menu button.text-display > .text-white\/85 { color: var(--comic-ink); }
+.comic-settings { gap: 8px !important; }
+.comic-options-block { padding: 8px 12px; position: relative; }
+.comic-options-title { font-size: 12px; text-transform: uppercase; letter-spacing: .06em; font-style: italic; margin-bottom: 6px; }
+.comic-player-pickers { display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 12px; width: 100%; }
+.comic-player-pickers.comic-single-player { grid-template-columns: minmax(0, 1fr); }
+.comic-fruit-picker { min-width: 0; }
+.comic-fruit-picker > label { border-color: var(--comic-ink); border-radius: 4px; background: var(--comic-paper); min-height: 44px; margin-bottom: 5px; padding: 4px 6px; }
+.comic-fruit-picker > label > span:nth-child(2) { display: none; }
+.comic-fruit-picker > div:first-child:not(.comic-fruit-grid) { height: 44px; margin-bottom: 5px; }
+.comic-fruit-grid { display: grid; grid-template-columns: repeat(6, minmax(44px, 1fr)); gap: 4px; touch-action: none; }
+.comic-fruit-tile { height: 44px; min-width: 44px; position: relative; display: grid; place-items: center; border: 1.5px solid var(--comic-ink); border-radius: 3px; background: var(--comic-paper); box-shadow: 1px 2px 0 var(--comic-ink); transition: transform 140ms ease; }
+.comic-fruit-tile:hover:not(:disabled) { transform: translate3d(0, -2px, 0) rotate(-3deg); }
+.comic-fruit-tile[aria-pressed="true"] { background: color-mix(in oklab, var(--tile-fruit) 42%, var(--comic-paper)); border-width: 3px; transform: rotate(-3deg); }
+.comic-fruit-tile:disabled { opacity: .3; }
+.comic-fruit-check { position: absolute; right: 1px; bottom: -1px; font-size: 12px; font-weight: 900; color: var(--comic-ink); }
+.comic-fruit-caption { font-size: 12px; text-align: center; margin-top: 5px; line-height: 16px; }
+.comic-difficulty button { padding: 4px !important; text-align: center !important; min-height: 48px !important; }
+.comic-level { font-size: 16px; line-height: 18px; }
+.comic-rank { font-size: 10px; line-height: 11px; }
+.comic-scenario-layout { display: grid; grid-template-columns: minmax(0, 1fr) 120px; gap: 12px; align-items: center; }
+.comic-scenario-layout .grid-cols-2 > button { padding: 5px 10px; }
+.comic-scenario-layout .grid-cols-2 > button > div:nth-child(2) { display: none; }
+.comic-scenario-thumbnail { width: 120px; height: 100%; min-height: 100px; max-height: 126px; overflow: hidden; border: 2px solid var(--comic-ink); box-shadow: 3px 3px 0 var(--comic-ink); border-radius: 3px; background: var(--comic-ink); transform: rotate(2deg); }
+.comic-calendar { margin-top: 7px; border: 2px solid var(--comic-ink); border-radius: 4px; background: var(--comic-paper); }
+.comic-calendar-heading { display: flex; justify-content: space-between; align-items: center; background: var(--primary); padding: 2px 6px; font-size: 10px; text-transform: uppercase; border-bottom: 2px solid var(--comic-ink); }
+.comic-calendar-days { padding: 4px; gap: 3px; }
+.comic-calendar-days button.text-display { display: flex; flex-direction: column; justify-content: center; align-items: center; padding: 2px !important; box-shadow: none; border-radius: 2px; min-height: 44px; font-size: 9px; }
+.comic-calendar-days b { font-size: 16px; line-height: 18px; }
+.comic-calendar-days button[aria-pressed="true"] { background: var(--accent); }
+.comic-board-choices > button { padding: 5px 8px !important; flex-direction: row; justify-content: center; gap: 8px; }
+.comic-board-choices > button > div:last-child { font-size: 12px; }
+@media (max-width: 767px) {
+  body:has(.sunshine-menu) { overflow: hidden; }
+  .sunshine-menu { max-width: 448px; margin-inline: auto; padding: 8px 10px; }
+  .sunshine-menu > header img { max-height: 150px; }
+  .sunshine-menu[data-stage="options"] > header img,
+  .sunshine-menu[data-stage="ready"] > header img { max-height: 36px; }
+  .comic-settings { gap: 6px !important; }
+  .comic-options-block { padding: 5px 6px; }
+  .comic-options-title { font-size: 10px; margin-bottom: 4px; }
+  .comic-player-pickers { gap: 8px; }
+  .comic-fruit-grid { grid-template-columns: repeat(3, minmax(44px, 1fr)); gap: 3px; }
+  .comic-single-player .comic-fruit-grid { grid-template-columns: repeat(6, minmax(44px, 1fr)); }
+  .comic-fruit-caption { margin-top: 3px; font-size: 11px; }
+  .comic-fruit-picker input { font-size: 12px; }
+  .comic-rank { font-size: 8px; line-height: 9px; }
+  .comic-scenario-layout { grid-template-columns: minmax(0, 1fr) 64px; gap: 6px; }
+  .comic-scenario-thumbnail { width: 64px; min-height: 98px; }
+  .comic-calendar-days button.text-display { min-width: 0; }
+  .comic-calendar { grid-column: 1 / -1; }
+  .comic-scenario-layout > div:first-child { display: contents; }
+  .comic-scenario-layout > div:first-child > .grid { grid-column: 1; }
+  .comic-scenario-thumbnail { grid-column: 2; grid-row: 1; min-height: 44px; height: 44px; }
+  .comic-calendar { grid-row: 2; margin-top: 0; }
+  .comic-board-choices > button { gap: 4px; padding: 4px !important; }
+  .comic-board-choices > button > div:last-child { font-size: 10px; }
+  .comic-settings > .flex:last-child { margin-top: 0; }
+  .comic-settings > .flex:last-child > button { padding: 5px 12px; }
+}
+@media (prefers-reduced-motion: reduce) {
+  .comic-fruit-tile, .sunshine-menu button { transition: none !important; }
+}
+/* A call-to-action stays still so it remains easy to tap. */
+.sunshine-menu .anim-pulse-call { animation: none; }
+.comic-player-tabs { display: none; }
+@media (max-width: 767px) {
+  .sunshine-menu[data-stage="options"] > header { margin-bottom: 3px; }
+  .sunshine-menu[data-stage="options"] > header img { max-height: 24px; }
+  .comic-settings { gap: 5px !important; }
+  .comic-options-title { line-height: 12px; margin-bottom: 4px; }
+  .comic-player-tabs { display: grid; grid-template-columns: repeat(2, minmax(0,1fr)); gap: 6px; margin-bottom: 6px; }
+  .comic-player-tabs > div { display: flex; align-items: center; min-width: 0; border: 2px solid var(--comic-ink); background: var(--comic-paper); border-radius: 3px; }
+  .comic-player-tabs > div[data-active="true"] { background: var(--accent); }
+  .comic-player-tabs button { width: 44px; height: 44px; flex-shrink: 0; font-weight: 900; border-right: 1px solid var(--comic-ink); }
+  .comic-player-tabs label { padding: 2px 4px; gap: 3px; border: 0; box-shadow: none; background: transparent; min-width: 0; }
+  .comic-player-tabs label > span { display: none; }
+  .comic-player-tabs input { font-size: 12px; }
+  .comic-player-pickers:not(.comic-single-player) { grid-template-columns: minmax(0,1fr); }
+  .comic-player-pickers:not(.comic-single-player) .comic-fruit-picker > label,
+  .comic-player-pickers:not(.comic-single-player) .comic-fruit-picker > div:first-child:not(.comic-fruit-grid) { display: none; }
+  .comic-player-pickers[data-editor="1"]:not(.comic-single-player) > .comic-fruit-picker:nth-child(2),
+  .comic-player-pickers[data-editor="2"]:not(.comic-single-player) > .comic-fruit-picker:nth-child(1) { display: none; }
+  .comic-fruit-grid { grid-template-columns: repeat(6, minmax(44px,1fr)); }
+  .comic-calendar-heading { line-height: 12px; }
+  .comic-calendar-days { padding: 3px; }
+  .comic-board-choices button.text-display { min-height: 44px; }
+  .comic-scenario-layout .grid-cols-2 > button { min-height: 44px; }
+}
+body:not(:has(.showroom-page)) .comic-menu-toggle {
+  border: 2px solid var(--comic-ink) !important;
+  border-radius: 4px 13px 4px 13px;
+  box-shadow: 3px 3px 0 var(--comic-ink) !important;
+}
+body:not(:has(.showroom-page)) .comic-menu-panel {
+  background: var(--comic-paper) !important;
+  border: 2px solid var(--comic-ink) !important;
+  border-radius: 4px 15px 4px 15px;
+  box-shadow: 4px 4px 0 var(--comic-ink);
+  backdrop-filter: none !important;
+}
+.comic-menu-panel button { min-width: 44px; min-height: 44px; }
+@media (max-width: 767px) {
+ .comic-calendar-days { gap: 0; padding-inline: 0; }
+ .comic-calendar-days button.text-display { min-width: 44px; }
+}
+.comic-sunset-selects button { min-height: 44px; border: 2px solid var(--comic-ink); background: var(--comic-paper); border-radius: 3px; box-shadow: 2px 2px 0 var(--comic-ink); font-size: 11px; font-weight: 800; padding-inline: 6px; }
+.comic-sunset-selects .comic-options-title { font-size: 9px; margin-bottom: 3px; line-height: 11px; }
+[role="listbox"] { border: 2px solid var(--comic-ink); background: var(--comic-paper); }
+[role="option"] { min-height: 44px; }
+@media (max-width: 767px) {
+ .comic-recipe { padding: 5px; }
+}

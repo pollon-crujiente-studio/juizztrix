@@ -1337,7 +1337,7 @@ function SettingsMenu({
       <button
         onClick={onToggle}
         aria-label="Menú"
-        className="relative w-12 h-12 rounded-full shadow-lg hover:scale-105 active:scale-95 transition-transform flex items-center justify-center"
+        className="comic-menu-toggle relative w-12 h-12 rounded-full shadow-lg hover:scale-105 active:scale-95 transition-transform flex items-center justify-center"
         style={{
           background: "var(--gradient-juice)",
           border: "2px solid oklch(1 0 0 / 0.6)",
@@ -1346,14 +1346,14 @@ function SettingsMenu({
       >
         <Settings
           size={22}
-          color="white"
+          color="var(--comic-ink)"
           strokeWidth={2.5}
           className={open ? "rotate-90 transition-transform" : "transition-transform"}
         />
       </button>
       {open && (
         <div
-          className="absolute right-0 mt-2 w-72 rounded-2xl p-4 shadow-2xl z-50 animate-pop-in"
+          className="comic-menu-panel absolute right-0 mt-2 w-72 rounded-2xl p-4 shadow-2xl z-50 animate-pop-in"
           style={{
             background: "oklch(1 0 0 / 0.92)",
             backdropFilter: "blur(10px)",

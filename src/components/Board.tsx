@@ -459,7 +459,7 @@ export default function BoardView({
       <div
         className={`${
           skin === "glass" ? "glass-board" : skin === "wood" ? "board-wood" : "board-slate"
-        } rounded-3xl p-2 md:p-4 relative`}
+        } game-board-frame rounded-3xl p-2 md:p-4 relative`}
       >
         <div
           ref={gridRef}

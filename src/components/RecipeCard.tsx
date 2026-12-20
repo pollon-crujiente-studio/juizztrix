@@ -35,7 +35,7 @@ export default function RecipeCard({ shape, selected, onClick, onRotate, color, 
 
   return (
     <div
-      className={`relative rounded-2xl p-3 transition-all cursor-pointer select-none ${
+      className={`comic-recipe relative rounded-2xl p-3 transition-all cursor-pointer select-none ${
         selected
           ? "bg-white ring-4 ring-accent scale-105 shadow-lg"
           : "bg-white/70 hover:bg-white hover:scale-[1.03] shadow-md"

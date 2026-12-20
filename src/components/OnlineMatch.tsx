@@ -864,7 +864,7 @@ export default function OnlineMatch(props: Props) {
           onClick={() => setOptionsOpen(false)}
         >
           <div
-            className="bg-background rounded-t-2xl md:rounded-2xl w-full md:w-[420px] max-w-full p-5 shadow-2xl"
+            className="comic-menu-panel bg-background rounded-t-2xl md:rounded-2xl w-full md:w-[420px] max-w-full p-5 shadow-2xl"
             onClick={(e) => e.stopPropagation()}
           >
             <div className="flex items-center justify-between mb-3">

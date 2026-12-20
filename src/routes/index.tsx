@@ -10,6 +10,7 @@ import { playSplash, playTick } from "@/lib/sounds";
 import { isMuted } from "@/lib/sounds";
 import { registerMusic, unregisterMusic } from "@/lib/sounds";
 import { X } from "lucide-react";
+import { Select, SelectTrigger, SelectValue, SelectContent, SelectItem } from "@/components/ui/select";
 import introMusicUrl from "@/assets/Fruitrix_Welcome_Splash.mp3";
 import fruitrixLogo from "@/assets/fruitrix-logo.png";
 import { useAuth } from "@/hooks/useAuth";
@@ -17,7 +18,7 @@ import { useNavigate } from "@tanstack/react-router";
 import { AVAILABLE_SCENE_DAYS, SCENE_DAY_LABELS, currentSceneOrientation, getSceneImage, preloadScene, type SceneDay } from "@/lib/scenarios";
 import { SUNSET_DAY_NAMES, SCENARIO_LABELS, BOARD_SKIN_LABELS, GAME_MODE_LABELS, type Scenario } from "@/components/game/constants";
 import { type MusicPairChoice } from "@/components/game/matchMusic";
-import { FruitPicker } from "@/components/game/FruitPicker";
+import { FruitPicker, NameField } from "@/components/game/FruitPicker";
 
 // The match screens are loaded only when the player opens them, so the menu
 // starts faster.
@@ -39,8 +40,8 @@ export const Route = createFileRoute("/")({
 
 function OptionsBlock({ title, children }: { title: string; children: ReactNode }) {
   return (
-    <div className="anim-float-in glass-board rounded-2xl md:rounded-3xl p-2 md:p-3 w-full">
-      <div className="text-display text-xs md:text-sm text-foreground/80 mb-1 md:mb-2">{title}</div>
+    <div className="comic-options-block anim-float-in glass-board w-full">
+      <div className="comic-options-title text-display">{title}</div>
       {children}
     </div>
   );
@@ -60,8 +61,7 @@ function ScenarioThumbnail({ day, variant }: { day: SceneDay; variant: Scenario 
   const url = getSceneImage(day, variant, orientation, "sunshine");
   return (
     <div
-      className="shrink-0 rounded-2xl overflow-hidden border border-white/40 shadow-md bg-black/30"
-      style={{ width: 132, height: 88 }}
+      className="comic-scenario-thumbnail"
     >
       {url ? (
         <img src={url} alt="" className="w-full h-full object-cover" draggable={false} />
@@ -375,7 +375,7 @@ function BoardSkinPreview({ skin }: { skin: BoardSkin }) {
   const wrapClass =
     skin === "glass" ? "glass-board" : skin === "wood" ? "board-wood" : "board-slate";
   return (
-    <div className={`${wrapClass} rounded-xl p-1.5`} style={{ width: 64, height: 64 }}>
+    <div className={`${wrapClass} rounded-xl p-1.5`} style={{ width: 32, height: 32 }}>
       <div
         className="grid gap-0.5 w-full h-full"
         style={{ gridTemplateColumns: "repeat(3, 1fr)", gridTemplateRows: "repeat(3, 1fr)" }}
@@ -441,6 +441,7 @@ function Home(props: {
   const [stage, setStage] = useState<HomeStage>("welcome");
   const [exiting, setExiting] = useState(false);
   const [licuando, setLicuando] = useState(false);
+  const [fruitEditor, setFruitEditor] = useState<1 | 2>(1);
 
   // Download the chosen scenario while the player is still in the menus, so
   // the background is already there when the match opens. Sunset Rush opens
@@ -487,7 +488,18 @@ function Home(props: {
   const compactLogo = stage !== "welcome";
 
   return (
-    <div className="min-h-[100svh] md:min-h-screen flex flex-col items-center px-3 md:px-4 py-2 md:py-10 overflow-hidden">
+    <div className="sunshine-menu flex flex-col items-center overflow-hidden select-none" data-stage={stage}>
+      <svg className="sunshine-coast" viewBox="0 0 1000 900" preserveAspectRatio="xMidYMax slice" aria-hidden="true">
+        <defs><pattern id="sunshine-dots" width="12" height="12" patternUnits="userSpaceOnUse"><circle cx="2" cy="2" r="1.5" fill="currentColor" /></pattern></defs>
+        <circle cx="790" cy="190" r="110" fill="var(--accent)" stroke="currentColor" strokeWidth="5" />
+        <circle cx="790" cy="190" r="137" fill="none" stroke="currentColor" strokeWidth="3" strokeDasharray="4 18" />
+        <path d="M0 570 Q200 510 400 570 T800 570 T1200 570 V900 H0Z" fill="var(--secondary)" stroke="currentColor" strokeWidth="5" />
+        <path d="M0 700 Q200 610 500 700 T1000 710 V900 H0Z" fill="var(--comic-paper)" stroke="currentColor" strokeWidth="5" />
+        <path d="M70 850 Q120 520 160 420 M160 420 Q60 330 0 430 Q100 370 160 420 Q80 240 20 290 Q140 290 160 420 Q230 250 330 330 Q230 310 160 420 Q290 390 340 480 Q260 420 160 420" fill="var(--comic-leaf)" stroke="currentColor" strokeWidth="7" strokeLinejoin="round" />
+        <path d="M620 810 Q685 520 735 760 Q770 880 690 860Z" fill="var(--primary)" stroke="currentColor" strokeWidth="5" />
+        <path d="M690 610 710 850 M250 640 Q350 610 420 642 M480 590 Q570 565 650 595" fill="none" stroke="currentColor" strokeWidth="4" />
+        <path d="M0 750 Q320 700 600 790 T1000 770 V900 H0Z" fill="url(#sunshine-dots)" opacity=".18" />
+      </svg>
       <header className="text-center mb-1 md:mb-6 transition-all duration-500">
         <h1 className="sr-only">Fruitrix!</h1>
         <img
@@ -651,9 +663,9 @@ function Home(props: {
         )}
 
         {stage === "options" && (
-          <div key="options" className={`${stageClass} w-full max-w-5xl flex flex-col items-center gap-1.5 md:gap-3 max-h-full overflow-hidden`}>
+          <div key="options" className={`${stageClass} comic-settings w-full max-w-5xl flex flex-col items-center gap-1.5 md:gap-3 max-h-full overflow-hidden`}>
             <h2 className="text-display text-base md:text-2xl text-center" style={{ color: "var(--primary)" }}>
-              Últimos ajustes ✨
+              Últimos ajustes
             </h2>
 
             <OptionsBlock
@@ -665,7 +677,17 @@ function Home(props: {
                   : "Elegid vuestras frutas"
               }
             >
-              <div className={`grid ${props.isOnline ? "" : "md:grid-cols-2"} gap-3 md:gap-6 w-full`}>
+              {!props.isOnline && <div className="comic-player-tabs" role="group" aria-label="Jugador que elige fruta">
+                <div data-active={fruitEditor === 1} onClick={() => setFruitEditor(1)}>
+                  <button type="button" aria-label="Elegir fruta del jugador 1" aria-pressed={fruitEditor === 1} onClick={() => setFruitEditor(1)}>1</button>
+                  <NameField color="var(--player1)" label="Jugador 1" value={props.p1Name} onChange={props.setP1Name} />
+                </div>
+                <div data-active={fruitEditor === 2} onClick={() => setFruitEditor(2)}>
+                  <button type="button" aria-label="Elegir fruta del jugador 2" aria-pressed={fruitEditor === 2} onClick={() => setFruitEditor(2)}>2</button>
+                  {props.vsCpu ? <span className="text-display">CPU</span> : <NameField color="var(--player2)" label="Jugador 2" value={props.p2Name} onChange={props.setP2Name} />}
+                </div>
+              </div>}
+              <div data-editor={fruitEditor} className={`comic-player-pickers ${props.isOnline ? "comic-single-player" : ""}`}>
                 <FruitPicker
                   color="var(--player1)"
                   value={props.p1Fruit}
@@ -690,7 +712,7 @@ function Home(props: {
 
             {props.vsCpu && props.gameMode !== "sunset" && (
               <OptionsBlock title="Dificultad">
-                <div className="grid grid-cols-2 md:grid-cols-5 gap-2 w-full">
+                <div className="comic-difficulty grid grid-cols-5 gap-1 w-full">
                   {([0, 1, 2, 3, 4] as Difficulty[]).map((d) => (
                     <button
                       key={d}
@@ -701,8 +723,8 @@ function Home(props: {
                           : "bg-white/70 hover:bg-white"
                       }`}
                     >
-                      <div className="text-xs opacity-60">Nivel {d + 1}</div>
-                      <div className="text-sm leading-tight">{DIFFICULTY_LABELS[d]}</div>
+                      <div className="comic-level">{d + 1}</div>
+                      <div className="comic-rank">{DIFFICULTY_LABELS[d]}</div>
                     </button>
                   ))}
                 </div>
@@ -710,42 +732,21 @@ function Home(props: {
             )}
 
             {props.gameMode === "sunset" && !props.isOnline && (
-              <OptionsBlock title="Día de la semana (Sunset Rush)">
-                <div className="grid grid-cols-7 gap-2 w-full">
-                  {([1, 2, 3, 4, 5, 6, 7] as SunsetDay[]).map((d) => (
-                    <button
-                      key={d}
-                      onClick={() => props.setSunsetDay(d)}
-                      className={`text-display py-2 rounded-xl transition-all ${
-                        props.sunsetDay === d
-                          ? "bg-accent ring-2 ring-foreground/30 scale-[1.05] shadow"
-                          : "bg-white/70 hover:bg-white"
-                      }`}
-                    >
-                      <div className="text-xs">{SUNSET_DAY_NAMES[d - 1]}</div>
-                    </button>
-                  ))}
-                </div>
-                {props.vsCpu && (
-                  <div className="mt-3 w-full">
-                    <div className="text-display text-xs text-foreground/70 mb-1">Dificultad CPU Sunset</div>
-                    <div className="grid grid-cols-2 md:grid-cols-7 gap-2">
-                      {([1, 2, 3, 4, 5, 6, 7] as SunsetAILevel[]).map((l) => (
-                        <button
-                          key={l}
-                          onClick={() => props.setSunsetAILevel(l)}
-                          className={`text-display px-2 py-2 rounded-xl text-left transition-all ${
-                            props.sunsetAILevel === l
-                              ? "bg-accent ring-2 ring-foreground/30 scale-[1.03] shadow"
-                              : "bg-white/70 hover:bg-white"
-                          }`}
-                        >
-                          <div className="text-[11px] leading-tight">{SUNSET_AI_LABELS[l]}</div>
-                        </button>
-                      ))}
-                    </div>
+              <OptionsBlock title="Sunset Rush">
+                <div className="grid grid-cols-2 gap-2 comic-sunset-selects">
+                  <div><div className="comic-options-title">Día de juego</div>
+                    <Select value={String(props.sunsetDay)} onValueChange={(v) => props.setSunsetDay(Number(v) as SunsetDay)}>
+                      <SelectTrigger aria-label="Día de Sunset Rush"><SelectValue /></SelectTrigger>
+                      <SelectContent>{([1,2,3,4,5,6,7] as SunsetDay[]).map((d) => <SelectItem key={d} value={String(d)}>{SUNSET_DAY_NAMES[d - 1]}</SelectItem>)}</SelectContent>
+                    </Select>
                   </div>
-                )}
+                  {props.vsCpu && <div><div className="comic-options-title">Dificultad CPU</div>
+                    <Select value={String(props.sunsetAILevel)} onValueChange={(v) => props.setSunsetAILevel(Number(v) as SunsetAILevel)}>
+                      <SelectTrigger aria-label="Dificultad CPU Sunset"><SelectValue /></SelectTrigger>
+                      <SelectContent>{([1,2,3,4,5,6,7] as SunsetAILevel[]).map((l) => <SelectItem key={l} value={String(l)}>{SUNSET_AI_LABELS[l]}</SelectItem>)}</SelectContent>
+                    </Select>
+                  </div>}
+                </div>
               </OptionsBlock>
             )}
 
@@ -758,7 +759,7 @@ function Home(props: {
             )}
 
             <OptionsBlock title="Elige escenario">
-              <div className="flex flex-col md:flex-row gap-3 w-full items-start">
+              <div className="comic-scenario-layout">
                 <div className="flex-1 min-w-0 w-full">
                   <div className="grid grid-cols-2 gap-2 md:gap-3 w-full">
                     {(
@@ -781,9 +782,9 @@ function Home(props: {
                       </button>
                     ))}
                   </div>
-                  <div className="mt-2 w-full">
-                    <div className="text-display text-[11px] opacity-70 mb-1">Día (escenario)</div>
-                    <div className="grid grid-cols-7 gap-1">
+                  <div className="comic-calendar">
+                    <div className="comic-calendar-heading text-display"><span aria-hidden>▰ ▰</span> Tu semana en la playa <span aria-hidden>☀</span></div>
+                    <div className="comic-calendar-days grid grid-cols-7 gap-1">
                       {([1,2,3,4,5,6,7] as SceneDay[]).map((d) => {
                         const enabled = AVAILABLE_SCENE_DAYS.includes(d);
                         return (
@@ -791,6 +792,7 @@ function Home(props: {
                             key={d}
                             disabled={!enabled}
                             onClick={() => enabled && props.setSceneDay(d)}
+                            aria-label={SCENE_DAY_LABELS[d] + (enabled ? "" : " · próximamente")} aria-pressed={props.sceneDay === d}
                             title={SCENE_DAY_LABELS[d] + (enabled ? "" : " · próximamente")}
                             className={`text-display text-[10px] py-1 rounded-lg transition-all ${
                               props.sceneDay === d
@@ -800,7 +802,7 @@ function Home(props: {
                                   : "bg-white/30 opacity-50 cursor-not-allowed"
                             }`}
                           >
-                            {SCENE_DAY_LABELS[d].slice(0,3)}
+                            <span>{SCENE_DAY_LABELS[d].slice(0,3)}</span><b>{d}</b>
                           </button>
                         );
                       })}
@@ -812,7 +814,7 @@ function Home(props: {
             </OptionsBlock>
 
             <OptionsBlock title="Elige el tablero">
-              <div className="grid grid-cols-3 gap-3 md:gap-5 w-full max-w-2xl">
+              <div className="comic-board-choices grid grid-cols-3 gap-2 w-full">
                 {(
                   [
                     { v: "glass" as const, label: "Cristal" },
