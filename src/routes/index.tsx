@@ -1,4 +1,4 @@
-import { createFileRoute } from "@tanstack/react-router";
+import { createFileRoute, Link } from "@tanstack/react-router";
 import { lazy, Suspense, useEffect, useRef, useState, type ReactNode } from "react";
 import type { FruitId, GameMode, SunsetDay } from "@/game/types";
 import { place } from "@/game/engine";
@@ -26,6 +26,14 @@ const OnlineMatch = lazy(() => import("@/components/OnlineMatch"));
 const Arena = lazy(() => import("@/components/game/Arena"));
 
 export const Route = createFileRoute("/")({
+  head: () => ({ meta: [
+    { title: "JuizzTrix · ¡A licuar!" },
+    { name: "description", content: "Combina frutas y recetas en JuizzTrix. Juega contra la CPU, en versus local o en línea." },
+    { property: "og:title", content: "JuizzTrix · ¡A licuar!" },
+    { property: "og:description", content: "Un juego de frutas y recetas para jugar solo o acompañado." },
+    { property: "og:type", content: "website" },
+    { name: "twitter:card", content: "summary" },
+  ] }),
   component: Index,
 });
 
@@ -516,6 +524,9 @@ function Home(props: {
             >
               📖 Tutorial interactivo
             </button>
+            <Link to="/showroom" className="showroom-entry">
+              Laboratorio de estilos ↗
+            </Link>
           </div>
         )}
 
