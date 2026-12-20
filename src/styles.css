@@ -1050,3 +1050,25 @@ body:not(:has(.showroom-page)) .comic-menu-panel {
 @media (max-width: 767px) {
  .comic-recipe { padding: 5px; }
 }
+
+/* Smoothie cup: beach-bar name tag and score read-out. */
+.cup-tag {
+  border: 2px solid var(--comic-ink);
+  border-radius: 4px;
+  background: var(--comic-paper);
+  color: var(--comic-ink);
+  box-shadow: 2px 2px 0 var(--comic-ink);
+  transform: rotate(-2deg);
+  max-width: 9rem;
+  overflow: hidden;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+}
+.cup-tag[data-player="2"] { transform: rotate(2deg); }
+.cup-tag[data-active="true"] { background: var(--accent); color: var(--accent-foreground); box-shadow: 3px 3px 0 var(--comic-ink); }
+.cup-count {
+  padding: 0 6px;
+  border-radius: 3px;
+  background: color-mix(in oklab, var(--comic-paper) 82%, transparent);
+  color: var(--comic-ink);
+}
