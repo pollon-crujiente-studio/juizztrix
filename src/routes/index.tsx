@@ -12,7 +12,7 @@ import { registerMusic, unregisterMusic } from "@/lib/sounds";
 import { X } from "lucide-react";
 import { Select, SelectTrigger, SelectValue, SelectContent, SelectItem } from "@/components/ui/select";
 import introMusicUrl from "@/assets/Fruitrix_Welcome_Splash.mp3";
-import fruitrixLogo from "@/assets/fruitrix-logo.png";
+import JuizzTrixLogo from "@/components/JuizzTrixLogo";
 import { useAuth } from "@/hooks/useAuth";
 import { useNavigate } from "@tanstack/react-router";
 import { AVAILABLE_SCENE_DAYS, SCENE_DAY_LABELS, currentSceneOrientation, getSceneImage, preloadScene, type SceneDay } from "@/lib/scenarios";
@@ -359,10 +359,8 @@ function Splash({ onDone }: { onDone: () => void }) {
       onClick={onDone}
       style={{ animation: "splash-fade 2.8s ease forwards" }}
     >
-      <img
-        src={fruitrixLogo}
-        alt="Fruitrix"
-        className="max-w-[90vw] max-h-[80vh] w-auto h-auto drop-shadow-2xl"
+      <JuizzTrixLogo
+        className="max-w-[90vw] max-h-[80vh] w-full h-auto"
         style={{ animation: "splash-pop 0.9s cubic-bezier(.2,.9,.3,1.4) both" }}
       />
     </div>
@@ -501,11 +499,9 @@ function Home(props: {
         <path d="M0 750 Q320 700 600 790 T1000 770 V900 H0Z" fill="url(#sunshine-dots)" opacity=".18" />
       </svg>
       <header className="text-center mb-1 md:mb-6 transition-all duration-500">
-        <h1 className="sr-only">Fruitrix!</h1>
-        <img
-          src={fruitrixLogo}
-          alt="Fruitrix!"
-          className={`mx-auto w-auto h-auto drop-shadow-xl transition-all duration-700 ${
+        <h1 className="sr-only">JuizzTrix!</h1>
+        <JuizzTrixLogo
+          className={`mx-auto w-full h-auto transition-all duration-700 ${
             compactLogo
               ? "max-w-[45vw] max-h-[60px] md:max-w-[60vw] md:max-h-[140px]"
               : "max-w-[80vw] max-h-[160px] md:max-w-[90vw] md:max-h-[280px] anim-wobble-in"
