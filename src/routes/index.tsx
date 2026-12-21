@@ -309,7 +309,7 @@ function Index() {
         </Suspense>
       )}
       {screen === "online" && (!auth.user || !auth.profile) && (
-        <div className="min-h-screen flex items-center justify-center text-display text-xl">
+        <div className="h-full flex items-center justify-center text-display text-xl">
           Cargando perfil…
         </div>
       )}

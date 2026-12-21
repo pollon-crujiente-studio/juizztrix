@@ -10,6 +10,8 @@ import FruitSlice, { fruitColor, fruitLabel } from "@/components/FruitSlice";
 import SmoothieCup from "@/components/SmoothieCup";
 import Fireworks from "@/components/Fireworks";
 import { useIsMobile } from "@/hooks/use-mobile";
+import { useMobileMode } from "@/hooks/use-mobile-mode";
+import FitToScreen from "@/components/FitToScreen";
 import { toast } from "sonner";
 import {
   registerMusic,
@@ -105,8 +107,20 @@ const SELECTABLE: FruitId[] = [
   "avocado",
 ];
 
+/** Full-screen step (searching, fruit clash…) that shrinks to fit, never scrolls. */
+function FitScreen({ children }: { children: React.ReactNode }) {
+  return (
+    <div className="h-full p-3 flex flex-col items-center">
+      <FitToScreen className="max-w-2xl">
+        <div className="w-full flex flex-col items-center justify-center gap-4 md:gap-6">{children}</div>
+      </FitToScreen>
+    </div>
+  );
+}
+
 export default function OnlineMatch(props: Props) {
   const isMobile = useIsMobile();
+  const { vw, vh } = useMobileMode();
   const enterQueue = useServerFn(enterOnlineMatchmaking);
   const leaveQueue = useServerFn(leaveOnlineMatchmaking);
   const changeFruitFn = useServerFn(changeOnlineMatchFruit);
@@ -555,7 +569,7 @@ export default function OnlineMatch(props: Props) {
 
   if (phase.kind === "searching") {
     return (
-      <div className="min-h-screen flex flex-col items-center justify-center gap-6 px-4">
+      <FitScreen>
         <div className="text-7xl animate-bounce">🥤</div>
         <h2 className="text-display text-3xl text-center" style={{ color: "var(--primary)" }}>
           Buscando rival...
@@ -570,13 +584,13 @@ export default function OnlineMatch(props: Props) {
         <button onClick={props.onExit} className="text-display px-6 py-3 rounded-full bg-white/80 hover:bg-white shadow">
           Cancelar
         </button>
-      </div>
+      </FitScreen>
     );
   }
 
   if (phase.kind === "offer-any") {
     return (
-      <div className="min-h-screen flex flex-col items-center justify-center gap-6 px-4">
+      <FitScreen>
         <h2 className="text-display text-2xl text-center" style={{ color: "var(--primary)" }}>
           No se encuentran jugadores con tu variante
         </h2>
@@ -608,13 +622,13 @@ export default function OnlineMatch(props: Props) {
             Volver al menú
           </button>
         </div>
-      </div>
+      </FitScreen>
     );
   }
 
   if (phase.kind === "offer-cpu") {
     return (
-      <div className="min-h-screen flex flex-col items-center justify-center gap-6 px-4">
+      <FitScreen>
         <h2 className="text-display text-2xl text-center" style={{ color: "var(--primary)" }}>
           No hay rivales disponibles
         </h2>
@@ -636,7 +650,7 @@ export default function OnlineMatch(props: Props) {
             Volver al menú
           </button>
         </div>
-      </div>
+      </FitScreen>
     );
   }
 
@@ -657,7 +671,7 @@ export default function OnlineMatch(props: Props) {
         ? "Debes cambiar de fruta para continuar. Elige otra:"
         : "¿Quieres cambiar tu fruta para diferenciarte mejor?";
     return (
-      <div className="min-h-screen flex flex-col items-center justify-center gap-6 px-4">
+      <FitScreen>
         <h2 className="text-display text-2xl text-center" style={{ color: "var(--primary)" }}>{title}</h2>
         <div className="flex items-center gap-6">
           <div className="flex flex-col items-center gap-1">
@@ -721,7 +735,7 @@ export default function OnlineMatch(props: Props) {
         <button onClick={props.onExit} className="text-display px-6 py-2 rounded-full bg-white/80 hover:bg-white shadow">
           Salir
         </button>
-      </div>
+      </FitScreen>
     );
   }
 
@@ -733,19 +747,11 @@ export default function OnlineMatch(props: Props) {
 
   const myFruitColor = fruitColor(state.players[myPlayer!].fruit);
   const oppFruitColor = fruitColor(state.players[oppPlayer].fruit);
-  const boardWidth = isMobile ? Math.min(window.innerWidth - 24, 360) : undefined;
-
-  return (
-    <div className="min-h-screen flex flex-col items-center px-2 py-2 md:py-4 gap-2 md:gap-4 relative">
-      {phase.kind === "intro" && (
-        <IntroOverlay
-          starterName={state.current === (phase.isP1 ? 1 : 2) ? props.displayName : (phase.isP1 ? game.p2_name : game.p1_name)}
-          starterIsMe={state.current === (phase.isP1 ? 1 : 2)}
-          countdown={phase.countdown}
-        />
-      )}
-
-      <div className="w-full max-w-3xl flex items-center justify-between glass-board rounded-2xl p-2 md:p-3 gap-2">
+  // One screen, no scroll: the HUD keeps its natural size and the board takes
+  // the rest. On a short sideways screen the HUD goes beside the board.
+  const side = vw > vh && vh < 600;
+  const compact = isMobile || side;
+  const myCup = (
         <SmoothieCup
           player={myPlayer!}
           score={state.players[myPlayer!].score}
@@ -754,9 +760,23 @@ export default function OnlineMatch(props: Props) {
           fruitColor={myFruitColor}
           name={`Tú · ${props.displayName}`}
           fruit={state.players[myPlayer!].fruit}
-          compact={isMobile}
+          compact={compact}
         />
-        <div className="flex-1 min-w-0 flex flex-row items-center justify-center gap-3 md:gap-4">
+  );
+  const oppCup = (
+        <SmoothieCup
+          player={oppPlayer}
+          score={state.players[oppPlayer].score}
+          max={WIN_SCORE}
+          active={state.current === oppPlayer && !state.winner}
+          fruitColor={oppFruitColor}
+          name={`Rival · ${phase.isP1 ? game.p2_name : game.p1_name}`}
+          fruit={state.players[oppPlayer].fruit}
+          compact={compact}
+        />
+  );
+  const recipes = (
+        <div className={`flex items-center justify-center ${side ? "flex-col gap-1.5" : "flex-1 min-w-0 flex-row gap-3 md:gap-4"}`}>
           <div className="flex flex-col items-center gap-1">
             <div className="text-display text-[10px] md:text-xs opacity-60">
               {isMyTurn ? "Tuya" : "Rival"}
@@ -767,56 +787,28 @@ export default function OnlineMatch(props: Props) {
                 color={fruitColor(state.players[state.current].fruit)}
                 selected={isMyTurn}
                 onRotate={isMyTurn ? handleRotate : undefined}
-                size={isMobile ? 12 : 18}
+                size={compact ? 12 : 18}
               />
             )}
           </div>
           {state.sharedHand[1] && (
             <div className="flex flex-col items-center gap-1">
               <div className="text-display text-[10px] md:text-xs opacity-60">Siguiente</div>
-              <RecipeCard shape={state.sharedHand[1]} color="#888" size={isMobile ? 10 : 14} />
+              <RecipeCard shape={state.sharedHand[1]} color="#888" size={compact ? 10 : 14} />
             </div>
           )}
           {state.sharedHand[2] && (
             <div className="flex flex-col items-center gap-1">
               <div className="text-display text-[10px] md:text-xs opacity-60">Después</div>
-              <RecipeCard shape={state.sharedHand[2]} color="#aaa" size={isMobile ? 9 : 12} />
+              <RecipeCard shape={state.sharedHand[2]} color="#aaa" size={compact ? 9 : 12} />
             </div>
           )}
         </div>
-        <SmoothieCup
-          player={oppPlayer}
-          score={state.players[oppPlayer].score}
-          max={WIN_SCORE}
-          active={state.current === oppPlayer && !state.winner}
-          fruitColor={oppFruitColor}
-          name={`Rival · ${phase.isP1 ? game.p2_name : game.p1_name}`}
-          fruit={state.players[oppPlayer].fruit}
-          compact={isMobile}
-        />
-      </div>
-
-      <div className="flex flex-col items-center gap-2 md:gap-3 w-full max-w-5xl">
-        <BoardView
-          state={state}
-          selectedShape={isMyTurn ? shape : null}
-          clearing={new Map()}
-          flipping={new Set()}
-          skin={props.boardSkin}
-          previewStyle={props.previewStyle}
-          origin={isMyTurn ? origin : null}
-          onOriginChange={(o) => setOrigin(o)}
-          onPlace={(x, y) => handleCellClick(x, y)}
-          onRotate={handleRotate}
-          touchMode={isMobile}
-          boardWidth={boardWidth}
-          opponentShape={showOpponentGhost ? state.sharedHand[0] : null}
-          opponentOrigin={showOpponentGhost ? opponentOrigin : null}
-        />
-
-        <div className="glass-board rounded-2xl p-2 md:p-3 text-display text-center w-full max-w-3xl">
+  );
+  const statusBox = (
+        <div className="glass-board rounded-2xl p-2 md:p-3 text-display text-center flex-1 min-w-0">
           <div className="text-xs opacity-60">{state.phase === "twilight" ? "☀️ Sunshine!" : "🌙 Golden Hour"}</div>
-          <div className={`${isMobile ? "text-sm" : "text-lg"} ${isMyTurn ? "text-primary font-bold" : "opacity-60"}`}>
+          <div className={`${compact ? "text-sm" : "text-lg"} ${isMyTurn ? "text-primary font-bold" : "opacity-60"}`}>
             {state.winner
               ? state.winner === myPlayer
                 ? "🎉 ¡Has ganado!"
@@ -841,21 +833,91 @@ export default function OnlineMatch(props: Props) {
             </div>
           )}
         </div>
-      </div>
-
-      {shape && isMyTurn && (
-        <button onClick={handleRotate} className="text-display px-4 py-1.5 md:py-2 text-sm rounded-full bg-white/80 hover:bg-white shadow">
-          🔄 Rotar
-        </button>
-      )}
-
+  );
+  const buttons = (
+    <div className={`flex ${side ? "flex-row" : "flex-col"} justify-center gap-1.5 shrink-0`}>
+      <button
+        onClick={handleRotate}
+        disabled={!(shape && isMyTurn)}
+        className="text-display px-3 py-1.5 text-sm rounded-full bg-white/80 hover:bg-white shadow disabled:opacity-40"
+      >
+        🔄 Rotar
+      </button>
       <button
         onClick={() => setOptionsOpen(true)}
         aria-label="Opciones"
-        className="text-display px-4 py-1.5 md:py-2 text-sm rounded-full bg-white/80 hover:bg-white shadow inline-flex items-center gap-2"
+        className="text-display px-3 py-1.5 text-sm rounded-full bg-white/80 hover:bg-white shadow inline-flex items-center justify-center gap-2"
       >
         <Settings size={16} /> Opciones
       </button>
+    </div>
+  );
+  const boardCell = (
+    <div className="arena-board w-full">
+        <BoardView
+          state={state}
+          selectedShape={isMyTurn ? shape : null}
+          clearing={new Map()}
+          flipping={new Set()}
+          skin={props.boardSkin}
+          previewStyle={props.previewStyle}
+          origin={isMyTurn ? origin : null}
+          onOriginChange={(o) => setOrigin(o)}
+          onPlace={(x, y) => handleCellClick(x, y)}
+          onRotate={handleRotate}
+          touchMode={isMobile}
+          boardWidth="fit"
+          opponentShape={showOpponentGhost ? state.sharedHand[0] : null}
+          opponentOrigin={showOpponentGhost ? opponentOrigin : null}
+        />
+    </div>
+  );
+
+  return (
+    <div
+      className={`h-full relative p-2 grid gap-2 justify-items-center ${
+        side
+          ? "grid-cols-[auto_minmax(0,1fr)_auto] grid-rows-[minmax(0,1fr)] items-center"
+          : "grid-cols-[minmax(0,1fr)] grid-rows-[auto_minmax(0,1fr)_auto]"
+      }`}
+    >
+      {phase.kind === "intro" && (
+        <IntroOverlay
+          starterName={state.current === (phase.isP1 ? 1 : 2) ? props.displayName : (phase.isP1 ? game.p2_name : game.p1_name)}
+          starterIsMe={state.current === (phase.isP1 ? 1 : 2)}
+          countdown={phase.countdown}
+        />
+      )}
+
+      {side ? (
+        <>
+          <div className="flex flex-col items-center gap-2 w-48">
+            <div className="w-full flex">{statusBox}</div>
+            <div className="glass-board rounded-2xl p-2 flex items-start gap-1">
+              {myCup}
+              {oppCup}
+            </div>
+          </div>
+          {boardCell}
+          <div className="flex flex-col items-center gap-2">
+            {buttons}
+            <div className="glass-board rounded-2xl p-2">{recipes}</div>
+          </div>
+        </>
+      ) : (
+        <>
+          <div className="w-full max-w-3xl flex items-center justify-between glass-board rounded-2xl p-2 md:p-3 gap-2">
+            {myCup}
+            {recipes}
+            {oppCup}
+          </div>
+          {boardCell}
+          <div className="w-full max-w-3xl flex items-stretch gap-2">
+            {statusBox}
+            {buttons}
+          </div>
+        </>
+      )}
 
       {/* Options panel */}
       {optionsOpen && (

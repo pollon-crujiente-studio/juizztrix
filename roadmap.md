@@ -1,6 +1,9 @@
 # Tareas actuales
-- [x] Redibujar las 12 frutas (y las 3 especiales) como pegatinas de cómic Sunshine Grunge.
-- [x] Redibujar los vasos de smoothie: cristal entintado, ola con espuma, pajita a rayas, etiqueta y gotas de puntuación.
-- [x] Comprobar frutas y vasos en ajustes y partida (ordenador y móvil) y guardar cambios.
+- [x] Giro de piezas en sentido horario.
+- [x] Mando y teclado: una pulsación = un giro, sin repetición al mantener.
+- [x] Elegir variante lleva directo a Últimos ajustes (sin "Continuar").
+- [x] Cero scroll en vertical y horizontal: menús, ajustes, reglas (ahora por páginas), tutorial y partida.
+- [x] Selector de frutas con Escaparate Hero y foco en la elegida.
+- [x] Frutas a casilla completa y sin círculo de jugador en el tablero.
 
-Comprobado: ajustes y partida contra CPU en 1280×1800, 390×844 y 360×640. El llenado del vaso se revisó en una lámina de prueba, no ganando puntos en una partida real. Pendiente previo: en 360×640 las recetas quedan cortadas por abajo durante la partida.
+Comprobado en 11 tamaños (de 320×568 a 1920×1080, en vertical y horizontal): menús, ajustes, reglas, tutorial y partida local/CPU. Online: comprobados los menús con sesión iniciada; la pantalla de partida online se reorganizó igual que la local pero no se ha jugado una partida real entre dos jugadores. El mando se probó con un mando simulado, no con uno físico.
