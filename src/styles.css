@@ -1072,3 +1072,230 @@ body:not(:has(.showroom-page)) .comic-menu-panel {
   background: color-mix(in oklab, var(--comic-paper) 82%, transparent);
   color: var(--comic-ink);
 }
+
+/* ================================================================
+   One screen, no scroll.
+   The game shell is exactly one viewport tall; menus that are still
+   too tall are shrunk by <FitToScreen>, never scrolled or cut.
+   ================================================================ */
+html:has(.game-root),
+body:has(.game-root) { overflow: hidden; overscroll-behavior: none; }
+.game-root input, .game-root textarea { user-select: text; }
+.fit-outer { position: relative; flex: 1 1 0; min-height: 0; width: 100%; }
+.fit-inner {
+  position: absolute; left: 50%; top: 50%; width: 100%;
+  display: flex; flex-direction: column; align-items: center;
+  transform: translate3d(-50%, -50%, 0); transform-origin: center;
+}
+.sunshine-menu > header svg { display: block; }
+.sunshine-menu[data-stage="options"] > header svg,
+.sunshine-menu[data-stage="ready"] > header svg { max-height: 64px; }
+.sunshine-menu[data-stage="options"] > .fit-outer { max-width: 60rem; }
+
+/* ---- Últimos ajustes: grid of boxes ---- */
+.comic-settings {
+  display: grid;
+  grid-template-columns: repeat(2, minmax(0, 1fr));
+  gap: 8px !important;
+  align-items: stretch;
+}
+.comic-settings > * { grid-column: 1 / -1; min-width: 0; }
+.comic-settings-title { order: 0; }
+.comic-area-fruits { order: 1; }
+.comic-area-level { order: 2; }
+.comic-area-board { order: 3; }
+.comic-area-scene { order: 4; }
+.comic-settings-actions { order: 5; }
+.comic-settings:has(.comic-area-level) > .comic-area-level { grid-column: 1; }
+.comic-settings:has(.comic-area-level) > .comic-area-board { grid-column: 2; }
+.comic-board-choices { height: calc(100% - 20px); }
+.comic-board-choices > button { min-height: 48px; }
+
+/* ---- Fruit picker: showcase + dynamic focus ---- */
+.comic-fruit-stage {
+  display: grid;
+  grid-template-columns: 104px minmax(0, 1fr);
+  gap: 8px;
+  align-items: stretch;
+}
+.comic-fruit-hero {
+  --hero-fruit: 62px;
+  position: relative;
+  min-width: 0;
+  display: grid;
+  place-items: center;
+  padding-bottom: 16px;
+  overflow: hidden;
+  border: 2.5px solid var(--comic-ink);
+  border-radius: 4px 14px 4px 14px;
+  box-shadow: 3px 3px 0 var(--comic-ink);
+  background:
+    radial-gradient(circle at 2px 2px, color-mix(in oklab, var(--comic-ink) 16%, transparent) 1.2px, transparent 1.6px) 0 0 / 8px 8px,
+    repeating-conic-gradient(from 0deg at 50% 44%,
+      color-mix(in oklab, var(--tile-fruit) 62%, var(--comic-paper)) 0deg 12deg,
+      color-mix(in oklab, var(--tile-fruit) 30%, var(--comic-paper)) 12deg 24deg);
+  transition: background-color 200ms ease;
+}
+.comic-fruit-hero-art { display: grid; place-items: center; animation: hero-fruit-pop 340ms cubic-bezier(.2, .9, .3, 1.4) both; }
+.comic-fruit-hero-art > svg { width: var(--hero-fruit); height: var(--hero-fruit); }
+.comic-fruit-hero-name {
+  position: absolute; left: -4px; right: -4px; bottom: 5px;
+  padding: 1px 6px;
+  background: var(--comic-ink); color: var(--comic-paper);
+  font-size: 12px; line-height: 16px; letter-spacing: .04em;
+  text-align: center; text-transform: uppercase; font-style: italic;
+  white-space: nowrap; overflow: hidden; text-overflow: ellipsis;
+  transform: rotate(-2.5deg);
+  animation: hero-name-slide 260ms ease-out both;
+}
+@keyframes hero-fruit-pop {
+  0% { transform: scale(.35) rotate(-28deg); }
+  65% { transform: scale(1.12) rotate(6deg); }
+  100% { transform: scale(1) rotate(0deg); }
+}
+@keyframes hero-name-slide {
+  0% { transform: translate3d(-18px, 0, 0) rotate(-2.5deg); opacity: 0; }
+  100% { transform: translate3d(0, 0, 0) rotate(-2.5deg); opacity: 1; }
+}
+.comic-fruit-tile { opacity: .62; transition: transform 140ms ease, opacity 140ms ease; }
+.comic-fruit-tile:hover:not(:disabled),
+.comic-fruit-tile:focus-visible { opacity: 1; }
+.comic-fruit-tile[aria-pressed="true"] {
+  opacity: 1;
+  z-index: 2;
+  border-width: 2.5px;
+  background: color-mix(in oklab, var(--tile-fruit) 55%, var(--comic-paper));
+  box-shadow: 3px 3px 0 var(--comic-ink);
+  transform: scale(1.18) rotate(-4deg);
+}
+.comic-fruit-tile:disabled { opacity: .22; }
+.comic-fruit-check {
+  right: -5px; top: -6px; bottom: auto;
+  width: 17px; height: 17px; border-radius: 50%;
+  display: grid; place-items: center;
+  background: var(--comic-ink); color: var(--accent);
+  font-size: 11px; line-height: 1;
+}
+
+/* ---- Phones upright, and any short landscape screen ---- */
+@media (max-width: 899px), (orientation: landscape) and (max-height: 600px) {
+  .sunshine-menu[data-stage="options"] > header svg,
+  .sunshine-menu[data-stage="ready"] > header svg { max-height: 28px; }
+  .comic-settings { gap: 5px !important; }
+  .comic-settings:has(.comic-area-level) > .comic-area-level,
+  .comic-settings:has(.comic-area-level) > .comic-area-board { grid-column: 1 / -1; }
+  .comic-area-board { order: 4; }
+  .comic-area-scene { order: 3; }
+  .comic-board-choices { height: auto; }
+  .comic-board-choices > button { min-height: 44px; }
+  .comic-options-block { padding: 5px 6px; }
+  .comic-options-title { font-size: 10px; line-height: 12px; margin-bottom: 4px; }
+  /* one picker at a time, switched with the player tabs */
+  .comic-player-tabs { display: grid; grid-template-columns: repeat(2, minmax(0,1fr)); gap: 6px; margin-bottom: 6px; }
+  .comic-player-tabs > div { display: flex; align-items: center; min-width: 0; border: 2px solid var(--comic-ink); background: var(--comic-paper); border-radius: 3px; }
+  .comic-player-tabs > div[data-active="true"] { background: var(--accent); }
+  .comic-player-tabs button { width: 44px; height: 44px; flex-shrink: 0; font-weight: 900; border-right: 1px solid var(--comic-ink); }
+  .comic-player-tabs label { padding: 2px 4px; gap: 3px; border: 0; box-shadow: none; background: transparent; min-width: 0; }
+  .comic-player-tabs label > span { display: none; }
+  .comic-player-tabs input { font-size: 12px; }
+  .comic-player-pickers:not(.comic-single-player) { grid-template-columns: minmax(0,1fr); }
+  .comic-player-pickers:not(.comic-single-player) .comic-fruit-picker > label,
+  .comic-player-pickers:not(.comic-single-player) .comic-fruit-picker > div:first-child:not(.comic-fruit-stage) { display: none; }
+  .comic-player-pickers[data-editor="1"]:not(.comic-single-player) > .comic-fruit-picker:nth-child(2),
+  .comic-player-pickers[data-editor="2"]:not(.comic-single-player) > .comic-fruit-picker:nth-child(1) { display: none; }
+  .comic-fruit-stage { grid-template-columns: minmax(76px, 1fr) minmax(188px, 1.45fr); gap: 6px; }
+  .comic-fruit-grid,
+  .comic-single-player .comic-fruit-grid { grid-template-columns: repeat(4, minmax(44px, 1fr)); gap: 4px; }
+  .comic-fruit-hero { --hero-fruit: clamp(64px, 24vmin, 96px); padding-bottom: 20px; }
+  .comic-fruit-hero-name { font-size: 13px; line-height: 18px; bottom: 7px; }
+}
+
+/* ---- Short landscape screens (phone on its side, small windows) ---- */
+@media (orientation: landscape) and (max-height: 600px) {
+  .sunshine-menu { max-width: none; padding: 6px 10px; }
+  .sunshine-menu > header { margin-bottom: 2px !important; }
+  .sunshine-menu > header svg { max-height: 30vh !important; }
+  .sunshine-menu:not([data-stage="welcome"]) > header svg { max-height: 14vh !important; }
+  .sunshine-menu[data-stage="options"] > header { display: none; }
+  .sunshine-menu h2 { font-size: 18px !important; margin-bottom: 6px !important; }
+  .comic-welcome { display: grid !important; grid-template-columns: repeat(2, auto); gap: 8px !important; justify-items: center; align-items: center; }
+  .comic-mode-card { padding: 8px 10px !important; }
+  .comic-mode-card > div:first-child { font-size: 26px !important; margin-bottom: 0 !important; }
+  .comic-mode-card > div:nth-child(2) { font-size: 16px !important; }
+  .comic-mode-card > div:nth-child(3) { font-size: 11px !important; }
+  .comic-back { margin-top: 8px !important; }
+  .comic-settings { grid-template-columns: minmax(280px, 1.1fr) minmax(0, 1fr); align-items: start; }
+  .comic-settings > * { grid-column: 2; }
+  .comic-settings:has(.comic-area-level) > .comic-area-level,
+  .comic-settings:has(.comic-area-level) > .comic-area-board { grid-column: 2; }
+  .comic-settings-title { position: absolute; width: 1px; height: 1px; overflow: hidden; clip-path: inset(50%); white-space: nowrap; }
+  .comic-settings > .comic-area-fruits { grid-column: 1; grid-row: 1 / span 4; align-self: center; }
+  .comic-settings:not(:has(.comic-area-level)) > .comic-area-fruits { grid-row: 1 / span 3; }
+  .comic-calendar-days button.text-display { min-width: 0 !important; }
+  .comic-scenario-layout { grid-template-columns: minmax(0, 1fr) 56px; gap: 6px; }
+  .comic-scenario-thumbnail { width: 56px; min-height: 44px; max-height: 96px; }
+  .comic-ready { gap: 8px !important; max-width: 46rem !important; }
+  .comic-ready ul { columns: 2; column-gap: 24px; }
+  .comic-ready h2 { font-size: 22px !important; }
+  .comic-ready button.text-display { padding: 6px 22px !important; font-size: 18px !important; }
+}
+@media (orientation: landscape) and (max-height: 400px) {
+  .comic-settings > .comic-options-block:not(.comic-area-fruits) > .comic-options-title { display: none; }
+}
+@media (prefers-reduced-motion: reduce) {
+  .comic-fruit-hero-art, .comic-fruit-hero-name { animation: none; }
+}
+
+/* ---- Match screen: HUD at its natural size, board fills the rest ---- */
+.arena {
+  position: relative; height: 100dvh; width: 100%; overflow: hidden;
+  padding: 8px; display: flex; justify-content: center;
+}
+.arena-grid { display: grid; gap: 8px; width: 100%; height: 100%; min-height: 0; }
+.arena-board { container-type: size; min-width: 0; min-height: 0; display: grid; place-items: center; }
+.game-board-frame.board-fit {
+  box-sizing: border-box;
+  width: min(calc(100cqw - 8px), calc(100cqh - 8px), 660px);
+  padding: clamp(5px, 2.2cqmin, 16px);
+}
+.arena-row { display: flex; align-items: center; justify-content: space-between; gap: 8px; min-width: 0; }
+.arena-col { display: flex; flex-direction: column; align-items: center; justify-content: center; gap: 8px; min-height: 0; }
+.arena-col-top { justify-content: flex-start; }
+.arena-col-top > :first-child { align-self: flex-end; }
+.arena-topbar { display: flex; align-items: center; justify-content: space-between; gap: 8px; min-width: 0; }
+.arena-topbar > .mb-2 { margin-bottom: 0; }
+.arena[data-layout="portrait"] .arena-grid {
+  grid-template-columns: minmax(0, 1fr);
+  grid-template-rows: auto minmax(0, 1fr) auto;
+  max-width: max(300px, calc(100dvh - 200px));
+}
+.arena[data-layout="side"] .arena-grid {
+  grid-template-columns: auto minmax(0, 1fr) auto;
+  grid-template-rows: minmax(0, 1fr);
+  max-width: calc(100dvh + 330px);
+}
+.arena[data-layout="top"] .arena-grid {
+  grid-template-columns: auto minmax(0, 1fr) auto;
+  grid-template-rows: auto minmax(0, 1fr);
+  max-width: calc(100dvh + 190px);
+}
+.arena[data-layout="top"] .arena-topbar { grid-column: 1 / -1; }
+.arena[data-layout="wide"] { padding: 14px 20px; }
+.arena[data-layout="wide"] .arena-grid {
+  grid-template-columns: auto minmax(0, 1fr) auto auto;
+  grid-template-rows: auto minmax(0, 1fr);
+  gap: 10px 20px;
+  max-width: min(100%, calc(100dvh + 520px));
+}
+.arena[data-layout="wide"] .arena-topbar { grid-column: 1 / 4; }
+.arena[data-layout="wide"] .arena-gear { grid-column: 4; justify-self: end; }
+.arena[data-compact="true"] .arena-phase { font-size: 13px; line-height: 18px; padding: 5px 12px; min-width: 0; overflow: hidden; text-overflow: ellipsis; }
+.cup-tag[data-compact="true"] { max-width: min(5.75rem, 23vw); }
+
+/* The rotate badge is only a hint: the whole recipe card is the tap target. */
+body:not(:has(.showroom-page)) .comic-recipe > button.text-display { min-width: 0; min-height: 0; }
+@media (orientation: landscape) and (max-height: 600px) {
+  .comic-settings-actions > button { white-space: nowrap; padding: 6px 14px !important; font-size: 16px !important; }
+  .comic-board-choices > button { gap: 4px; padding: 4px !important; }
+  .comic-board-choices > button > div:last-child { font-size: 10px; }
+}

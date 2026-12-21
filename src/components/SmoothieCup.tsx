@@ -56,6 +56,7 @@ export default function SmoothieCup({ player, score, max, active, fruitColor, na
         className={`cup-tag text-display ${compact ? "text-[10px] px-2 py-0.5" : "text-base px-3 py-1"}`}
         data-active={active}
         data-player={player}
+        data-compact={compact}
       >
         {name}
       </div>

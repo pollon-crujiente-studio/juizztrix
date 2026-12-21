@@ -21,9 +21,13 @@ export function normalize(shape: TetroShape): TetroShape {
     .sort((a, b) => a.y - b.y || a.x - b.x);
 }
 
+/**
+ * Quarter turn clockwise as the player sees it. The board's Y axis points
+ * down, so a clockwise turn is (x, y) -> (-y, x): what pointed right now
+ * points down.
+ */
 export function rotateCW(shape: TetroShape): TetroShape {
-  // (x,y) -> (y, -x)
-  return normalize(shape.map((c) => ({ x: c.y, y: -c.x })));
+  return normalize(shape.map((c) => ({ x: -c.y, y: c.x })));
 }
 
 export function shapeBounds(shape: TetroShape) {

@@ -113,25 +113,37 @@ export function FruitPicker({
           <div className="text-display text-sm md:text-base flex-1 truncate">{nameLabel ?? title}</div>
         </div>
       )}
-      <div className="comic-fruit-grid select-none" role="group" aria-label={`Frutas de ${nameLabel ?? title ?? "jugador"}`}
-        tabIndex={0} onKeyDown={onKeyDown} onTouchStart={onTouchStart} onTouchMove={onTouchMove}>
-        {fruits.map((fruit) => {
-          const taken = other !== undefined && fruit === other;
-          const selected = fruit === value;
-          return (
-            <button key={fruit} type="button" aria-label={fruitLabel(fruit)} aria-pressed={selected}
-              disabled={taken} onClick={() => onChange(fruit)}
-              className="comic-fruit-tile" style={{ "--tile-fruit": fruitColor(fruit) } as React.CSSProperties}>
-              <div className={selected && bursting ? "animate-squish-out" : ""}>
-                <FruitSlice fruit={fruit} size={32} faded={taken} />
-              </div>
-              {selected && <span className="comic-fruit-check" aria-hidden>✓</span>}
-              {selected && bursting && <div className="absolute inset-0 pointer-events-none"><LiquidSplash color={fruitColor(value)} size={44} /></div>}
-            </button>
-          );
-        })}
+      <div className="comic-fruit-stage">
+        {/* Showcase: the chosen fruit, big, with its name as a headline. */}
+        <div
+          className="comic-fruit-hero"
+          style={{ "--tile-fruit": fruitColor(value) } as React.CSSProperties}
+          aria-live="polite"
+        >
+          <div key={value} className="comic-fruit-hero-art">
+            <FruitSlice fruit={value} size={96} />
+          </div>
+          <div key={`${value}-name`} className="comic-fruit-hero-name text-display">{fruitLabel(value)}</div>
+        </div>
+        <div className="comic-fruit-grid select-none" role="group" aria-label={`Frutas de ${nameLabel ?? title ?? "jugador"}`}
+          tabIndex={0} onKeyDown={onKeyDown} onTouchStart={onTouchStart} onTouchMove={onTouchMove}>
+          {fruits.map((fruit) => {
+            const taken = other !== undefined && fruit === other;
+            const selected = fruit === value;
+            return (
+              <button key={fruit} type="button" aria-label={fruitLabel(fruit)} aria-pressed={selected}
+                disabled={taken} onClick={() => onChange(fruit)}
+                className="comic-fruit-tile" style={{ "--tile-fruit": fruitColor(fruit) } as React.CSSProperties}>
+                <div className={selected && bursting ? "animate-squish-out" : ""}>
+                  <FruitSlice fruit={fruit} size={32} faded={taken} />
+                </div>
+                {selected && <span className="comic-fruit-check" aria-hidden>✓</span>}
+                {selected && bursting && <div className="absolute inset-0 pointer-events-none"><LiquidSplash color={fruitColor(value)} size={44} /></div>}
+              </button>
+            );
+          })}
+        </div>
       </div>
-      <div className="comic-fruit-caption text-display">{fruitLabel(value)}</div>
     </div>
   );
 }

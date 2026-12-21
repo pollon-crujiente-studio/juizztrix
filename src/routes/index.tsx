@@ -1,5 +1,7 @@
+import FitToScreen from "@/components/FitToScreen";
+import { useMobileMode } from "@/hooks/use-mobile-mode";
 import { createFileRoute, Link } from "@tanstack/react-router";
-import { lazy, Suspense, useEffect, useRef, useState, type ReactNode } from "react";
+import { Children, Fragment, isValidElement, lazy, Suspense, useEffect, useRef, useState, type ReactNode } from "react";
 import type { FruitId, GameMode, SunsetDay } from "@/game/types";
 import { place } from "@/game/engine";
 import { fruitLabel } from "@/components/FruitSlice";
@@ -38,9 +40,18 @@ export const Route = createFileRoute("/")({
   component: Index,
 });
 
-function OptionsBlock({ title, children }: { title: string; children: ReactNode }) {
+function OptionsBlock({
+  title,
+  area,
+  children,
+}: {
+  title: string;
+  /** Slot of the settings grid this box sits in (see `.comic-settings`). */
+  area: "fruits" | "level" | "scene" | "board";
+  children: ReactNode;
+}) {
   return (
-    <div className="comic-options-block anim-float-in glass-board w-full">
+    <div className={`comic-options-block comic-area-${area} anim-float-in glass-board w-full`}>
       <div className="comic-options-title text-display">{title}</div>
       {children}
     </div>
@@ -189,7 +200,7 @@ function Index() {
   }, []);
 
   return (
-    <main className="min-h-screen relative">
+    <main className="game-root relative h-[100dvh] w-screen overflow-hidden select-none">
       <BackgroundBubbles />
       {screen === "splash" && <Splash onDone={() => setScreen("home")} />}
       {screen === "home" && (
@@ -355,7 +366,7 @@ function Splash({ onDone }: { onDone: () => void }) {
   }, [onDone]);
   return (
     <div
-      className="min-h-screen flex items-center justify-center px-4 cursor-pointer"
+      className="h-full flex items-center justify-center px-4 cursor-pointer"
       onClick={onDone}
       style={{ animation: "splash-fade 2.8s ease forwards" }}
     >
@@ -510,9 +521,9 @@ function Home(props: {
       </header>
 
       {/* Stages container — only one visible at a time, animated */}
-      <div className="w-full max-w-3xl flex-1 flex flex-col items-center justify-center min-h-0">
+      <FitToScreen className="max-w-3xl">
         {stage === "welcome" && (
-          <div key="welcome" className={`${stageClass} flex flex-col items-center gap-3 md:gap-6`}>
+          <div key="welcome" className={`${stageClass} comic-welcome flex flex-col items-center gap-3 md:gap-6`}>
             <button
               onClick={() => goTo("mode")}
               className="text-display text-xl md:text-3xl px-6 py-3 md:px-10 md:py-5 rounded-full text-primary-foreground shadow-xl hover:scale-105 active:scale-95 transition-transform anim-pulse-call"
@@ -597,6 +608,7 @@ function Home(props: {
                 delay={0}
                 onClick={() => {
                   props.setGameMode("classic");
+                  goTo("options");
                 }}
               />
               <ModeCard
@@ -607,6 +619,7 @@ function Home(props: {
                 delay={0.08}
                 onClick={() => {
                   props.setGameMode("rainbow");
+                  goTo("options");
                 }}
               />
               <ModeCard
@@ -617,6 +630,7 @@ function Home(props: {
                 delay={0.16}
                 onClick={() => {
                   props.setGameMode("sunset");
+                  goTo("options");
                 }}
               />
               <ModeCard
@@ -627,44 +641,23 @@ function Home(props: {
                 delay={0.24}
                 onClick={() => {
                   props.setGameMode("coconut");
+                  goTo("options");
                 }}
               />
             </div>
 
-            {/* Highlight selected card */}
-            <div className="mt-2 md:mt-3 text-display text-xs md:text-sm text-foreground/70 text-center">
-              Seleccionado:{" "}
-              <b>
-                {props.gameMode === "classic"
-                  ? "Sunny Splash"
-                  : props.gameMode === "rainbow"
-                  ? "Rainbow Sherbet"
-                  : props.gameMode === "sunset"
-                  ? "Sunset Rush"
-                  : "Coconut Crush"}
-              </b>
-            </div>
-
-            <div className="flex gap-3 mt-3 md:mt-6">
-              <BackButton onClick={goBack} inline />
-              <button
-                onClick={() => goTo("options")}
-                className="text-display text-base md:text-lg px-5 py-2 md:px-7 md:py-3 rounded-full text-primary-foreground shadow-lg hover:scale-105 active:scale-95 transition-transform"
-                style={{ background: "var(--gradient-juice)" }}
-              >
-                Continuar →
-              </button>
-            </div>
+            <BackButton onClick={goBack} />
           </div>
         )}
 
         {stage === "options" && (
-          <div key="options" className={`${stageClass} comic-settings w-full max-w-5xl flex flex-col items-center gap-1.5 md:gap-3 max-h-full overflow-hidden`}>
-            <h2 className="text-display text-base md:text-2xl text-center" style={{ color: "var(--primary)" }}>
+          <div key="options" className={`${stageClass} comic-settings w-full`}>
+            <h2 className="comic-settings-title text-display text-base md:text-2xl text-center" style={{ color: "var(--primary)" }}>
               Últimos ajustes
             </h2>
 
             <OptionsBlock
+              area="fruits"
               title={
                 props.isOnline
                   ? "Elige tu fruta"
@@ -707,7 +700,7 @@ function Home(props: {
             </OptionsBlock>
 
             {props.vsCpu && props.gameMode !== "sunset" && (
-              <OptionsBlock title="Dificultad">
+              <OptionsBlock area="level" title="Dificultad">
                 <div className="comic-difficulty grid grid-cols-5 gap-1 w-full">
                   {([0, 1, 2, 3, 4] as Difficulty[]).map((d) => (
                     <button
@@ -728,7 +721,7 @@ function Home(props: {
             )}
 
             {props.gameMode === "sunset" && !props.isOnline && (
-              <OptionsBlock title="Sunset Rush">
+              <OptionsBlock area="level" title="Sunset Rush">
                 <div className="grid grid-cols-2 gap-2 comic-sunset-selects">
                   <div><div className="comic-options-title">Día de juego</div>
                     <Select value={String(props.sunsetDay)} onValueChange={(v) => props.setSunsetDay(Number(v) as SunsetDay)}>
@@ -747,14 +740,14 @@ function Home(props: {
             )}
 
             {props.gameMode === "sunset" && props.isOnline && (
-              <OptionsBlock title="Día de la semana (Sunset Rush)">
+              <OptionsBlock area="level" title="Día de la semana (Sunset Rush)">
                 <div className="text-display text-sm text-foreground/70">
                   El día se elige aleatoriamente al emparejar a los jugadores.
                 </div>
               </OptionsBlock>
             )}
 
-            <OptionsBlock title="Elige escenario">
+            <OptionsBlock area="scene" title="Elige escenario">
               <div className="comic-scenario-layout">
                 <div className="flex-1 min-w-0 w-full">
                   <div className="grid grid-cols-2 gap-2 md:gap-3 w-full">
@@ -809,7 +802,7 @@ function Home(props: {
               </div>
             </OptionsBlock>
 
-            <OptionsBlock title="Elige el tablero">
+            <OptionsBlock area="board" title="Elige el tablero">
               <div className="comic-board-choices grid grid-cols-3 gap-2 w-full">
                 {(
                   [
@@ -837,7 +830,7 @@ function Home(props: {
               </div>
             </OptionsBlock>
 
-            <div className="flex gap-3 mt-2">
+            <div className="comic-settings-actions flex justify-center gap-3">
               <BackButton onClick={goBack} inline />
               <button
                 onClick={() => goTo("ready")}
@@ -851,7 +844,7 @@ function Home(props: {
         )}
 
         {stage === "ready" && (
-          <div key="ready" className={`${stageClass} flex flex-col items-center gap-3 md:gap-6 w-full max-w-xl overflow-y-auto max-h-full pb-2`}>
+          <div key="ready" className={`${stageClass} comic-ready flex flex-col items-center gap-3 md:gap-6 w-full max-w-xl pb-2`}>
             <h2
               className="text-display text-2xl md:text-6xl text-center"
               style={{
@@ -939,7 +932,7 @@ function Home(props: {
             </div>
           </div>
         )}
-      </div>
+      </FitToScreen>
     </div>
   );
 }
@@ -965,7 +958,7 @@ function ModeCard({
     <button
       onClick={onClick}
       disabled={disabled}
-      className={`anim-float-in relative text-display rounded-2xl md:rounded-3xl p-3 md:p-6 shadow-lg transition-transform ${
+      className={`comic-mode-card anim-float-in relative text-display rounded-2xl md:rounded-3xl p-3 md:p-6 shadow-lg transition-transform ${
         disabled ? "opacity-50 cursor-not-allowed" : "hover:scale-[1.04] active:scale-95"
       }`}
       style={{ background: gradient, animationDelay: `${delay}s` }}
@@ -986,8 +979,8 @@ function BackButton({ onClick, inline }: { onClick: () => void; inline?: boolean
   return (
     <button
       onClick={onClick}
-      className={`text-display text-sm px-4 py-2 rounded-full bg-white/70 hover:bg-white text-foreground shadow hover:scale-105 active:scale-95 transition-transform ${
-        inline ? "" : "mt-6"
+      className={`comic-back text-display text-sm px-4 py-2 rounded-full bg-white/70 hover:bg-white text-foreground shadow hover:scale-105 active:scale-95 transition-transform ${
+        inline ? "" : "mt-3 md:mt-6"
       }`}
     >
       ← Volver
@@ -1004,14 +997,18 @@ function Rules({ onBack }: { onBack: () => void }) {
     { id: "sunset", label: "Sunset Rush", emoji: "🌅" },
     { id: "coconut", label: "Coconut Crush", emoji: "🥥" },
   ];
+  // The rules never scroll: on small screens each topic is split into pages.
+  const { vw, vh } = useMobileMode();
+  const perPage = vh < 600 ? 2 : vh < 760 ? 3 : vw < 768 ? 4 : 99;
   return (
-    <div className="min-h-screen px-4 py-8 flex flex-col items-center">
-      <div className="glass-board rounded-3xl p-6 md:p-8 max-w-3xl w-full">
-        <h2 className="text-display text-3xl md:text-4xl mb-4" style={{ color: "var(--primary)" }}>
+    <div className="h-full p-2 md:p-4 flex flex-col items-center">
+      <FitToScreen className="max-w-3xl">
+      <div className="comic-rules glass-board rounded-3xl p-4 md:p-8 w-full">
+        <h2 className="text-display text-2xl md:text-4xl mb-2 md:mb-4" style={{ color: "var(--primary)" }}>
           Cómo se juega
         </h2>
 
-        <div className="flex flex-wrap gap-1 p-1 rounded-2xl bg-white/60 mb-5">
+        <div className="flex flex-wrap gap-1 p-1 rounded-2xl bg-white/60 mb-3 md:mb-5">
           {tabs.map((t) => (
             <button
               key={t.id}
@@ -1028,7 +1025,7 @@ function Rules({ onBack }: { onBack: () => void }) {
           ))}
         </div>
 
-        <div className="text-foreground/85 text-sm md:text-base space-y-4 leading-relaxed">
+        <RulesPager key={tab} perPage={perPage} columns={vh < 600 ? 2 : 1}>
           {tab === "basics" && (
             <>
               <Section title="🎯 Objetivo">
@@ -1184,16 +1181,73 @@ function Rules({ onBack }: { onBack: () => void }) {
               </Section>
             </>
           )}
-        </div>
+        </RulesPager>
 
         <button
           onClick={onBack}
-          className="mt-6 text-display text-lg px-6 py-3 rounded-full bg-primary text-primary-foreground shadow hover:scale-105 transition-transform"
+          className="mt-3 md:mt-6 text-display text-lg px-6 py-3 rounded-full bg-primary text-primary-foreground shadow hover:scale-105 transition-transform"
         >
           Volver
         </button>
       </div>
+      </FitToScreen>
     </div>
+  );
+}
+
+/** Shows the rule cards a few at a time, with ‹ › to turn the page. */
+function RulesPager({
+  children,
+  perPage,
+  columns,
+}: {
+  children: ReactNode;
+  perPage: number;
+  columns: 1 | 2;
+}) {
+  const cards = Children.toArray(children).flatMap((child) =>
+    isValidElement<{ children?: ReactNode }>(child) && child.type === Fragment
+      ? Children.toArray(child.props.children)
+      : [child],
+  );
+  const [page, setPage] = useState(0);
+  const pages = Math.max(1, Math.ceil(cards.length / perPage));
+  const current = Math.min(page, pages - 1);
+  return (
+    <>
+      <div
+        className={`text-foreground/85 text-sm md:text-base leading-relaxed grid gap-2 md:gap-4 ${
+          columns === 2 ? "grid-cols-2 items-start" : "grid-cols-1"
+        }`}
+      >
+        {cards.slice(current * perPage, (current + 1) * perPage)}
+      </div>
+      {pages > 1 && (
+        <div className="flex items-center justify-center gap-3 mt-3 text-display text-sm">
+          <button
+            type="button"
+            onClick={() => setPage(Math.max(0, current - 1))}
+            disabled={current === 0}
+            aria-label="Página anterior"
+            className="text-display w-11 h-11 rounded-full bg-white/80 shadow disabled:opacity-40"
+          >
+            ‹
+          </button>
+          <span aria-live="polite">
+            {current + 1} / {pages}
+          </span>
+          <button
+            type="button"
+            onClick={() => setPage(Math.min(pages - 1, current + 1))}
+            disabled={current === pages - 1}
+            aria-label="Página siguiente"
+            className="text-display w-11 h-11 rounded-full bg-white/80 shadow disabled:opacity-40"
+          >
+            ›
+          </button>
+        </div>
+      )}
+    </>
   );
 }
 

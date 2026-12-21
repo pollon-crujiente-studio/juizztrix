@@ -1,7 +1,9 @@
-import { useEffect, useRef, useState } from "react";
+import { useEffect, useLayoutEffect, useRef, useState } from "react";
 import type { FruitId, GameMode, GameState, SunsetDay, TetroShape } from "@/game/types";
 import { createInitialState, place, SIZE, WIN_SCORE, canPlace } from "@/game/engine";
 import { rotateCW, shapeBounds } from "@/game/tetrominoes";
+import { createButtonLatch, type ButtonLatch } from "@/game/buttonLatch";
+import { pickArenaLayout } from "@/components/game/arenaLayout";
 import FruitSlice, { fruitColor } from "@/components/FruitSlice";
 import BoardView, { type BoardSkin, type PreviewStyle } from "@/components/Board";
 import RecipeCard from "@/components/RecipeCard";
@@ -147,7 +149,8 @@ export default function Arena({
   }, []);
 
   // Mobile mode (auto-detected, with manual override stored in localStorage).
-  const { mobile, orientation, override, setOverride, vw, vh } = useMobileMode();
+  const { mobile, override, setOverride, vw, vh } = useMobileMode();
+  const { layout, compact } = pickArenaLayout(vw, vh);
 
   // Refs used to compute "fruit flies to cup" animations on line clears.
   const arenaRef = useRef<HTMLDivElement | null>(null);
@@ -601,7 +604,10 @@ export default function Arena({
         case "ArrowLeft": e.preventDefault(); moveCursor(-1, 0); break;
         case "ArrowRight": e.preventDefault(); moveCursor(1, 0); break;
         case "z": case "Z":
-          e.preventDefault(); handleRotate(); break;
+          e.preventDefault();
+          // Holding the key must not spin the piece: one turn per press.
+          if (!e.repeat) handleRotate();
+          break;
         case "x": case "X": case "Enter": case " ":
           e.preventDefault();
           if (refs.current.origin && selectedShape) {
@@ -617,65 +623,63 @@ export default function Arena({
   }, [selectedShape, selectedIdx, shapeOverride, state]);
 
   // ---------- Gamepad (XInput / generic) ----------
+  // The button and stick memory lives in refs: this effect is rebuilt after
+  // every rotation, and memory kept inside it would be wiped while the button
+  // is still down, turning one press into several rotations.
+  const padLatchRef = useRef<ButtonLatch | null>(null);
+  if (padLatchRef.current === null) padLatchRef.current = createButtonLatch();
+  const padStickRef = useRef({ x: 0, y: 0, timer: 0 });
   useEffect(() => {
     let raf = 0;
-    const prev = {
-      buttons: [] as boolean[],
-      axisDir: { x: 0, y: 0 },
-      axisTimer: 0,
-    };
+    const latch = padLatchRef.current!;
+    const stick = padStickRef.current;
     const DEAD = 0.4;
     const REPEAT_MS = 140;
 
     const poll = () => {
       const pads = navigator.getGamepads ? navigator.getGamepads() : [];
       const gp = pads && Array.from(pads).find((p) => p);
-      if (gp && !refs.current.locked) {
-        if (gp.id !== gamepadName) setGamepadName(gp.id);
+      if (gp) {
+        // Read every button on every frame, even while input is locked, so a
+        // button held through a lock never fires when the lock lifts.
+        const hit = gp.buttons.map((b, i) => latch.press(i, b.pressed));
+        if (!refs.current.locked) {
+          if (gp.id !== gamepadName) setGamepadName(gp.id);
 
-        // D-pad (buttons 12-15) + left stick (axes 0,1)
-        const ax = gp.axes[0] ?? 0;
-        const ay = gp.axes[1] ?? 0;
-        const dpadUp = gp.buttons[12]?.pressed;
-        const dpadDown = gp.buttons[13]?.pressed;
-        const dpadLeft = gp.buttons[14]?.pressed;
-        const dpadRight = gp.buttons[15]?.pressed;
+          // D-pad (buttons 12-15) + left stick (axes 0,1)
+          const ax = gp.axes[0] ?? 0;
+          const ay = gp.axes[1] ?? 0;
+          const dpadUp = gp.buttons[12]?.pressed;
+          const dpadDown = gp.buttons[13]?.pressed;
+          const dpadLeft = gp.buttons[14]?.pressed;
+          const dpadRight = gp.buttons[15]?.pressed;
 
-        let dx = 0, dy = 0;
-        if (dpadLeft || ax < -DEAD) dx = -1;
-        else if (dpadRight || ax > DEAD) dx = 1;
-        if (dpadUp || ay < -DEAD) dy = -1;
-        else if (dpadDown || ay > DEAD) dy = 1;
+          let dx = 0, dy = 0;
+          if (dpadLeft || ax < -DEAD) dx = -1;
+          else if (dpadRight || ax > DEAD) dx = 1;
+          if (dpadUp || ay < -DEAD) dy = -1;
+          else if (dpadDown || ay > DEAD) dy = 1;
 
-        const now = performance.now();
-        const sameDir = dx === prev.axisDir.x && dy === prev.axisDir.y;
-        if ((dx !== 0 || dy !== 0) && (!sameDir || now - prev.axisTimer > REPEAT_MS)) {
-          if (dx !== 0) moveCursor(dx, 0);
-          if (dy !== 0) moveCursor(0, dy);
-          prev.axisTimer = now;
-        }
-        if (dx === 0 && dy === 0) prev.axisTimer = 0;
-        prev.axisDir = { x: dx, y: dy };
-
-        // Edge-triggered buttons
-        const pressed = (i: number) => !!gp.buttons[i]?.pressed;
-        const justPressed = (i: number) => {
-          const now = pressed(i);
-          const was = prev.buttons[i] ?? false;
-          prev.buttons[i] = now;
-          return now && !was;
-        };
-        // A (0) -> place, B (1) -> rotate, X (2) -> rotate, Y (3) -> place
-        // LB (4) prev card, RB (5) next card, Start (9) reset cursor
-        if (justPressed(0) || justPressed(3)) {
-          if (refs.current.origin && !refs.current.winner && selectedShape) {
-            handlePlace(refs.current.origin.x, refs.current.origin.y);
+          const now = performance.now();
+          const sameDir = dx === stick.x && dy === stick.y;
+          if ((dx !== 0 || dy !== 0) && (!sameDir || now - stick.timer > REPEAT_MS)) {
+            if (dx !== 0) moveCursor(dx, 0);
+            if (dy !== 0) moveCursor(0, dy);
+            stick.timer = now;
           }
+          if (dx === 0 && dy === 0) stick.timer = 0;
+          stick.x = dx;
+          stick.y = dy;
+
+          // A (0) / Y (3) -> place, B (1) / X (2) -> rotate.
+          // One action per press: nothing repeats while the button is held.
+          if (hit[0] || hit[3]) {
+            if (refs.current.origin && !refs.current.winner && selectedShape) {
+              handlePlace(refs.current.origin.x, refs.current.origin.y);
+            }
+          }
+          if (hit[1] || hit[2]) handleRotate();
         }
-        if (justPressed(1) || justPressed(2)) handleRotate();
-        // LB/RB card cycling removed (single playable card).
-        // Sync remaining button state (so first-press detection works for others too)
-        for (let i = 6; i < gp.buttons.length; i++) prev.buttons[i] = pressed(i);
       }
       raf = requestAnimationFrame(poll);
     };
@@ -798,7 +802,7 @@ export default function Arena({
       : "🌇 Golden Hour";
   const phaseBadge = (
     <div
-      className="text-display rounded-full glass-board text-center whitespace-nowrap px-5 py-2 md:px-7 md:py-2.5 text-sm md:text-lg"
+      className="arena-phase text-display rounded-full glass-board text-center whitespace-nowrap px-5 py-2 md:px-7 md:py-2.5 text-sm md:text-lg"
       style={{
         background:
           state.phase === "twilight"
@@ -915,50 +919,33 @@ export default function Arena({
     </div>
   );
 
-  // Horizontal recipe row used in mobile: the three recipes side by side,
-  // smaller so they always fit without vertical scroll.
-  const recipeQueueMobileRow = (
-    <div className="glass-board rounded-[2rem] px-2 py-1.5 flex items-center justify-center gap-1.5 w-full">
+  // Compact recipe strip: the three recipes in a row (below the board) or in
+  // a column (beside it), each in the colour of the player who will play it.
+  const recipeStrip = (dir: "row" | "column", size: number) => (
+    <div
+      className={`glass-board rounded-[1.25rem] flex items-center justify-center gap-1.5 ${
+        dir === "row" ? "px-2 py-1.5 flex-1 min-w-0" : "flex-col px-1.5 py-2"
+      }`}
+    >
       <RecipeCard
         shape={shapeOverride[0] ?? currentHand[0]}
         selected
         onRotate={handleRotate}
         color={fruitColor(state.players[upcomingPlayers[0]].fruit)}
-        size={12}
+        size={size}
       />
       {currentHand.slice(1, 3).map((shape, i) => (
         <div key={i} className="opacity-85">
           <RecipeCard
             shape={shape}
             color={fruitColor(state.players[upcomingPlayers[i + 1]].fruit)}
-            size={12}
+            size={size}
             disabled
           />
         </div>
       ))}
     </div>
   );
-
-  // Mobile top badges: phase ON TOP of turn, both centered. Turn badge stays
-  // in a fixed centered slot so it never shifts when the active player changes.
-  const topBadgesMobile = (
-    <div className="w-full flex flex-col items-center gap-1.5 mb-1">
-      {phaseBadge}
-      {turnBadge(true)}
-    </div>
-  );
-
-  // ----- Mobile-specific board sizing -----
-  // Portrait: full viewport width minus a tiny padding (also bounded by ~55% height).
-  // Landscape: full viewport height minus space reserved for top bar + a small margin.
-  // Portrait: subtract page px-2 (16px) + board card p-2 (16px) = 32px chrome,
-  // plus a small safety margin so the 7th column never clips on narrow phones.
-  // Bound by ~50% height to leave room for cups (top) and recipes (bottom).
-  const mobileBoardSize = mobile
-    ? orientation === "portrait"
-      ? Math.min(vw - 36, vh * 0.5)
-      : Math.min(vh - 90, vw * 0.6)
-    : undefined;
 
   const boardEl = (
     <BoardView
@@ -971,7 +958,7 @@ export default function Arena({
       origin={origin}
       onOriginChange={inputLocked ? () => {} : setOrigin}
       onRotate={inputLocked ? () => {} : handleRotate}
-      boardWidth={mobile ? mobileBoardSize : undefined}
+      boardWidth="fit"
       touchMode={mobile}
       skin={boardSkin}
       previewStyle={previewStyle}
@@ -987,10 +974,9 @@ export default function Arena({
     <SceneBackground day={sceneDay} variant={scenario} phase={scenePhase} />
   );
 
-  const topBar = (
-    <div className={`w-full ${mobile ? "" : "max-w-6xl"} flex items-start justify-between gap-3 mb-2 md:mb-3`}>
-      <div />
+  const settingsMenu = (
       <SettingsMenu
+        placement={layout === "portrait" ? "up" : "down"}
         open={menuOpen}
         onToggle={() => {
           setMenuOpen((v) => !v);
@@ -1035,97 +1021,91 @@ export default function Arena({
         }}
         onExit={onExit}
       />
-    </div>
   );
 
-  // ---------- MOBILE LAYOUTS ----------
-  if (mobile) {
-    return (
-      <div
-        ref={arenaRef}
-        className="relative min-h-screen flex flex-col items-center px-2 py-2"
-        style={{ minHeight: "100dvh" }}
-      >
-        {sceneBg}
-        {topBar}
+  // ---------- One screen, no scroll ----------
+  // The HUD takes its natural size and the board fills what is left (see
+  // `.arena-board` / `.board-fit`): nothing here is measured in JS.
+  const badgesStack = (
+    <div className="flex flex-col items-center gap-1.5 min-w-0">
+      {phaseBadge}
+      {timersBadge}
+      {turnBadge(true)}
+    </div>
+  );
+  const boardCell = <div className="arena-board">{boardEl}</div>;
 
-        {orientation === "portrait" ? (
-          <div className="w-full flex flex-col items-center gap-2">
-            {/* Cups on the sides, phase + turn centered above the board */}
-            <div className="w-full flex items-start justify-between gap-2 px-1">
-              {cup1(true)}
-              <div className="flex-1 flex justify-center">{topBadgesMobile}</div>
-              {cup2(true)}
+  return (
+    <div ref={arenaRef} className="arena" data-layout={layout} data-compact={compact}>
+      {sceneBg}
+      <div className="arena-grid">
+        {layout === "portrait" && (
+          <>
+            <div className="arena-row">
+              {cup1(compact)}
+              {badgesStack}
+              {cup2(compact)}
             </div>
-
-            {/* Board — full width */}
-            {boardEl}
-
-            {/* Recipes — horizontal row below the board */}
-            {recipeQueueMobileRow}
-
-            {error && (
-              <div className="mt-1 text-display text-xs px-3 py-1.5 rounded-full bg-destructive text-destructive-foreground shadow">
-                {error}
-              </div>
-            )}
-          </div>
-        ) : (
-          <div className="w-full flex items-center justify-center gap-2">
-            {/* Left side: cups + recipes stacked */}
-            <div className="flex flex-col items-center gap-2 shrink-0">
-              {recipeQueueMobileRow}
-              <div className="flex gap-1">
+            {boardCell}
+            <div className="arena-row">
+              {recipeStrip("row", compact ? 12 : 18)}
+              {settingsMenu}
+            </div>
+          </>
+        )}
+        {layout === "side" && (
+          <>
+            <div className="arena-col">
+              {badgesStack}
+              <div className="flex items-start gap-1">
                 {cup1(true)}
                 {cup2(true)}
               </div>
             </div>
-
-            {/* Center: phase/turn row above board */}
-            <div className="flex flex-col items-center gap-1.5">
-              {topBadgesMobile}
-              {boardEl}
+            {boardCell}
+            <div className="arena-col arena-col-top">
+              {settingsMenu}
+              {recipeStrip("column", 12)}
             </div>
-          </div>
+          </>
         )}
-
-        {error && orientation === "landscape" && (
-          <div className="mt-2 text-display text-xs px-3 py-1.5 rounded-full bg-destructive text-destructive-foreground shadow">
-            {error}
-          </div>
-        )}
-        {renderOverlays()}
-      </div>
-    );
-  }
-
-  // ---------- DESKTOP LAYOUT (original) ----------
-  return (
-    <div ref={arenaRef} className="relative min-h-screen px-3 py-4 md:py-6 flex flex-col items-center">
-      {sceneBg}
-      {topBar}
-
-      <div className="w-full max-w-6xl grid grid-cols-[1fr,auto] gap-4 md:gap-6 items-start">
-        <div className="flex flex-col items-center">
-          {topBadgesRow(false)}
-
-          <div className="flex items-start gap-3 md:gap-5 w-full justify-center">
-            {cup1()}
-            {boardEl}
-            {cup2()}
-          </div>
-
-          {error && (
-            <div className="mt-3 text-display text-sm px-4 py-2 rounded-full bg-destructive text-destructive-foreground shadow">
-              {error}
+        {layout === "top" && (
+          <>
+            <div className="arena-topbar">
+              <div className="flex items-center justify-center gap-2 min-w-0 flex-1">
+                {phaseBadge}
+                {turnBadge(true)}
+                {timersBadge}
+              </div>
+              {settingsMenu}
             </div>
-          )}
-        </div>
-
-        <div className="flex flex-col items-center gap-3 self-center">
-          {recipeQueue(false)}
-        </div>
+            <div className="arena-col">
+              {cup1(true)}
+              {cup2(true)}
+            </div>
+            {boardCell}
+            <div className="arena-col">{recipeStrip("column", 12)}</div>
+          </>
+        )}
+        {layout === "wide" && (
+          <>
+            <div className="arena-topbar">{topBadgesRow(false)}</div>
+            <div className="arena-gear">{settingsMenu}</div>
+            <div className="arena-col">{cup1()}</div>
+            {boardCell}
+            <div className="arena-col">{cup2()}</div>
+            <div className="arena-col">{recipeQueue(false)}</div>
+          </>
+        )}
       </div>
+      {error && (
+        <div
+          role="status"
+          className="absolute left-1/2 bottom-2 z-40 -translate-x-1/2 whitespace-nowrap text-display text-xs md:text-sm px-3 py-1.5 rounded-full bg-destructive text-destructive-foreground shadow"
+        >
+          {error}
+        </div>
+      )}
       {renderOverlays()}
     </div>
   );
@@ -1293,6 +1273,7 @@ function FruitSliceInline({ fruit }: { fruit: FruitId }) {
 }
 
 function SettingsMenu({
+  placement,
   open,
   onToggle,
   muted,
@@ -1312,6 +1293,8 @@ function SettingsMenu({
   onReset,
   onExit,
 }: {
+  /** Whether the panel opens below the button or above it. */
+  placement: "up" | "down";
   open: boolean;
   onToggle: () => void;
   muted: boolean;
@@ -1332,8 +1315,31 @@ function SettingsMenu({
   onExit: () => void;
 }) {
   const [tab, setTab] = useState<"opciones" | "controles">("opciones");
+  // The panel never scrolls: when it is taller or wider than the room it has,
+  // it is shrunk towards the button it opens from.
+  const panelFitRef = useRef<HTMLDivElement | null>(null);
+  useLayoutEffect(() => {
+    const el = panelFitRef.current;
+    if (!open || !el) return;
+    const fit = () => {
+      el.style.transform = "none";
+      const r = el.getBoundingClientRect();
+      const roomY = placement === "up" ? r.bottom - 8 : window.innerHeight - r.top - 8;
+      const roomX = r.right - 8;
+      const k = Math.min(1, roomY / r.height, roomX / r.width);
+      el.style.transform = `scale(${Math.floor(k * 1000) / 1000})`;
+    };
+    fit();
+    const ro = new ResizeObserver(fit);
+    ro.observe(el);
+    window.addEventListener("resize", fit);
+    return () => {
+      ro.disconnect();
+      window.removeEventListener("resize", fit);
+    };
+  }, [open, tab, placement]);
   return (
-    <div className="relative">
+    <div className="relative shrink-0">
       <button
         onClick={onToggle}
         aria-label="Menú"
@@ -1353,7 +1359,16 @@ function SettingsMenu({
       </button>
       {open && (
         <div
-          className="comic-menu-panel absolute right-0 mt-2 w-72 rounded-2xl p-4 shadow-2xl z-50 animate-pop-in"
+          ref={panelFitRef}
+          className="absolute right-0 z-50"
+          style={
+            placement === "up"
+              ? { bottom: "100%", paddingBottom: 8, transformOrigin: "bottom right" }
+              : { top: "100%", paddingTop: 8, transformOrigin: "top right" }
+          }
+        >
+        <div
+          className="comic-menu-panel w-72 rounded-2xl p-4 shadow-2xl animate-pop-in"
           style={{
             background: "oklch(1 0 0 / 0.92)",
             backdropFilter: "blur(10px)",
@@ -1573,6 +1588,7 @@ function SettingsMenu({
               </div>
             </div>
           )}
+        </div>
         </div>
       )}
     </div>

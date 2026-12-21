@@ -1,3 +1,5 @@
+import FitToScreen from "@/components/FitToScreen";
+import { useMobileMode } from "@/hooks/use-mobile-mode";
 import { useMemo, useState } from "react";
 import BoardView, { type BoardSkin, type PreviewStyle } from "./Board";
 import RecipeCard from "./RecipeCard";
@@ -303,37 +305,23 @@ export default function Tutorial({ onExit, boardSkin = "glass", previewStyle = "
   const activeFruit = state.players[state.current].fruit;
   const activeColor = fruitColor(activeFruit);
 
+  const { vw, vh } = useMobileMode();
+  const sideways = vw > vh && vh < 600;
+  const small = Math.min(vw, vh) < 700;
+  // The cups + recipes row is designed at a fixed width and zoomed down on
+  // narrow screens so it never overflows.
+  const rowZoom = Math.min(1, ((sideways ? vw * 0.46 : vw) - 20) / (small ? 400 : 560));
+
   // Highlight ring helper.
   const ring = (key: "board" | "cups" | "queue") =>
     step.highlight === key ? "tut-ring" : "";
 
-  return (
-    <div className="min-h-screen px-3 py-4 md:px-6 md:py-6 flex flex-col items-center">
-      <style>{`
-        .tut-ring {
-          position: relative;
-          isolation: isolate;
-        }
-        .tut-ring::after {
-          content: "";
-          position: absolute;
-          inset: -10px;
-          border-radius: 28px;
-          border: 3px dashed oklch(0.7 0.18 235);
-          box-shadow: 0 0 0 6px oklch(0.7 0.18 235 / 0.25), 0 0 30px oklch(0.7 0.18 235 / 0.6);
-          animation: tut-pulse 1.6s ease-in-out infinite;
-          pointer-events: none;
-          z-index: 5;
-        }
-        @keyframes tut-pulse {
-          0%,100% { opacity: 0.85; transform: scale(1); }
-          50% { opacity: 1; transform: scale(1.02); }
-        }
-      `}</style>
-
-      <header className="w-full max-w-5xl flex items-center justify-between mb-4">
+  // One screen, no scroll: the board takes the room the texts leave, and on a
+  // short sideways screen the texts go beside the board instead of above it.
+  const header = (
+      <header className="w-full max-w-5xl flex items-center justify-between gap-2 shrink-0">
         <div
-          className="text-display text-2xl md:text-3xl"
+          className="text-display text-lg md:text-3xl"
           style={{ color: "var(--primary)" }}
         >
           📖 Tutorial interactivo
@@ -345,9 +333,11 @@ export default function Tutorial({ onExit, boardSkin = "glass", previewStyle = "
           ← Salir
         </button>
       </header>
-
+  );
+  const coach = (
+    <>
       {/* Coach panel — placed ABOVE the board */}
-      <div className="w-full max-w-3xl mb-4">
+      <div className="w-full max-w-3xl shrink-0">
         <div className="glass-board rounded-2xl px-4 py-3 md:px-5 md:py-4 shadow-2xl">
           <div className="flex items-start gap-3">
             <div
@@ -399,8 +389,10 @@ export default function Tutorial({ onExit, boardSkin = "glass", previewStyle = "
           </div>
         </div>
       </div>
-
-      <div className="w-full max-w-5xl grid grid-cols-[auto_1fr_auto] gap-3 md:gap-5 items-center justify-items-center">
+    </>
+  );
+  const bottomRow = (
+    <div className="shrink-0 flex items-end justify-center gap-3 md:gap-6" style={{ zoom: rowZoom }}>
         <div className={ring("cups")}>
           <SmoothieCup
             player={1}
@@ -413,22 +405,18 @@ export default function Tutorial({ onExit, boardSkin = "glass", previewStyle = "
             compact
           />
         </div>
-
-        <div className={ring("board")}>
-          <BoardView
-            state={state}
-            selectedShape={null}
-            clearing={new Map()}
-            flipping={new Set()}
-            onPlace={() => {}}
-            origin={null}
-            onOriginChange={() => {}}
-            boardWidth={460}
-            skin={boardSkin}
-            previewStyle={previewStyle}
-          />
+        <div className={`flex items-end gap-3 ${ring("queue")}`}>
+          {state.sharedHand.slice(0, 3).map((shape, i) => (
+            <div key={i} className={i === 0 ? "scale-110" : "scale-90 opacity-80"}>
+              <RecipeCard
+                shape={shape}
+                selected={i === 0}
+                color={i === 0 ? activeColor : fruitColor(state.players[state.current === 1 ? 2 : 1].fruit)}
+                size={small ? 12 : 18}
+              />
+            </div>
+          ))}
         </div>
-
         <div className={ring("cups")}>
           <SmoothieCup
             player={2}
@@ -441,24 +429,72 @@ export default function Tutorial({ onExit, boardSkin = "glass", previewStyle = "
             compact
           />
         </div>
-      </div>
-
-      {/* Recipe queue */}
-      <div className="w-full max-w-5xl mt-4 flex justify-center">
-        <div className={`flex items-end gap-3 ${ring("queue")}`}>
-          {state.sharedHand.slice(0, 3).map((shape, i) => (
-            <div key={i} className={i === 0 ? "scale-110" : "scale-90 opacity-80"}>
-              <RecipeCard
-                shape={shape}
-                selected={i === 0}
-                color={i === 0 ? activeColor : fruitColor(state.players[state.current === 1 ? 2 : 1].fruit)}
-                size={18}
-              />
-            </div>
-          ))}
+    </div>
+  );
+  const boardCell = (
+    <div className="arena-board flex-1 w-full">
+        <div className={ring("board")}>
+          <BoardView
+            state={state}
+            selectedShape={null}
+            clearing={new Map()}
+            flipping={new Set()}
+            onPlace={() => {}}
+            origin={null}
+            onOriginChange={() => {}}
+            boardWidth="fit"
+            skin={boardSkin}
+            previewStyle={previewStyle}
+          />
         </div>
-      </div>
+    </div>
+  );
+  const ringStyle = (
+      <style>{`
+        .tut-ring {
+          position: relative;
+          isolation: isolate;
+        }
+        .tut-ring::after {
+          content: "";
+          position: absolute;
+          inset: -10px;
+          border-radius: 28px;
+          border: 3px dashed oklch(0.7 0.18 235);
+          box-shadow: 0 0 0 6px oklch(0.7 0.18 235 / 0.25), 0 0 30px oklch(0.7 0.18 235 / 0.6);
+          animation: tut-pulse 1.6s ease-in-out infinite;
+          pointer-events: none;
+          z-index: 5;
+        }
+        @keyframes tut-pulse {
+          0%,100% { opacity: 0.85; transform: scale(1); }
+          50% { opacity: 1; transform: scale(1.02); }
+        }
+      `}</style>
+  );
 
+  if (sideways) {
+    return (
+      <div className="h-full p-2 grid grid-cols-[minmax(0,1fr)_minmax(0,1.1fr)] grid-rows-[minmax(0,1fr)] gap-2">
+        {ringStyle}
+        <FitToScreen>
+          <div className="w-full flex flex-col items-center gap-2 p-1">
+            {header}
+            {coach}
+            {bottomRow}
+          </div>
+        </FitToScreen>
+        {boardCell}
+      </div>
+    );
+  }
+  return (
+    <div className="h-full p-2 md:p-4 flex flex-col items-center gap-2 md:gap-3">
+      {ringStyle}
+      {header}
+      {coach}
+      {boardCell}
+      {bottomRow}
     </div>
   );
 }

@@ -23,7 +23,7 @@ interface Props {
   onOriginChange?: (o: { x: number; y: number } | null) => void;
   onRotate?: () => void;
   /** When set, overrides the default responsive width with a fixed pixel size. */
-  boardWidth?: number;
+  boardWidth?: number | "fit";
   /** Enable touch handling (drag-to-move + double-tap-to-confirm + 2-finger rotate). */
   touchMode?: boolean;
   /** Visual style of the board frame and cells. */
@@ -103,7 +103,6 @@ const BoardCell = memo(function BoardCell({
   x,
   y,
   fruit,
-  owner,
   skin,
   previewKind,
   previewStyle,
@@ -138,14 +137,6 @@ const BoardCell = memo(function BoardCell({
             transition: "opacity 120ms ease-out",
           }}
         >
-          <div
-            className="absolute inset-0 rounded-full"
-            style={{
-              boxShadow: `0 0 0 2px ${owner === 1 ? "var(--player1)" : "var(--player2)"}`,
-              borderRadius: "50%",
-              margin: "-2px",
-            }}
-          />
           <FruitSlice fruit={fruit} size={fruitSize} />
           {flipColor && (
             <div
@@ -431,9 +422,12 @@ export default function BoardView({
     onPlace(clamped.x, clamped.y);
   };
 
+  // "fit": the frame takes the space its container leaves (CSS container
+  // units, see `.board-fit`), so the board can never push the page to scroll.
+  const fit = boardWidth === "fit";
   const gridStyle: React.CSSProperties = {
     gridTemplateColumns: `repeat(${SIZE}, minmax(0,1fr))`,
-    width: boardWidth ? `${boardWidth}px` : "min(86vw, 540px)",
+    width: fit ? "100%" : boardWidth ? `${boardWidth}px` : "min(86vw, 540px)",
     touchAction: touchMode ? "none" : undefined,
   };
 
@@ -450,7 +444,8 @@ export default function BoardView({
     };
   }, [selectedShape, origin, cellPx, metrics.gap]);
 
-  const fruitSize = cellPx > 0 ? Math.floor(cellPx * 0.92) : 56;
+  // The fruit fills the whole square; each player is told apart by their fruit.
+  const fruitSize = cellPx > 0 ? Math.max(1, Math.floor(cellPx) - 1) : 56;
 
   return (
     <div className="relative">
@@ -459,7 +454,7 @@ export default function BoardView({
       <div
         className={`${
           skin === "glass" ? "glass-board" : skin === "wood" ? "board-wood" : "board-slate"
-        } game-board-frame rounded-3xl p-2 md:p-4 relative`}
+        } game-board-frame rounded-3xl relative ${fit ? "board-fit" : "p-2 md:p-4"}`}
       >
         <div
           ref={gridRef}
