@@ -1,19 +1,10 @@
-# Tareas actuales
-- [x] Giro de piezas en sentido horario.
-- [x] Mando y teclado: una pulsación = un giro, sin repetición al mantener.
-- [x] Elegir variante lleva directo a Últimos ajustes (sin "Continuar").
-- [x] Cero scroll en vertical y horizontal: menús, ajustes, reglas (ahora por páginas), tutorial y partida.
-- [x] Selector de frutas con Escaparate Hero y foco en la elegida.
-- [x] Frutas a casilla completa y sin círculo de jugador en el tablero.
+# Rediseño total · Costa de cristal
+- [x] Materiales y luz de día, tarde y noche; sustituido el acabado grunge.
+- [x] Las 12 frutas con ilustraciones realistas comprimidas, vasos con cristal/hielo/condensación y líquido animado, logo e iconos.
+- [x] Bandejas de cristal/madera/pizarra y recetas de fruta, actual grande y siguientes discretas.
+- [x] HUD compartido local/CPU/online con medallones de fruta y giro visible solo en móvil/táctil.
+- [x] Menús, acceso, tutorial y laboratorio con la misma dirección; conservados escenarios y reglas.
+- [x] Comprobaciones de fases, materiales, tamaños, recorrido local/CPU, ajustes, acceso, registro, contraseña, reglas y tutorial; 11 pruebas pasan.
 
-Comprobado en 11 tamaños (de 320×568 a 1920×1080, en vertical y horizontal): menús, ajustes, reglas, tutorial y partida local/CPU. Online: comprobados los menús con sesión iniciada; la pantalla de partida online se reorganizó igual que la local pero no se ha jugado una partida real entre dos jugadores. El mando se probó con un mando simulado, no con uno físico.
-
-- [x] Música: un único control central; nunca suenan dos pistas a la vez (menú, partida local, online, reinicio, silencio).
-
-Música comprobada en el juego en marcha (menú, partida local, reiniciar, silenciar, salir, varias entradas y salidas). No comprobado en vivo: partida online real ni el bloqueo de sonido del navegador al recargar (este último solo con prueba automática).
-
-- [x] Pantalla completa al primer toque + botón (esquina del menú y menú de la partida, local y online).
-- [x] App instalable (icono, apertura a pantalla completa en Android y iPhone).
-- [x] Juego sin conexión para partidas locales y contra la CPU (solo en la web publicada).
-
-Comprobado con una copia de la versión publicada en el navegador de pruebas: primer clic entra en pantalla completa, el botón entra y sale, sin conexión se abre el menú, arranca una partida contra la CPU y la música responde. No comprobado: instalación real en un iPhone o Android, ni los fondos de escenario sin conexión (solo existen en la web publicada). Hay que publicar para que funcione.
+Comprobado sin recortes ni scroll: partida/ajustes local-CPU en 1560×1221, 390×844, 360×640, 320×568, 667×375 y 524×447; laboratorio también en 1280×1800, 844×390, 768×1024 y 1024×768. Giro oculto en escritorio y visible en móvil; el tablero no cambia de posición al girar.
+No comprobado en esta entrega: partida online real entre dos cuentas, mando físico, instalación real ni sesión offline de la nueva versión publicada. Online comparte la distribución comprobada, sin cambios de sus reglas ni sincronización; los nuevos recursos se añaden a la caché multimedia existente y requieren publicar para probarse sin conexión.

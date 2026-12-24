@@ -1,3 +1,4 @@
+import { SceneBackground } from "@/components/SceneBackground";
 import FitToScreen from "@/components/FitToScreen";
 import { useMobileMode } from "@/hooks/use-mobile-mode";
 import { createFileRoute, Link } from "@tanstack/react-router";
@@ -171,7 +172,7 @@ function Index() {
 
   return (
     <main className="game-root relative h-[100dvh] w-screen overflow-hidden select-none">
-      <BackgroundBubbles />
+      {screen !== "game" && screen !== "online" && <SceneBackground day={sceneDay} variant={scenario} phase="sunshine" />}
       {screen === "home" && <FullscreenButton variant="corner" />}
       {screen === "splash" && <Splash onDone={() => setScreen("home")} />}
       {screen === "home" && (
@@ -266,6 +267,8 @@ function Index() {
       {screen === "online" && auth.user && auth.profile && (
         <Suspense fallback={null}>
           <OnlineMatch
+            scenario={scenario}
+            sceneDay={sceneDay}
             userId={auth.user.id}
             displayName={auth.profile.display_name}
             fruit={p1Fruit}
@@ -469,17 +472,6 @@ function Home(props: {
 
   return (
     <div className="sunshine-menu flex flex-col items-center overflow-hidden select-none" data-stage={stage}>
-      <svg className="sunshine-coast" viewBox="0 0 1000 900" preserveAspectRatio="xMidYMax slice" aria-hidden="true">
-        <defs><pattern id="sunshine-dots" width="12" height="12" patternUnits="userSpaceOnUse"><circle cx="2" cy="2" r="1.5" fill="currentColor" /></pattern></defs>
-        <circle cx="790" cy="190" r="110" fill="var(--accent)" stroke="currentColor" strokeWidth="5" />
-        <circle cx="790" cy="190" r="137" fill="none" stroke="currentColor" strokeWidth="3" strokeDasharray="4 18" />
-        <path d="M0 570 Q200 510 400 570 T800 570 T1200 570 V900 H0Z" fill="var(--secondary)" stroke="currentColor" strokeWidth="5" />
-        <path d="M0 700 Q200 610 500 700 T1000 710 V900 H0Z" fill="var(--comic-paper)" stroke="currentColor" strokeWidth="5" />
-        <path d="M70 850 Q120 520 160 420 M160 420 Q60 330 0 430 Q100 370 160 420 Q80 240 20 290 Q140 290 160 420 Q230 250 330 330 Q230 310 160 420 Q290 390 340 480 Q260 420 160 420" fill="var(--comic-leaf)" stroke="currentColor" strokeWidth="7" strokeLinejoin="round" />
-        <path d="M620 810 Q685 520 735 760 Q770 880 690 860Z" fill="var(--primary)" stroke="currentColor" strokeWidth="5" />
-        <path d="M690 610 710 850 M250 640 Q350 610 420 642 M480 590 Q570 565 650 595" fill="none" stroke="currentColor" strokeWidth="4" />
-        <path d="M0 750 Q320 700 600 790 T1000 770 V900 H0Z" fill="url(#sunshine-dots)" opacity=".18" />
-      </svg>
       <header className="text-center mb-1 md:mb-6 transition-all duration-500">
         <h1 className="sr-only">JuizzTrix!</h1>
         <JuizzTrixLogo

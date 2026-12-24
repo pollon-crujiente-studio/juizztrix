@@ -30,10 +30,11 @@ const DEFER_FALLBACK_MS = 4000;
  *  ha llegado se ve un degradado con los colores de esa fase (negro solo si
  *  el día no tiene colores definidos). */
 export function SceneBackground({ day, variant, phase }: Props) {
-  const [orientation, setOrientation] = useState(currentSceneOrientation);
+  const [orientation, setOrientation] = useState<"vertical" | "horizontal">("horizontal");
 
   useEffect(() => {
     const update = () => setOrientation(currentSceneOrientation());
+    update();
     window.addEventListener("resize", update);
     window.addEventListener("orientationchange", update);
     return () => {

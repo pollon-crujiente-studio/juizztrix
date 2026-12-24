@@ -1,10 +1,11 @@
+import FruitSlice from "./FruitSlice";
 import { memo, useId, type CSSProperties } from "react";
 
 // Hand-drawn outlines: the wordmark does not depend on a downloaded font.
 const LETTERS = [
   { fruit: "kiwi", color: "#98c945", dark: "#53762d", angle: -6, y: 9, d: "M20 0H78V94Q78 143 37 143Q-3 143-3 103V88H26V105Q26 117 37 117Q49 117 49 101V27H20Z" },
   { fruit: "orange", color: "#ffaf32", dark: "#dc6c22", angle: -3, y: 2, d: "M0 0H29V96Q29 116 44 116Q60 116 60 96V0H89V98Q89 143 44 143Q0 143 0 98Z" },
-  { fruit: "melon", color: "#ffbf83", dark: "#d78349", angle: 2, y: 5, d: "M0 0H36V140H0Z", width: 40 },
+  { fruit: "melon", color: "#caed9b", dark: "#6ba557", angle: 2, y: 5, d: "M0 0H36V140H0Z", width: 40 },
   { fruit: "pineapple", color: "#ffce4c", dark: "#cf8e24", angle: -3, y: -3, d: "M0 0H86V27L36 111H88V140H-2V113L48 28H0Z" },
   { fruit: "watermelon", color: "#f76b68", dark: "#d44150", angle: 3, y: 2, d: "M0 0H86V27L36 111H88V140H-2V113L48 28H0Z" },
   { fruit: "lemon", color: "#ffe25c", dark: "#d5ac2e", angle: -2, y: -5, d: "M-5 0H91V29H58V140H28V29H-5Z" },
@@ -70,54 +71,23 @@ function FruitTexture({ fruit }: { fruit: string }) {
 export default memo(function JuizzTrixLogo({ className, style }: { className?: string; style?: CSSProperties }) {
   const id = useId().replace(/:/g, "");
   let cursor = 44;
-  return <svg xmlns="http://www.w3.org/2000/svg" viewBox="0 -30 1040 330" width="1040" height="330"
+  return <svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 1080 250" width="1080" height="250"
     className={className} style={style} role="img" aria-label="JuizzTrix!" focusable="false">
-    <title>JuizzTrix! · Sunshine Grunge</title>
-    <defs>
-      <pattern id={`${id}-dots`} width="9" height="9" patternUnits="userSpaceOnUse">
-        <circle cx="2" cy="2" r="1.5" fill={INK} />
-      </pattern>
-      <pattern id={`${id}-hatch`} width="9" height="9" patternUnits="userSpaceOnUse" patternTransform="rotate(-25)">
-        <path d="M0 0V9" stroke={INK} strokeWidth="2" />
-      </pattern>
-    </defs>
-    {/* Surf-shop stamp: transparent outside the sun and ocean brushstroke. */}
-    <g stroke={INK} strokeWidth="4" strokeLinejoin="round" strokeLinecap="round">
-      <path d="M407 101a109 109 0 0 1 218 0" fill="#ffce4c" />
-      <path d="M410 91a106 106 0 0 1 211 0" fill={`url(#${id}-dots)`} opacity=".17" stroke="none" />
-      <path d="M516 8V1M460 17l-8-15M572 17l8-15M409 43l-14-10M623 43l14-10" />
-      <path d="M56 244Q264 213 488 237T972 233L952 254Q754 285 520 261T69 264Z" fill="#64d5cb" />
-      <path d="M100 255Q267 231 461 254T930 248" fill="none" stroke={PAPER} strokeWidth="5" />
-      <path d="M59 265l21 7M941 272l20-6" fill="none" />
-      <path d="M105 115Q99 68 119 30M119 30Q82 13 61 45Q91 27 119 30ZM119 30Q123-2 155 7Q139 10 119 30ZM119 30Q161 22 176 55Q150 34 119 30ZM119 30Q81 42 80 65Q96 47 119 30Z" fill="#60a776" />
-      <path d="M917 112Q926 68 910 38M910 38Q936 8 971 31Q939 24 910 38ZM910 38Q869 19 852 49Q878 36 910 38ZM910 38Q885 8 909 3Q902 18 910 38Z" fill="#60a776" />
-    </g>
-    {LETTERS.map((letter, index) => {
-      const x = cursor;
-      cursor += ("width" in letter ? letter.width : 96) + 7;
-      const clip = `${id}-letter-${index}`;
-      return <g key={letter.fruit} transform={`translate(${x} ${91 + letter.y}) rotate(${letter.angle} 43 70)`} strokeLinejoin="round" strokeLinecap="round">
-        <defs><clipPath id={clip}><path d={letter.d} /></clipPath></defs>
-        <path d={letter.d} transform="translate(5 10)" fill={INK} stroke={INK} strokeWidth="17" />
-        <path d={letter.d} fill={PAPER} stroke={PAPER} strokeWidth="17" />
-        <path d={letter.d} fill={letter.color} stroke={INK} strokeWidth="7" fillRule="evenodd" />
-        <g clipPath={`url(#${clip})`}>
-          <FruitTexture fruit={letter.fruit} />
-          <path d="M-10 90Q50 68 110 93V155H-10Z" fill={`url(#${id}-dots)`} opacity=".24" />
-          <path d="M-10 122L105 105V155H-10Z" fill={`url(#${id}-hatch)`} opacity=".2" />
-          <path d="M5 10h65M7 15v29" fill="none" stroke={PAPER} strokeWidth="4" opacity=".8" />
-          <path d={letter.d} fill="none" stroke={letter.dark} strokeWidth="5" />
-        </g>
-        <path d={letter.d} fill="none" stroke={INK} strokeWidth="4" />
-        {letter.fruit === "strawberry" && <path d="M16 1L8-17L28-10L40-26L47-9L67-18L62 3L45 10Z" fill="#70b773" stroke={INK} strokeWidth="3" />}
-        {letter.fruit === "pineapple" && <path d="M25 2L13-15L35-9L45-24L53-8L72-13L64 3Z" fill="#70b773" stroke={INK} strokeWidth="3" />}
-        {letter.fruit === "dragon" && <path d="M45-3L52-20L62-4M80 117l17 15-14 1" fill="#70b773" stroke={INK} strokeWidth="3" />}
+    <title>JuizzTrix! · Costa de cristal</title>
+    <defs><linearGradient id={`${id}-shine`} x2="0" y2="1"><stop stopColor="#ffffff" stopOpacity=".85"/><stop offset=".45" stopColor="#ffffff" stopOpacity=".1"/><stop offset="1" stopColor="#0c4655" stopOpacity=".24"/></linearGradient></defs>
+    <g opacity=".98"><g transform="translate(0 90) rotate(-18 62 62)"><FruitSlice fruit="orange" size={124}/></g><g transform="translate(964 85) rotate(15 56 56)"><FruitSlice fruit="kiwi" size={112}/></g></g>
+    {LETTERS.map((letter,index)=>{
+      const x=cursor; cursor+=("width" in letter ? letter.width : 96)+7;
+      const clip=`${id}-letter-${index}`;
+      return <g key={index} transform={`translate(${x} ${48+letter.y}) rotate(${letter.angle*.4} 43 70)`} strokeLinejoin="round">
+        <defs><clipPath id={clip}><path d={letter.d}/></clipPath><linearGradient id={`${clip}-color`} x2=".2" y2="1"><stop stopColor={letter.color}/><stop offset=".6" stopColor={letter.color}/><stop offset="1" stopColor={letter.dark}/></linearGradient></defs>
+        <path d={letter.d} transform="translate(1 5)" fill={letter.dark} stroke="#154c58" strokeOpacity=".35" strokeWidth="12"/>
+        <path d={letter.d} fill={`url(#${clip}-color)`} stroke="#faffed" strokeWidth="8"/>
+        <g clipPath={`url(#${clip})`}><FruitTexture fruit={letter.fruit}/><path d={letter.d} fill={`url(#${id}-shine)`}/><path d="M8 9h61M8 15v20" fill="none" stroke="#ffffff" strokeWidth="3" strokeLinecap="round" opacity=".8"/></g>
+        <path d={letter.d} fill="none" stroke={letter.dark} strokeWidth="1.5"/>
       </g>;
     })}
-    <g fill={PAPER} stroke={INK} strokeWidth="3" strokeLinejoin="round">
-      <path d="M33 163l5 10 11 3-10 5-3 11-5-10-11-3 10-5Z" />
-      <path d="M1001 59l4 11 12 4-11 4-4 12-4-11-12-4 11-4Z" />
-      <path d="M970 210l3 8 9 3-8 3-3 9-3-8-9-3 8-3Z" />
-    </g>
+    <path d="M218 216Q540 241 861 215" fill="none" stroke="#e4ffff" strokeWidth="2" opacity=".7"/>
+    <g fill="#ffffff" opacity=".9"><path d="m175 44 3 10 10 3-10 3-3 10-3-10-10-3 10-3Z"/><path d="m908 29 3 10 10 3-10 3-3 10-3-10-10-3 10-3Z"/></g>
   </svg>;
 });

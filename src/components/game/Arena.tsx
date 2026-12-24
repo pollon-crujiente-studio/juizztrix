@@ -1,3 +1,4 @@
+import MatchLayout from "./MatchLayout";
 import { useEffect, useLayoutEffect, useRef, useState } from "react";
 import type { FruitId, GameMode, GameState, SunsetDay, TetroShape } from "@/game/types";
 import { createInitialState, place, SIZE, WIN_SCORE, canPlace } from "@/game/engine";
@@ -16,7 +17,7 @@ import { applyElapsed, expireClock } from "@/game/sunsetClock";
 import SunsetClock from "@/components/SunsetClock";
 import { playApplause, playBubble, playDrop, playError, playJingle, playRotate, playSplash, playTick, playBlenderSplash, playClink } from "@/lib/sounds";
 import { setMuted, isMuted, setVolume, getVolume } from "@/lib/sounds";
-import { Settings, X, RotateCcw, LogOut, Volume2, VolumeX, Smartphone, Monitor, Wand2, Sparkles, TreePine, Square, Waves, Slice, Circle, Music, Shuffle } from "lucide-react";
+import { Sun, Sunset, Moon, Settings, X, RotateCcw, LogOut, Volume2, VolumeX, Smartphone, Monitor, Wand2, Sparkles, TreePine, Square, Waves, Slice, Circle, Music, Shuffle } from "lucide-react";
 import { useMobileMode, type MobileOverride } from "@/hooks/use-mobile-mode";
 import { SceneBackground } from "@/components/SceneBackground";
 import { type SceneDay } from "@/lib/scenarios";
@@ -730,7 +731,7 @@ export default function Arena({
 
   // Cup component reused in both layouts
   const cup1 = (compact = false) => (
-    <div ref={cup1Ref} className="shrink-0">
+    <div ref={cup1Ref} className="w-full shrink-0">
       <SmoothieCup
         player={1}
         score={state.players[1].score}
@@ -744,7 +745,7 @@ export default function Arena({
     </div>
   );
   const cup2 = (compact = false) => (
-    <div ref={cup2Ref} className="shrink-0">
+    <div ref={cup2Ref} className="w-full shrink-0">
       <SmoothieCup
         player={2}
         score={state.players[2].score}
@@ -758,162 +759,29 @@ export default function Arena({
     </div>
   );
 
-  const phaseLabel =
-    gameMode === "sunset"
-      ? `🌇 Sunset Rush · Día ${sunsetDay}`
-      : gameMode === "rainbow"
-      ? state.phase === "twilight"
-        ? "🌈 Sunshine!"
-        : "🌈 Rainbow Hour"
-      : state.phase === "twilight"
-      ? "☀️ Sunshine!"
-      : "🌇 Golden Hour";
-  const phaseBadge = (
-    <div
-      className="arena-phase text-display rounded-full glass-board text-center whitespace-nowrap px-5 py-2 md:px-7 md:py-2.5 text-sm md:text-lg"
-      style={{
-        background:
-          state.phase === "twilight"
-            ? "color-mix(in oklab, var(--secondary) 45%, white 55%)"
-            : "color-mix(in oklab, var(--primary) 45%, white 55%)",
-        border: "2px solid rgba(255,255,255,0.7)",
-      }}
-    >
-      {phaseLabel}
-    </div>
-  );
-
-  const fmtTime = (ms: number) => {
-    const total = Math.max(0, Math.ceil(ms / 1000));
-    const m = Math.floor(total / 60);
-    const s = total % 60;
-    return `${m}:${s.toString().padStart(2, "0")}`;
-  };
-  const timersBadge = gameMode === "sunset" && state.timers ? (
-    <div className="flex gap-2 text-display text-xs">
-      <div
-        className={`px-2 py-1 rounded-full shadow ${state.current === 1 ? "ring-2 ring-foreground/30" : ""}`}
-        style={{ background: "color-mix(in oklab, var(--player1) 30%, white)", border: "1px solid var(--player1)" }}
-      >
-        <SunsetClock baseMs={state.timers[1]} startedAt={state.current === 1 ? clockStart : null} />
-      </div>
-      <div
-        className={`px-2 py-1 rounded-full shadow ${state.current === 2 ? "ring-2 ring-foreground/30" : ""}`}
-        style={{ background: "color-mix(in oklab, var(--player2) 30%, white)", border: "1px solid var(--player2)" }}
-      >
-        <SunsetClock baseMs={state.timers[2]} startedAt={state.current === 2 ? clockStart : null} />
-      </div>
-    </div>
-  ) : null;
-  const TURN_W = 168;
-  const TURN_W_COMPACT = 132;
-  const turnBadge = (compact = false) => (
-    <div
-      className={`text-display rounded-full glass-board text-center ${
-        compact ? "text-xs px-3 py-1.5" : "text-sm md:text-base px-4 py-2"
-      }`}
-      style={{
-        width: compact ? TURN_W_COMPACT : TURN_W,
-        background: `color-mix(in oklab, ${playerColor} 25%, white)`,
-        border: `2px solid ${playerColor}`,
-      }}
-    >
-      <div className="text-[10px] sm:text-xs opacity-70 leading-tight">Turno de</div>
-      <div className="flex items-center justify-center gap-1.5 leading-tight">
-        <b className="truncate">{playerName(state.current)}</b>
-        <FruitSliceInline fruit={state.players[state.current].fruit} />
-      </div>
-      {cpuPlayer && (
-        <div
-          className="text-[10px] sm:text-xs mt-0.5 leading-tight"
-          style={{
-            opacity: isCpuTurn ? 0.8 : 0,
-            visibility: isCpuTurn ? "visible" : "hidden",
-          }}
-        >
-          <span className="inline-block" style={{ minWidth: "7ch" }}>
-            {isCpuTurn && !cpuThinking ? "🤖" : "🤖 pensando…"}
-          </span>
-        </div>
-      )}
-    </div>
-  );
-  const turnSlot = (compact = false) =>
-    state.current === 1 ? turnBadge(compact) : (
-      <div style={{ width: compact ? TURN_W_COMPACT : TURN_W }} aria-hidden />
-    );
-  const turnSlotRight = (compact = false) =>
-    state.current === 2 ? turnBadge(compact) : (
-      <div style={{ width: compact ? TURN_W_COMPACT : TURN_W }} aria-hidden />
-    );
-  const topBadgesRow = (compact = false) => (
-    <div className="w-full flex items-start justify-between gap-2 mb-2 md:mb-3">
-      {turnSlot(compact)}
-      <div className="flex flex-col items-center gap-1.5 flex-1 min-w-0">
-        {phaseBadge}
-        {timersBadge}
-      </div>
-      {turnSlotRight(compact)}
-    </div>
-  );
-
+  const phaseBadge = <div className="lounge-phase glass-board text-display">
+    <span className="lounge-phase-icon">{state.winner ? <Moon size={26}/> : state.phase === "twilight" ? <Sun size={26}/> : <Sunset size={26}/>}</span>
+    <span><small>FASE {state.winner ? "3" : state.phase === "twilight" ? "1" : "2"}</small>
+      {state.winner ? "Night" : gameMode === "sunset" ? `Sunset Rush · Día ${sunsetDay}` : state.phase === "twilight" ? "Sunshine" : gameMode === "rainbow" ? "Rainbow Hour" : "Sunset"}
+    </span>
+  </div>;
+  const timersBadge = gameMode === "sunset" && state.timers ? <div className="lounge-timers text-display">
+    <SunsetClock baseMs={state.timers[1]} startedAt={state.current === 1 ? clockStart : null} />
+    <span> / </span><SunsetClock baseMs={state.timers[2]} startedAt={state.current === 2 ? clockStart : null} />
+  </div> : null;
   const otherPlayer: 1 | 2 = state.current === 1 ? 2 : 1;
   const upcomingPlayers: (1 | 2)[] = [state.current, otherPlayer, state.current];
-  const recipeQueue = (compact = false) => (
-    <div
-      className={`glass-board rounded-[2rem] p-2.5 md:p-3 flex ${
-        compact ? "flex-col" : "items-center"
-      } gap-2 md:gap-3`}
-    >
-      <RecipeCard
-        shape={shapeOverride[0] ?? currentHand[0]}
-        selected
-        onRotate={handleRotate}
-        color={fruitColor(state.players[upcomingPlayers[0]].fruit)}
-        size={compact ? 16 : 22}
-      />
-      <div className={`flex ${compact ? "flex-row" : "flex-col"} gap-1.5 md:gap-2`}>
-        {currentHand.slice(1, 3).map((shape, i) => (
-          <div key={i} className="opacity-85">
-            <RecipeCard
-              shape={shape}
-              color={fruitColor(state.players[upcomingPlayers[i + 1]].fruit)}
-              size={compact ? 10 : 13}
-              disabled
-            />
-          </div>
-        ))}
-      </div>
-    </div>
-  );
-
-  // Compact recipe strip: the three recipes in a row (below the board) or in
-  // a column (beside it), each in the colour of the player who will play it.
-  const recipeStrip = (dir: "row" | "column", size: number) => (
-    <div
-      className={`glass-board rounded-[1.25rem] flex items-center justify-center gap-1.5 ${
-        dir === "row" ? "px-2 py-1.5 flex-1 min-w-0" : "flex-col px-1.5 py-2"
-      }`}
-    >
-      <RecipeCard
-        shape={shapeOverride[0] ?? currentHand[0]}
-        selected
-        onRotate={handleRotate}
-        color={fruitColor(state.players[upcomingPlayers[0]].fruit)}
-        size={size}
-      />
-      {currentHand.slice(1, 3).map((shape, i) => (
-        <div key={i} className="opacity-85">
-          <RecipeCard
-            shape={shape}
-            color={fruitColor(state.players[upcomingPlayers[i + 1]].fruit)}
-            size={size}
-            disabled
-          />
-        </div>
-      ))}
-    </div>
-  );
+  const recipes = <div className="lounge-recipes" aria-label="Recetas en orden de juego">
+    {currentHand.slice(0,3).map((shape,i)=><RecipeCard key={i}
+      shape={i===0 ? shapeOverride[0] ?? shape : shape}
+      fruit={state.players[upcomingPlayers[i]].fruit}
+      color={fruitColor(state.players[upcomingPlayers[i]].fruit)}
+      selected={i===0} onRotate={i===0 ? handleRotate : undefined}
+      size={compact ? i===0 ? 14 : 10 : i===0 ? 28 : 20}/>) }
+    <button className="touch-rotate lounge-button" aria-label="Rotar 90°" onClick={handleRotate} disabled={inputLocked}>
+      <span aria-hidden>↻</span><small>ROTAR 90°</small>
+    </button>
+  </div>;
 
   const boardEl = (
     <BoardView
@@ -944,7 +812,7 @@ export default function Arena({
 
   const settingsMenu = (
       <SettingsMenu
-        placement={layout === "portrait" ? "up" : "down"}
+        placement="down"
         open={menuOpen}
         onToggle={() => {
           setMenuOpen((v) => !v);
@@ -988,78 +856,13 @@ export default function Arena({
   // ---------- One screen, no scroll ----------
   // The HUD takes its natural size and the board fills what is left (see
   // `.arena-board` / `.board-fit`): nothing here is measured in JS.
-  const badgesStack = (
-    <div className="flex flex-col items-center gap-1.5 min-w-0">
-      {phaseBadge}
-      {timersBadge}
-      {turnBadge(true)}
-    </div>
-  );
-  const boardCell = <div className="arena-board">{boardEl}</div>;
 
   return (
     <div ref={arenaRef} className="arena" data-layout={layout} data-compact={compact}>
       {sceneBg}
-      <div className="arena-grid">
-        {layout === "portrait" && (
-          <>
-            <div className="arena-row">
-              {cup1(compact)}
-              {badgesStack}
-              {cup2(compact)}
-            </div>
-            {boardCell}
-            <div className="arena-row">
-              {recipeStrip("row", compact ? 12 : 18)}
-              {settingsMenu}
-            </div>
-          </>
-        )}
-        {layout === "side" && (
-          <>
-            <div className="arena-col">
-              {badgesStack}
-              <div className="flex items-start gap-1">
-                {cup1(true)}
-                {cup2(true)}
-              </div>
-            </div>
-            {boardCell}
-            <div className="arena-col arena-col-top">
-              {settingsMenu}
-              {recipeStrip("column", 12)}
-            </div>
-          </>
-        )}
-        {layout === "top" && (
-          <>
-            <div className="arena-topbar">
-              <div className="flex items-center justify-center gap-2 min-w-0 flex-1">
-                {phaseBadge}
-                {turnBadge(true)}
-                {timersBadge}
-              </div>
-              {settingsMenu}
-            </div>
-            <div className="arena-col">
-              {cup1(true)}
-              {cup2(true)}
-            </div>
-            {boardCell}
-            <div className="arena-col">{recipeStrip("column", 12)}</div>
-          </>
-        )}
-        {layout === "wide" && (
-          <>
-            <div className="arena-topbar">{topBadgesRow(false)}</div>
-            <div className="arena-gear">{settingsMenu}</div>
-            <div className="arena-col">{cup1()}</div>
-            {boardCell}
-            <div className="arena-col">{cup2()}</div>
-            <div className="arena-col">{recipeQueue(false)}</div>
-          </>
-        )}
-      </div>
+      <MatchLayout layout={layout} compact={compact} phase={scenePhase}
+        header={<>{phaseBadge}<div className="lounge-session glass-board"><span className="lounge-mode-name">{cpuPlayer ? "CPU LOUNGE" : "VERSUS LOCAL"}</span>{timersBadge}{settingsMenu}</div></>}
+        left={cup1(compact)} right={cup2(compact)} board={boardEl} footer={recipes} />
       {error && (
         <div
           role="status"
@@ -1194,7 +997,7 @@ export default function Arena({
       {/* Win overlay (delayed so finale scene reads first) */}
       {state.winner && showWinOverlay && (
         <div className="fixed inset-0 z-50 bg-black/40 backdrop-blur-sm flex items-center justify-center px-4">
-          <div className="bg-white rounded-3xl p-8 max-w-md w-full text-center shadow-2xl animate-pop-in">
+          <div className="glass-board rounded-3xl p-8 max-w-md w-full text-center shadow-2xl animate-pop-in">
             <div className="text-7xl mb-2">🏆</div>
             <div className="text-display text-3xl mb-1">¡Vaso Dorado!</div>
             <div className="text-display text-xl mb-4" style={{ color: "var(--primary)" }}>

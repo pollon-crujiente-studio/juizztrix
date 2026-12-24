@@ -40,17 +40,15 @@ type PreviewKind = "intense" | "dark" | "forbidden";
 const CELL_INDEXES = Array.from({ length: SIZE * SIZE }, (_, i) => i);
 
 const GLASS_CELL_STYLE: React.CSSProperties = {
-  background: "oklch(1 0 0 / 0.35)",
-  border: "1.5px solid oklch(1 0 0 / 0.6)",
-  boxShadow: "inset 0 -2px 0 oklch(0 0 0 / 0.05), inset 0 2px 0 oklch(1 0 0 / 0.5)",
+  background: "var(--tray-cell)",
+  border: "1px solid var(--tray-line)",
+  boxShadow: "inset 0 1px 2px var(--lounge-shine), inset 0 -1px 3px var(--lounge-shade)",
 };
 const PLAIN_CELL_STYLE: React.CSSProperties = { borderWidth: "1.5px", borderStyle: "solid" };
 
 /** Decorative bubbles behind the board. Never changes, so it renders once. */
 const BoardBubbles = memo(function BoardBubbles() {
-  const [count] = useState(() =>
-    typeof window !== "undefined" && window.innerWidth < 768 ? 6 : 14,
-  );
+  const count = 8;
   return (
     <div
       className="absolute inset-0 overflow-hidden rounded-3xl pointer-events-none"

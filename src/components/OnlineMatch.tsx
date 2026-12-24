@@ -1,3 +1,7 @@
+import MatchLayout from "./game/MatchLayout";
+import { pickArenaLayout } from "./game/arenaLayout";
+import { SceneBackground } from "./SceneBackground";
+import type { SceneDay, SceneVariant } from "@/lib/scenarios";
 import { useEffect, useRef, useState } from "react";
 import { useServerFn } from "@tanstack/react-start";
 import { supabase } from "@/integrations/supabase/client";
@@ -33,7 +37,7 @@ import {
   AlertDialogHeader,
   AlertDialogTitle,
 } from "@/components/ui/alert-dialog";
-import { Settings, LogOut, X } from "lucide-react";
+import { Sun, Sunset, Moon, Settings, LogOut, X } from "lucide-react";
 import {
   enterOnlineMatchmaking,
   leaveOnlineMatchmaking,
@@ -52,6 +56,8 @@ interface Props {
   boardSkin: BoardSkin;
   previewStyle: PreviewStyle;
   onExit: () => void;
+  sceneDay?: SceneDay;
+  scenario?: SceneVariant;
 }
 
 type MatchWarning =
@@ -710,8 +716,9 @@ export default function OnlineMatch(props: Props) {
   const oppFruitColor = fruitColor(state.players[oppPlayer].fruit);
   // One screen, no scroll: the HUD keeps its natural size and the board takes
   // the rest. On a short sideways screen the HUD goes beside the board.
-  const side = vw > vh && vh < 600;
-  const compact = isMobile || side;
+  const {layout, compact} = pickArenaLayout(vw,vh);
+  const side = layout === "side";
+  const scenePhase = state.winner ? "night" : state.phase === "night" ? "sunset" : "sunshine";
   const myCup = (
         <SmoothieCup
           player={myPlayer!}
@@ -736,36 +743,16 @@ export default function OnlineMatch(props: Props) {
           compact={compact}
         />
   );
-  const recipes = (
-        <div className={`flex items-center justify-center ${side ? "flex-col gap-1.5" : "flex-1 min-w-0 flex-row gap-3 md:gap-4"}`}>
-          <div className="flex flex-col items-center gap-1">
-            <div className="text-display text-[10px] md:text-xs opacity-60">
-              {isMyTurn ? "Tuya" : "Rival"}
-            </div>
-            {state.sharedHand[0] && (
-              <RecipeCard
-                shape={isMyTurn && shape ? shape : state.sharedHand[0]}
-                color={fruitColor(state.players[state.current].fruit)}
-                selected={isMyTurn}
-                onRotate={isMyTurn ? handleRotate : undefined}
-                size={compact ? 12 : 18}
-              />
-            )}
-          </div>
-          {state.sharedHand[1] && (
-            <div className="flex flex-col items-center gap-1">
-              <div className="text-display text-[10px] md:text-xs opacity-60">Siguiente</div>
-              <RecipeCard shape={state.sharedHand[1]} color="#888" size={compact ? 10 : 14} />
-            </div>
-          )}
-          {state.sharedHand[2] && (
-            <div className="flex flex-col items-center gap-1">
-              <div className="text-display text-[10px] md:text-xs opacity-60">Después</div>
-              <RecipeCard shape={state.sharedHand[2]} color="#aaa" size={compact ? 9 : 12} />
-            </div>
-          )}
-        </div>
-  );
+  const recipes = <div className="lounge-recipes" aria-label="Recetas en orden de juego">
+    {state.sharedHand.slice(0,3).map((recipe,i)=>{
+      const owner = i===1 ? (state.current===1 ? 2 : 1) : state.current;
+      return <RecipeCard key={i} shape={i===0 && isMyTurn && shape ? shape : recipe}
+        fruit={state.players[owner].fruit} color={fruitColor(state.players[owner].fruit)}
+        selected={i===0} onRotate={i===0 && isMyTurn ? handleRotate : undefined}
+        size={compact ? i===0 ? 14 : 10 : i===0 ? 28 : 20}/>;
+    })}
+    <button className="touch-rotate lounge-button" aria-label="Rotar 90°" onClick={handleRotate} disabled={!(shape && isMyTurn)}><span aria-hidden>↻</span><small>ROTAR 90°</small></button>
+  </div>;
   const statusBox = (
         <div className="glass-board rounded-2xl p-2 md:p-3 text-display text-center flex-1 min-w-0">
           <div className="text-xs opacity-60">{state.phase === "twilight" ? "☀️ Sunshine!" : "🌙 Golden Hour"}</div>
@@ -795,26 +782,9 @@ export default function OnlineMatch(props: Props) {
           )}
         </div>
   );
-  const buttons = (
-    <div className={`flex ${side ? "flex-row" : "flex-col"} justify-center gap-1.5 shrink-0`}>
-      <button
-        onClick={handleRotate}
-        disabled={!(shape && isMyTurn)}
-        className="text-display px-3 py-1.5 text-sm rounded-full bg-white/80 hover:bg-white shadow disabled:opacity-40"
-      >
-        🔄 Rotar
-      </button>
-      <button
-        onClick={() => setOptionsOpen(true)}
-        aria-label="Opciones"
-        className="text-display px-3 py-1.5 text-sm rounded-full bg-white/80 hover:bg-white shadow inline-flex items-center justify-center gap-2"
-      >
-        <Settings size={16} /> Opciones
-      </button>
-    </div>
-  );
+  const buttons = <button onClick={()=>setOptionsOpen(true)} aria-label="Opciones" className="lounge-button lounge-options"><Settings size={22}/></button>;
   const boardCell = (
-    <div className="arena-board w-full">
+    <div className="w-full h-full arena-board">
         <BoardView
           state={state}
           selectedShape={isMyTurn ? shape : null}
@@ -835,13 +805,8 @@ export default function OnlineMatch(props: Props) {
   );
 
   return (
-    <div
-      className={`h-full relative p-2 grid gap-2 justify-items-center ${
-        side
-          ? "grid-cols-[auto_minmax(0,1fr)_auto] grid-rows-[minmax(0,1fr)] items-center"
-          : "grid-cols-[minmax(0,1fr)] grid-rows-[auto_minmax(0,1fr)_auto]"
-      }`}
-    >
+    <div className="arena">
+      <SceneBackground day={props.sceneDay ?? 1} variant={props.scenario ?? "real"} phase={scenePhase}/>
       {phase.kind === "intro" && (
         <IntroOverlay
           starterName={state.current === (phase.isP1 ? 1 : 2) ? props.displayName : (phase.isP1 ? game.p2_name : game.p1_name)}
@@ -850,35 +815,12 @@ export default function OnlineMatch(props: Props) {
         />
       )}
 
-      {side ? (
-        <>
-          <div className="flex flex-col items-center gap-2 w-48">
-            <div className="w-full flex">{statusBox}</div>
-            <div className="glass-board rounded-2xl p-2 flex items-start gap-1">
-              {myCup}
-              {oppCup}
-            </div>
-          </div>
-          {boardCell}
-          <div className="flex flex-col items-center gap-2">
-            {buttons}
-            <div className="glass-board rounded-2xl p-2">{recipes}</div>
-          </div>
-        </>
-      ) : (
-        <>
-          <div className="w-full max-w-3xl flex items-center justify-between glass-board rounded-2xl p-2 md:p-3 gap-2">
-            {myCup}
-            {recipes}
-            {oppCup}
-          </div>
-          {boardCell}
-          <div className="w-full max-w-3xl flex items-stretch gap-2">
-            {statusBox}
-            {buttons}
-          </div>
-        </>
-      )}
+      <MatchLayout layout={layout} compact={compact} phase={scenePhase}
+        header={<><div className="lounge-phase glass-board text-display"><span className="lounge-phase-icon">{state.winner ? <Moon size={26}/> : state.phase === "twilight" ? <Sun size={26}/> : <Sunset size={26}/>}</span><span><small>FASE {state.winner ? "3" : state.phase === "twilight" ? "1" : "2"}</small>{state.winner ? "Night" : state.phase === "twilight" ? "Sunshine" : "Sunset"}</span></div>
+          <div className="lounge-session glass-board"><span className="lounge-mode-name">ONLINE LOUNGE</span>{buttons}</div></>}
+        left={myPlayer===1 ? myCup : oppCup} right={myPlayer===1 ? oppCup : myCup}
+        board={boardCell} footer={recipes}/>
+      {state.winner && <div className="lounge-result-status">{statusBox}</div>}
 
       {/* Options panel */}
       {optionsOpen && (

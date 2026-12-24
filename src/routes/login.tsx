@@ -1,3 +1,6 @@
+import { SceneBackground } from "@/components/SceneBackground";
+import FitToScreen from "@/components/FitToScreen";
+import JuizzTrixLogo from "@/components/JuizzTrixLogo";
 import { createFileRoute, Link, useNavigate } from "@tanstack/react-router";
 import { useEffect, useState } from "react";
 import { supabase } from "@/integrations/supabase/client";
@@ -8,8 +11,12 @@ export const Route = createFileRoute("/login")({
   component: LoginPage,
   head: () => ({
     meta: [
-      { title: "Iniciar sesión · Fruitrix!" },
-      { name: "description", content: "Inicia sesión para jugar online a Fruitrix." },
+      { title: "Iniciar sesión · JuizzTrix!" },
+      { name: "description", content: "Inicia sesión para jugar online a JuizzTrix." },
+      { property: "og:title", content: "Iniciar sesión · JuizzTrix!" },
+      { property: "og:description", content: "Juega online con tu perfil de JuizzTrix." },
+      { property: "og:type", content: "website" },
+      { name: "twitter:card", content: "summary" },
     ],
   }),
 });
@@ -78,10 +85,12 @@ function LoginPage() {
   };
 
   return (
-    <main className="min-h-screen flex items-center justify-center px-4 py-10">
+    <main className="lounge-auth select-none">
+      <SceneBackground day={1} variant="real" phase="sunshine"/>
+      <FitToScreen className="max-w-md">
       <div className="w-full max-w-md glass-board rounded-3xl p-6 md:p-8 shadow-xl">
         <div className="text-center mb-6">
-          <div className="text-5xl mb-2">🥤</div>
+          <JuizzTrixLogo className="w-full h-auto max-h-20 mb-2"/>
           <h1 className="text-display text-2xl md:text-3xl" style={{ color: "var(--primary)" }}>
             {mode === "signup" ? "Crea tu cuenta" : mode === "reset" ? "Recuperar contraseña" : "Inicia sesión"}
           </h1>
@@ -173,6 +182,7 @@ function LoginPage() {
           </Link>
         </div>
       </div>
+      </FitToScreen>
     </main>
   );
 }

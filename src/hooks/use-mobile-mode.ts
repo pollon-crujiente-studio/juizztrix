@@ -27,11 +27,11 @@ function detectOrientation(): Orientation {
 }
 
 export function useMobileMode() {
-  const [override, setOverrideState] = useState<MobileOverride>(() => readOverride());
-  const [autoMobile, setAutoMobile] = useState<boolean>(() => detectMobile());
-  const [orientation, setOrientation] = useState<Orientation>(() => detectOrientation());
-  const [vw, setVw] = useState<number>(() => (typeof window !== "undefined" ? window.innerWidth : 1024));
-  const [vh, setVh] = useState<number>(() => (typeof window !== "undefined" ? window.innerHeight : 768));
+  const [override, setOverrideState] = useState<MobileOverride>("auto");
+  const [autoMobile, setAutoMobile] = useState<boolean>(false);
+  const [orientation, setOrientation] = useState<Orientation>("landscape");
+  const [vw, setVw] = useState<number>(1024);
+  const [vh, setVh] = useState<number>(768);
 
   useEffect(() => {
     const onResize = () => {
@@ -40,6 +40,8 @@ export function useMobileMode() {
       setVw(window.innerWidth);
       setVh(window.innerHeight);
     };
+    setOverrideState(readOverride());
+    onResize();
     window.addEventListener("resize", onResize);
     window.addEventListener("orientationchange", onResize);
     return () => {

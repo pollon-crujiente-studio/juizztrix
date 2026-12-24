@@ -1,3 +1,6 @@
+import { SceneBackground } from "@/components/SceneBackground";
+import FitToScreen from "@/components/FitToScreen";
+import JuizzTrixLogo from "@/components/JuizzTrixLogo";
 import { createFileRoute, useNavigate } from "@tanstack/react-router";
 import { useState } from "react";
 import { supabase } from "@/integrations/supabase/client";
@@ -5,6 +8,7 @@ import { toast } from "sonner";
 
 export const Route = createFileRoute("/reset-password")({
   component: ResetPasswordPage,
+  head:()=>({meta:[{title:"Nueva contraseña · JuizzTrix!"},{name:"description",content:"Recupera tu acceso a JuizzTrix."},{property:"og:title",content:"Nueva contraseña · JuizzTrix!"},{property:"og:description",content:"Recupera tu acceso a JuizzTrix."},{property:"og:type",content:"website"},{name:"twitter:card",content:"summary"}]}),
 });
 
 function ResetPasswordPage() {
@@ -26,7 +30,9 @@ function ResetPasswordPage() {
   };
 
   return (
-    <main className="min-h-screen flex items-center justify-center px-4 py-10">
+    <main className="lounge-auth select-none">
+      <SceneBackground day={1} variant="real" phase="sunshine"/>
+      <FitToScreen className="max-w-md">
       <form onSubmit={handleSubmit} className="w-full max-w-md glass-board rounded-3xl p-6 md:p-8 shadow-xl space-y-4">
         <h1 className="text-display text-2xl text-center" style={{ color: "var(--primary)" }}>Nueva contraseña</h1>
         <input
@@ -47,6 +53,7 @@ function ResetPasswordPage() {
           {busy ? "..." : "Guardar"}
         </button>
       </form>
+      </FitToScreen>
     </main>
   );
 }

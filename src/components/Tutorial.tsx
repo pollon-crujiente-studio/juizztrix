@@ -392,7 +392,7 @@ export default function Tutorial({ onExit, boardSkin = "glass", previewStyle = "
     </>
   );
   const bottomRow = (
-    <div className="shrink-0 flex items-end justify-center gap-3 md:gap-6" style={{ zoom: rowZoom }}>
+    <div className="lounge-tutorial-footer shrink-0">
         <div className={ring("cups")}>
           <SmoothieCup
             player={1}
@@ -405,14 +405,15 @@ export default function Tutorial({ onExit, boardSkin = "glass", previewStyle = "
             compact
           />
         </div>
-        <div className={`flex items-end gap-3 ${ring("queue")}`}>
+        <div className={`lounge-tutorial-recipes ${ring("queue")}`}>
           {state.sharedHand.slice(0, 3).map((shape, i) => (
-            <div key={i} className={i === 0 ? "scale-110" : "scale-90 opacity-80"}>
+            <div key={i} className={i === 0 ? "" : "opacity-80"}>
               <RecipeCard
                 shape={shape}
+                fruit={state.players[i===1 ? state.current===1 ? 2 : 1 : state.current].fruit}
                 selected={i === 0}
                 color={i === 0 ? activeColor : fruitColor(state.players[state.current === 1 ? 2 : 1].fruit)}
-                size={small ? 12 : 18}
+                size={small ? i===0 ? 10 : 8 : i===0 ? 18 : 12}
               />
             </div>
           ))}

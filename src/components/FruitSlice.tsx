@@ -1,4 +1,5 @@
-import type { ReactNode } from "react";
+import fruitAtlas from "@/assets/juizztrix-real-fruits.webp.asset.json";
+import { memo, useId } from "react";
 import type { FruitId } from "@/game/types";
 
 interface Props {
@@ -37,364 +38,82 @@ export function fruitColor(f: FruitId) {
   return STYLES[f].flesh;
 }
 
-const INK = "var(--comic-ink, oklch(0.23 0.035 245))";
-const PAPER = "var(--comic-paper, oklch(0.97 0.035 90))";
-const PITH = "oklch(0.97 0.05 95)";
-
-interface ShellProps {
-  size: number;
-  className?: string | undefined;
-  faded?: boolean | undefined;
-  label: string;
-  children: ReactNode;
-}
-
-/**
- * Shared "surf-shop sticker" shell: hard ink shadow, paper die-cut ring,
- * heavy ink outline, cel-shaded crescent with hatching and a comic shine.
- * Fruit art is drawn by `children` in a 100×100 box, disk radius 48.
- * No SVG filters: up to 49 of these are on the board at once.
- */
-function Sticker({ size, className, faded, label, children }: ShellProps) {
-  return (
-    <svg
-      viewBox="0 0 100 100"
-      width={size}
-      height={size}
-      className={className}
-      style={{ opacity: faded ? 0.5 : 1 }}
-      role="img"
-      aria-label={label}
-    >
-      <defs>
-        <clipPath id="fs-disk">
-          <circle cx="50" cy="50" r="48" />
-        </clipPath>
-      </defs>
-      {/* hard offset shadow + die-cut sticker ring */}
-      <circle cx="51.5" cy="51.5" r="46" fill={INK} />
-      <circle cx="48" cy="48" r="46" fill={PAPER} stroke={INK} strokeWidth="1.5" />
-      <g transform="translate(48 48) scale(0.84) translate(-50 -50)">
-        <g clipPath="url(#fs-disk)">
-          {children}
-          {/* cel shadow: lower-right crescent */}
-          <path
-            fillRule="evenodd"
-            d="M50 2a48 48 0 1 0 0 96a48 48 0 1 0 0-96Z M41-7a48 48 0 1 0 0 96a48 48 0 1 0 0-96Z"
-            fill={INK}
-            opacity="0.22"
-          />
-          {/* hatching inside the shadow */}
-          <path
-            d="M80 68l7-7 M74 79l11-11 M65 88l11-11"
-            fill="none"
-            stroke={INK}
-            strokeWidth="1.8"
-            strokeLinecap="round"
-            opacity="0.5"
-          />
-          {/* comic shine */}
-          <ellipse cx="31" cy="26" rx="11" ry="4.2" transform="rotate(-38 31 26)" fill="white" opacity="0.9" />
-          <circle cx="18" cy="43" r="2.6" fill="white" opacity="0.9" />
-        </g>
-        {/* heavy ink outline + a dry-brush scratch */}
-        <circle cx="50" cy="50" r="48" fill="none" stroke={INK} strokeWidth="5" />
-        <circle
-          cx="50"
-          cy="50"
-          r="43.5"
-          fill="none"
-          stroke={INK}
-          strokeWidth="1.2"
-          strokeDasharray="9 46 4 70 14 200"
-          strokeLinecap="round"
-          opacity="0.55"
-        />
-      </g>
-    </svg>
-  );
-}
-
-type SpriteProps = { size: number; className?: string | undefined; faded?: boolean | undefined };
-
-export default function FruitSlice({ fruit, size = 48, className = "", faded }: Props) {
+/** Lit cut-fruit illustrations. Gradients and deterministic pulp detail, no
+ * SVG filters or raster requests per cell; every instance has unique paint IDs. */
+export default memo(function FruitSlice({ fruit, size = 48, className = "", faded }: Props) {
+  const id = useId().replace(/[^a-zA-Z0-9_-]/g, "");
   const s = STYLES[fruit];
-  const shell = { size, className, faded };
-  if (fruit === "dragon") return <DragonFruit {...shell} />;
-  if (fruit === "rainbow") return <RainbowSherbet {...shell} />;
-  if (fruit === "coconut") return <Coconut {...shell} />;
-  if (fruit === "pineapple") return <Pineapple {...shell} />;
-  if (fruit === "peach") return <Peach {...shell} />;
-  if (fruit === "banana") return <Banana {...shell} />;
-  if (fruit === "mango") return <Mango {...shell} />;
-  if (fruit === "avocado") return <Avocado {...shell} />;
-
-  /* ---- Kiwi: no stripes, pale heart, ring of black seeds ---- */
-  if (fruit === "kiwi") {
-    return (
-      <Sticker {...shell} label={s.label}>
-        <circle cx="50" cy="50" r="48" fill={s.rind} />
-        <circle cx="50" cy="50" r="41" fill={s.flesh} stroke={INK} strokeWidth="2" />
-        <ellipse cx="50" cy="50" rx="13" ry="10" fill={s.flesh2} stroke={INK} strokeWidth="1.4" />
-        {Array.from({ length: 14 }).map((_, i) => {
-          const a = (i / 14) * Math.PI * 2;
-          const sx = 50 + Math.cos(a) * 22;
-          const sy = 50 + Math.sin(a) * 22;
-          return (
-            <ellipse key={i} cx={sx} cy={sy} rx="2" ry="3.4" fill={INK}
-              transform={`rotate(${(a * 180) / Math.PI + 90} ${sx} ${sy})`} />
-          );
-        })}
-      </Sticker>
-    );
-  }
-
-  /* ---- Watermelon: green rind, pale ring, red flesh, fat seeds ---- */
-  if (fruit === "watermelon") {
-    return (
-      <Sticker {...shell} label={s.label}>
-        <circle cx="50" cy="50" r="48" fill={s.rind} />
-        <circle cx="50" cy="50" r="41.5" fill="oklch(0.94 0.1 125)" stroke={INK} strokeWidth="1.6" />
-        <circle cx="50" cy="50" r="36" fill={s.flesh} stroke={INK} strokeWidth="2" />
-        {Array.from({ length: 6 }).map((_, i) => {
-          const a = (i / 6) * Math.PI * 2 + 0.3;
-          const sx = 50 + Math.cos(a) * 21;
-          const sy = 50 + Math.sin(a) * 21;
-          return (
-            <ellipse key={i} cx={sx} cy={sy} rx="3" ry="5" fill={INK}
-              transform={`rotate(${(a * 180) / Math.PI + 90} ${sx} ${sy})`} />
-          );
-        })}
-      </Sticker>
-    );
-  }
-
-  /* ---- Melon: melon green with a cream seed cluster ---- */
-  if (fruit === "melon") {
-    return (
-      <Sticker {...shell} label={s.label}>
-        <circle cx="50" cy="50" r="48" fill={s.rind} />
-        <circle cx="50" cy="50" r="41" fill={s.flesh} stroke={INK} strokeWidth="2" />
-        <circle cx="50" cy="50" r="19" fill={s.flesh2} stroke={INK} strokeWidth="1.4" />
-        {Array.from({ length: 10 }).map((_, i) => {
-          const a = (i / 10) * Math.PI * 2;
-          const rr = i % 2 === 0 ? 6 : 12;
-          const sx = 50 + Math.cos(a) * rr;
-          const sy = 50 + Math.sin(a) * rr;
-          return (
-            <ellipse key={i} cx={sx} cy={sy} rx="2" ry="3.2" fill={s.seed ?? PITH} stroke={INK} strokeWidth="0.9"
-              transform={`rotate(${(a * 180) / Math.PI + 90} ${sx} ${sy})`} />
-          );
-        })}
-      </Sticker>
-    );
-  }
-
-  /* ---- Citrus (orange, lemon, grapefruit, lime): 8 inked wedges ---- */
-  const wedges = [];
-  for (let i = 0; i < 8; i++) {
-    const a1 = (i / 8) * Math.PI * 2 - Math.PI / 2;
-    const a2 = ((i + 1) / 8) * Math.PI * 2 - Math.PI / 2;
-    const r0 = 8;
-    const r1 = 35;
-    const p = (a: number, r: number) => `${(50 + Math.cos(a) * r).toFixed(2)},${(50 + Math.sin(a) * r).toFixed(2)}`;
-    wedges.push(
-      <path
-        key={i}
-        d={`M${p(a1, r0)} L${p(a1, r1)} A${r1},${r1} 0 0 1 ${p(a2, r1)} L${p(a2, r0)} Z`}
-        fill={i % 2 === 0 ? s.flesh : s.flesh2}
-        stroke={INK}
-        strokeWidth="1.6"
-        strokeLinejoin="round"
-      />,
-    );
-  }
-  return (
-    <Sticker {...shell} label={s.label}>
-      <circle cx="50" cy="50" r="48" fill={s.rind} />
-      <circle cx="50" cy="50" r="40.5" fill={PITH} stroke={INK} strokeWidth="2" />
-      <g>{wedges}</g>
-      <circle cx="50" cy="50" r="4" fill={PITH} stroke={INK} strokeWidth="1.2" />
-    </Sticker>
-  );
-}
-
-/* ---------------- DRAGON FRUIT ---------------- */
-function DragonFruit(p: SpriteProps) {
-  return (
-    <Sticker {...p} label="Fruta del Dragón">
-      <circle cx="50" cy="50" r="48" fill="oklch(0.7 0.22 350)" />
-      {Array.from({ length: 6 }).map((_, i) => {
-        const a = (i / 6) * Math.PI * 2 - Math.PI / 2;
-        const cx = 50 + Math.cos(a) * 40;
-        const cy = 50 + Math.sin(a) * 40;
-        return (
-          <path key={i} d="M0,-13 Q7,-3 0,9 Q-7,-3 0,-13 Z"
-            transform={`translate(${cx} ${cy}) rotate(${(a * 180) / Math.PI + 90})`}
-            fill="oklch(0.74 0.18 145)" stroke={INK} strokeWidth="1.6" />
-        );
+  const sprites: FruitId[] = ["lemon","orange","lime","grapefruit","watermelon","melon","kiwi","pineapple","peach","banana","mango","avocado"];
+  const sprite=sprites.indexOf(fruit);
+  if(sprite>=0) return <svg viewBox={`${sprite%4*256} ${Math.floor(sprite/4)*256} 256 256`} width={size} height={size}
+    className={`fruit-art ${className}`} style={{opacity:faded ? .5 : 1, overflow:"hidden"}} role="img" aria-label={s.label}>
+    <image href={fruitAtlas.url} width="1024" height="768"/>
+  </svg>;
+  const paint = (key: string) => `url(#${id}-${key})`;
+  const citrus = ["orange", "lemon", "lime", "grapefruit"].includes(fruit);
+  const wedge = fruit === "watermelon" || fruit === "melon";
+  const pear = fruit === "avocado";
+  const oval = fruit === "mango";
+  const outline = wedge ? "M8 30 Q50 -1 92 30 L51 91 Z" : pear ? "M50 4 C66 4 65 25 78 41 C105 80 82 97 50 97 C18 97 -5 80 22 41 C35 25 34 4 50 4Z" : oval ? "M26 10 C60 -7 97 14 96 45 C97 73 66 99 35 96 C3 92 -7 39 26 10Z" : "M50 3a47 47 0 1 0 0 94a47 47 0 1 0 0-94Z";
+  return <svg viewBox="0 0 100 100" width={size} height={size} className={`fruit-art ${className}`}
+    style={{ opacity: faded ? 0.5 : 1 }} role="img" aria-label={s.label}>
+    <defs>
+      <radialGradient id={`${id}-flesh`} cx="34%" cy="28%" r="76%">
+        <stop stopColor={s.flesh2}/><stop offset=".45" stopColor={s.flesh}/><stop offset="1" stopColor={s.rind}/>
+      </radialGradient>
+      <linearGradient id={`${id}-rind`} x2=".8" y2="1"><stop stopColor={s.flesh}/><stop offset=".6" stopColor={s.rind}/><stop offset="1" stopColor={s.rind}/></linearGradient>
+      <radialGradient id={`${id}-pit`} cx="30%" cy="24%"><stop stopColor="oklch(.7 .12 60)"/><stop offset=".6" stopColor="oklch(.45 .11 45)"/><stop offset="1" stopColor="oklch(.27 .055 40)"/></radialGradient>
+      <linearGradient id={`${id}-light`} x2=".8" y2="1"><stop stopColor="oklch(1 0 0 / .7)"/><stop offset=".38" stopColor="oklch(1 0 0 / 0)"/><stop offset="1" stopColor="oklch(.1 .02 230 / .2)"/></linearGradient>
+      <clipPath id={`${id}-clip`}><path d={outline}/></clipPath>
+    </defs>
+    <path d={outline} transform="translate(0 1.5)" fill="oklch(.15 .02 230 / .28)"/>
+    <path d={outline} fill={paint("rind")}/>
+    <g clipPath={paint("clip")}>
+      {wedge ? <>
+        <path d="M11 32 Q50 4 89 32 L51 87Z" fill="oklch(.95 .07 115)"/>
+        <path d="M16 34 Q50 11 84 34 L51 83Z" fill={paint("flesh")}/>
+        {fruit === "watermelon" ? [ [31,35], [52,28], [70,37], [44,52], [58,59] ].map(([x,y],i) => <ellipse key={i} cx={x} cy={y} rx="1.6" ry="3.4" transform={`rotate(${i*28-35} ${x} ${y})`} fill="oklch(.24 .04 30)"/>) : <path d="M33 38Q50 27 67 38L51 68Z" fill={s.flesh2} opacity=".55"/>}
+      </> : <>
+        <path d={outline} transform="translate(50 50) scale(.87) translate(-50 -50)" fill="oklch(.96 .045 95)"/>
+        <path d={outline} transform="translate(50 50) scale(.8) translate(-50 -50)" fill={paint("flesh")}/>
+      </>}
+      {citrus && Array.from({length:10},(_,i) => {
+        const a=i*Math.PI/5-Math.PI/2+.025, b=(i+1)*Math.PI/5-Math.PI/2-.025;
+        const p=(t:number,r:number)=>`${50+Math.cos(t)*r},${50+Math.sin(t)*r}`;
+        return <path key={i} d={`M${p(a,5)}L${p(a,38)}A38 38 0 0 1 ${p(b,38)}L${p(b,5)}Z`} fill={paint("flesh")} stroke="oklch(.98 .035 90 / .9)" strokeWidth="1.5"/>;
       })}
-      <circle cx="50" cy="50" r="31" fill="oklch(0.97 0.02 320)" stroke={INK} strokeWidth="2.2" />
-      {Array.from({ length: 22 }).map((_, i) => {
-        const a = i * 2.399;
-        const r = Math.sqrt((i + 0.5) / 22) * 26;
-        return <ellipse key={i} cx={50 + Math.cos(a) * r} cy={50 + Math.sin(a) * r} rx="1.7" ry="2.4" fill={INK} />;
+      {/* Fine juice vesicles: deterministic, clipped to flesh, not a filter. */}
+      {Array.from({length:citrus ? 68 : 28},(_,i)=>{
+        const a=i*2.39996, r=Math.sqrt((i+.5)/(citrus ? 68 : 28))*34;
+        return <ellipse key={i} cx={50+Math.cos(a)*r} cy={50+Math.sin(a)*r} rx={citrus ? .8 : .65} ry={citrus ? 2.5 : .8}
+          fill={i%3 ? "oklch(1 0 0 / .25)" : s.rind} opacity={i%3 ? 1 : .16} transform={`rotate(${a*180/Math.PI} ${50+Math.cos(a)*r} ${50+Math.sin(a)*r})`}/>;
       })}
-    </Sticker>
-  );
-}
-
-/* ---------------- RAINBOW SHERBET ---------------- */
-function RainbowSherbet(p: SpriteProps) {
-  const colors = [
-    "oklch(0.74 0.22 25)",
-    "oklch(0.83 0.19 60)",
-    "oklch(0.92 0.18 98)",
-    "oklch(0.82 0.2 145)",
-    "oklch(0.76 0.16 230)",
-    "oklch(0.72 0.2 305)",
-  ];
-  const sparkles = [
-    { x: 30, y: 34, d: 0 },
-    { x: 68, y: 40, d: 0.6 },
-    { x: 50, y: 70, d: 1.2 },
-    { x: 62, y: 62, d: 0.3 },
-  ];
-  return (
-    <Sticker {...p} label="Sorbete Arcoíris">
-      {colors.map((c, i) => {
-        const a1 = (i / 6) * Math.PI * 2 - Math.PI / 2;
-        const a2 = ((i + 1) / 6) * Math.PI * 2 - Math.PI / 2;
-        const q = (a: number) => `${(50 + Math.cos(a) * 52).toFixed(2)},${(50 + Math.sin(a) * 52).toFixed(2)}`;
-        return (
-          <path key={i} d={`M50,50 L${q(a1)} A52,52 0 0 1 ${q(a2)} Z`} fill={c} stroke={INK} strokeWidth="1.6" strokeLinejoin="round" />
-        );
-      })}
-      <path d="M22 50 Q36 30 50 50 T78 50" fill="none" stroke="white" strokeWidth="4" strokeLinecap="round" opacity="0.75" />
-      {sparkles.map((sp, i) => (
-        <g key={i} transform={`translate(${sp.x} ${sp.y})`}>
-          <path d="M0,-6 L1.5,-1.5 L6,0 L1.5,1.5 L0,6 L-1.5,1.5 L-6,0 L-1.5,-1.5 Z" fill="white" stroke={INK} strokeWidth="0.8"
-            style={{ animation: `rb-twinkle 1.6s ease-in-out ${sp.d}s infinite`, transformOrigin: "0 0" }} />
-        </g>
-      ))}
-    </Sticker>
-  );
-}
-
-/* ---------------- COCONUT ---------------- */
-function Coconut(p: SpriteProps) {
-  return (
-    <Sticker {...p} label="Coco">
-      <circle cx="50" cy="50" r="48" fill="oklch(0.42 0.07 50)" />
-      <g stroke={INK} strokeWidth="1.5" strokeLinecap="round" opacity="0.75">
-        {Array.from({ length: 14 }).map((_, i) => {
-          const a = (i / 14) * Math.PI * 2;
-          const r1 = 37 + ((i * 7) % 5);
-          return <line key={i} x1={50 + Math.cos(a) * r1} y1={50 + Math.sin(a) * r1} x2={50 + Math.cos(a) * 47} y2={50 + Math.sin(a) * 47} />;
-        })}
-      </g>
-      <circle cx="50" cy="50" r="34" fill="oklch(0.28 0.04 45)" stroke={INK} strokeWidth="1.6" />
-      <circle cx="50" cy="50" r="28.5" fill="oklch(0.98 0.01 80)" stroke={INK} strokeWidth="2" />
-      <circle cx="42" cy="45" r="3" fill={INK} />
-      <circle cx="58" cy="45" r="3" fill={INK} />
-      <circle cx="50" cy="59" r="3" fill={INK} />
-    </Sticker>
-  );
-}
-
-/* ---------------- PINEAPPLE ---------------- */
-function Pineapple(p: SpriteProps) {
-  const lines = [];
-  for (let i = -4; i <= 4; i++) {
-    lines.push(<line key={`a${i}`} x1={10} y1={50 + i * 10} x2={90} y2={50 + i * 10 + 30} />);
-    lines.push(<line key={`b${i}`} x1={10} y1={50 + i * 10 + 30} x2={90} y2={50 + i * 10} />);
-  }
-  return (
-    <Sticker {...p} label="Piña">
-      <defs>
-        <clipPath id="pn-c">
-          <circle cx="50" cy="50" r="40" />
-        </clipPath>
-      </defs>
-      <circle cx="50" cy="50" r="48" fill="oklch(0.58 0.13 75)" />
-      <circle cx="50" cy="50" r="41" fill="oklch(0.9 0.18 95)" />
-      <g clipPath="url(#pn-c)" stroke="oklch(0.5 0.13 65)" strokeWidth="1.8" opacity="0.8">{lines}</g>
-      <circle cx="50" cy="50" r="41" fill="none" stroke={INK} strokeWidth="2" />
-      <circle cx="50" cy="50" r="9" fill="oklch(0.96 0.1 95)" stroke={INK} strokeWidth="2" />
-    </Sticker>
-  );
-}
-
-/* ---------------- PEACH ---------------- */
-function Peach(p: SpriteProps) {
-  return (
-    <Sticker {...p} label="Melocotón">
-      <circle cx="50" cy="50" r="48" fill="oklch(0.84 0.14 48)" />
-      {/* blush */}
-      <path d="M2 50a48 48 0 0 1 48-48 Q26 26 22 60 Q12 70 2 50Z" fill="oklch(0.7 0.19 25)" opacity="0.75" />
-      {/* crease */}
-      <path d="M50,2 Q43,28 50,50 Q57,72 50,98" stroke={INK} strokeWidth="2" fill="none" strokeLinecap="round" />
-      {/* pit */}
-      <ellipse cx="50" cy="50" rx="14" ry="18" fill="oklch(0.5 0.1 40)" stroke={INK} strokeWidth="2.4" />
-      {Array.from({ length: 6 }).map((_, i) => {
-        const a = (i / 6) * Math.PI * 2 + 0.4;
-        return (
-          <line key={i} x1={50 + Math.cos(a) * 3} y1={50 + Math.sin(a) * 4} x2={50 + Math.cos(a) * 8} y2={50 + Math.sin(a) * 12}
-            stroke={INK} strokeWidth="1.3" strokeLinecap="round" />
-        );
-      })}
-    </Sticker>
-  );
-}
-
-/* ---------------- BANANA ---------------- */
-function Banana(p: SpriteProps) {
-  return (
-    <Sticker {...p} label="Plátano">
-      <circle cx="50" cy="50" r="48" fill="oklch(0.84 0.17 95)" />
-      <circle cx="50" cy="50" r="40.5" fill="oklch(0.96 0.08 95)" stroke={INK} strokeWidth="2" />
-      {Array.from({ length: 12 }).map((_, i) => {
-        const a = (i / 12) * Math.PI * 2;
-        return (
-          <line key={i} x1={50 + Math.cos(a) * 16} y1={50 + Math.sin(a) * 16} x2={50 + Math.cos(a) * 34} y2={50 + Math.sin(a) * 34}
-            stroke="oklch(0.8 0.13 90)" strokeWidth="1.6" strokeLinecap="round" />
-        );
-      })}
-      {/* three-lobed heart with its seeds */}
-      <path d="M50 37 Q60 47 62 58 Q50 62 38 58 Q40 47 50 37Z" fill="oklch(0.9 0.12 92)" stroke={INK} strokeWidth="1.5" strokeLinejoin="round" />
-      <circle cx="50" cy="44" r="2.6" fill={INK} />
-      <circle cx="44" cy="55" r="2.6" fill={INK} />
-      <circle cx="56" cy="55" r="2.6" fill={INK} />
-    </Sticker>
-  );
-}
-
-/* ---------------- MANGO ---------------- */
-function Mango(p: SpriteProps) {
-  return (
-    <Sticker {...p} label="Mango">
-      <circle cx="50" cy="50" r="48" fill="oklch(0.85 0.19 78)" />
-      {/* red blush */}
-      <path d="M98 50a48 48 0 0 1-48 48 Q70 80 76 58 Q84 40 98 50Z" fill="oklch(0.62 0.22 28)" opacity="0.8" />
-      {/* large flat pit */}
-      <ellipse cx="50" cy="51" rx="17" ry="22" fill="oklch(0.92 0.07 92)" stroke={INK} strokeWidth="2.4" />
-      {Array.from({ length: 5 }).map((_, i) => (
-        <line key={i} x1={50} y1={36 + i * 7} x2={50 + (i % 2 ? 11 : -11)} y2={40 + i * 7}
-          stroke={INK} strokeWidth="1.2" strokeLinecap="round" opacity="0.75" />
-      ))}
-    </Sticker>
-  );
-}
-
-/* ---------------- AVOCADO ---------------- */
-function Avocado(p: SpriteProps) {
-  return (
-    <Sticker {...p} label="Aguacate">
-      <circle cx="50" cy="50" r="48" fill="oklch(0.3 0.06 145)" />
-      <circle cx="50" cy="50" r="41.5" fill="oklch(0.82 0.14 122)" stroke={INK} strokeWidth="2" />
-      <circle cx="50" cy="50" r="32" fill="oklch(0.92 0.12 112)" />
-      <circle cx="50" cy="50" r="17" fill="oklch(0.52 0.12 55)" stroke={INK} strokeWidth="2.6" />
-      <ellipse cx="44" cy="44" rx="5" ry="2.6" transform="rotate(-35 44 44)" fill="white" opacity="0.6" />
-    </Sticker>
-  );
-}
+      {fruit === "kiwi" && <>
+        <ellipse cx="50" cy="50" rx="12" ry="16" fill={s.flesh2}/>
+        {Array.from({length:22},(_,i)=>{const a=i*Math.PI/11,x=50+Math.cos(a)*24,y=50+Math.sin(a)*26;return <ellipse key={i} cx={x} cy={y} rx="1.3" ry="2.3" transform={`rotate(${a*180/Math.PI+90} ${x} ${y})`} fill="oklch(.2 .02 65)"/>;})}
+      </>}
+      {fruit === "pineapple" && <>
+        <circle cx="50" cy="50" r="10" fill="oklch(.98 .04 95)"/>
+        <circle cx="50" cy="50" r="7" fill="oklch(.92 .11 95)"/>
+        {Array.from({length:16},(_,i)=> <path key={i} d="M50 18l1 19" stroke="oklch(.65 .13 85 / .3)" strokeWidth=".7" transform={`rotate(${i*22.5} 50 50)`}/>)}
+      </>}
+      {fruit === "peach" && <>
+        <path d="M50 12Q40 32 48 42M51 65Q61 77 52 88" fill="none" stroke={s.rind} strokeWidth="1.5" opacity=".45"/>
+        <ellipse cx="50" cy="50" rx="13" ry="18" fill={paint("pit")}/>
+        {Array.from({length:7},(_,i)=><path key={i} d={`M${45+i%3*3} ${37+i*3}q-4 6 3 9`} fill="none" stroke="oklch(.7 .09 65 / .5)" strokeWidth="1"/>)}
+      </>}
+      {fruit === "banana" && <>
+        <path d="M50 35Q62 45 63 58Q50 65 37 58Q39 45 50 35Z" fill="oklch(.82 .11 95 / .55)"/>
+        {[ [50,43],[44,55],[56,55] ].map(([x,y],i)=><ellipse key={i} cx={x} cy={y} rx="1.5" ry="2" fill="oklch(.45 .09 65)"/>)}
+      </>}
+      {fruit === "mango" && <g stroke="oklch(.6 .14 60 / .45)" strokeWidth="1.2">{[30,45,60,75].map(x=><path key={x} d={`M${x} 15L${x-10} 85M15 ${x}L85 ${x+5}`} fill="none"/>)}</g>}
+      {pear && <><ellipse cx="50" cy="65" rx="19" ry="21" fill={paint("pit")}/><ellipse cx="44" cy="58" rx="5" ry="7" fill="oklch(.88 .08 70 / .5)" transform="rotate(30 44 58)"/></>}
+      {fruit === "dragon" && <><circle cx="50" cy="50" r="36" fill="oklch(.97 .015 320)"/>{Array.from({length:34},(_,i)=>{const a=i*2.399,r=Math.sqrt((i+.5)/34)*31;return <ellipse key={i} cx={50+Math.cos(a)*r} cy={50+Math.sin(a)*r} rx=".9" ry="1.5" fill="oklch(.25 .015 280)"/>;})}</>}
+      {fruit === "rainbow" && <>{["#ff978a","#ffc55e","#ffe879","#a3dc7c","#6fd2ed","#bc94ec"].map((c,i)=><path key={i} d={`M50 50L${50+Math.cos(i*Math.PI/3)*40} ${50+Math.sin(i*Math.PI/3)*40}A40 40 0 0 1 ${50+Math.cos((i+1)*Math.PI/3)*40} ${50+Math.sin((i+1)*Math.PI/3)*40}Z`} fill={c}/>)}</>}
+      {fruit === "coconut" && <><circle cx="50" cy="50" r="35" fill="oklch(.97 .012 80)"/><circle cx="50" cy="50" r="27" fill="oklch(.88 .02 85)"/><ellipse cx="44" cy="44" rx="20" ry="19" fill="oklch(.98 .01 80)"/></>}
+      <path d={outline} fill={paint("light")}/>
+      <path d="M19 40Q24 16 46 13" fill="none" stroke="oklch(1 0 0 / .65)" strokeWidth="2" strokeLinecap="round"/>
+      {citrus && <circle cx="50" cy="50" r="3.5" fill="oklch(.98 .035 95)"/>}
+    </g>
+  </svg>;
+});
