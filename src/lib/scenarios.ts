@@ -73,6 +73,19 @@ export function getSceneImage(
 }
 
 export const AVAILABLE_SCENE_DAYS: SceneDay[] = [1];
+
+/** Every scenario image of the game, for keeping a copy on the device. */
+export function allSceneImages(): string[] {
+  const urls = new Set<string>();
+  for (const day of Object.values(SCENES)) {
+    for (const variant of Object.values(day ?? {})) {
+      for (const slot of Object.values(variant)) {
+        for (const url of Object.values(slot ?? {})) if (url) urls.add(url);
+      }
+    }
+  }
+  return [...urls];
+}
 /** Colores dominantes (cielo, horizonte, suelo) de cada fase de un día. Se
  *  pintan como degradado mientras la foto del escenario termina de llegar,
  *  para que nunca se vea una pantalla negra. */

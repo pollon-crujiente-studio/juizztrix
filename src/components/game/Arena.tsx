@@ -23,6 +23,7 @@ import { type SceneDay } from "@/lib/scenarios";
 import { type Scenario } from "@/components/game/constants";
 import { MUSIC_PAIRS, randomPairId, pairTrack, type MusicPairId, type MusicPairChoice } from "@/components/game/matchMusic";
 import { setMusic } from "@/lib/music";
+import FullscreenButton from "@/components/FullscreenButton";
 
 /** Last pair used (module-level) to avoid immediate repeats on auto. */
 let lastPlayedPair: MusicPairId | null = null;
@@ -1390,6 +1391,10 @@ function SettingsMenu({
                   className="w-full accent-primary"
                   disabled={muted}
                 />
+              </div>
+
+              <div className="mb-4">
+                <FullscreenButton variant="row" />
               </div>
 
               <div className="mb-4">

@@ -14,6 +14,8 @@ import { X } from "lucide-react";
 import { Select, SelectTrigger, SelectValue, SelectContent, SelectItem } from "@/components/ui/select";
 import introMusicUrl from "@/assets/Fruitrix_Welcome_Splash.mp3";
 import JuizzTrixLogo from "@/components/JuizzTrixLogo";
+import FullscreenButton from "@/components/FullscreenButton";
+import { armFullscreenOnFirstGesture } from "@/lib/fullscreen";
 import { useAuth } from "@/hooks/useAuth";
 import { useNavigate } from "@tanstack/react-router";
 import { AVAILABLE_SCENE_DAYS, SCENE_DAY_LABELS, currentSceneOrientation, getSceneImage, preloadScene, type SceneDay } from "@/lib/scenarios";
@@ -164,9 +166,13 @@ function Index() {
   }, [screen]);
   useEffect(() => () => setMusic("menu", null), []);
 
+  // Full screen on the player's first tap, click or key press.
+  useEffect(() => armFullscreenOnFirstGesture(), []);
+
   return (
     <main className="game-root relative h-[100dvh] w-screen overflow-hidden select-none">
       <BackgroundBubbles />
+      {screen === "home" && <FullscreenButton variant="corner" />}
       {screen === "splash" && <Splash onDone={() => setScreen("home")} />}
       {screen === "home" && (
         <Home

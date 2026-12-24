@@ -11,3 +11,9 @@ Comprobado en 11 tamaños (de 320×568 a 1920×1080, en vertical y horizontal): 
 - [x] Música: un único control central; nunca suenan dos pistas a la vez (menú, partida local, online, reinicio, silencio).
 
 Música comprobada en el juego en marcha (menú, partida local, reiniciar, silenciar, salir, varias entradas y salidas). No comprobado en vivo: partida online real ni el bloqueo de sonido del navegador al recargar (este último solo con prueba automática).
+
+- [x] Pantalla completa al primer toque + botón (esquina del menú y menú de la partida, local y online).
+- [x] App instalable (icono, apertura a pantalla completa en Android y iPhone).
+- [x] Juego sin conexión para partidas locales y contra la CPU (solo en la web publicada).
+
+Comprobado con una copia de la versión publicada en el navegador de pruebas: primer clic entra en pantalla completa, el botón entra y sale, sin conexión se abre el menú, arranca una partida contra la CPU y la música responde. No comprobado: instalación real en un iPhone o Android, ni los fondos de escenario sin conexión (solo existen en la web publicada). Hay que publicar para que funcione.

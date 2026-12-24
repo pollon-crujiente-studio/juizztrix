@@ -20,6 +20,7 @@ import {
   playClink,
 } from "@/lib/sounds";
 import { setMusic } from "@/lib/music";
+import FullscreenButton from "@/components/FullscreenButton";
 import sunshineUrl from "@/assets/sunshine-preparation.mp3";
 import sunsetUrl from "@/assets/sunset-smoothie-jazz.mp3";
 import {
@@ -900,6 +901,7 @@ export default function OnlineMatch(props: Props) {
               </button>
             </div>
             <div className="flex flex-col gap-2">
+              <FullscreenButton variant="row" />
               <button
                 onClick={() => {
                   setOptionsOpen(false);
