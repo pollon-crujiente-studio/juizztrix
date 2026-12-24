@@ -41,7 +41,7 @@ function Showroom(){
   return <main className="game-root arena lounge-lab select-none">
     <SceneBackground day={1} variant="real" phase={phases[phase]}/>
     <MatchLayout layout={layout} compact={compact} phase={phases[phase]}
-      header={<><Link to="/" className="lounge-button lounge-lab-back"><ArrowLeft size={18}/><span>Volver al juego</span></Link>
+      header={<><div className="lounge-header-side"><Link to="/" className="lounge-button lounge-lab-back"><ArrowLeft size={18}/><span>Volver al juego</span></Link></div>
         <div className="lounge-lab-phases glass-board" aria-label="Iluminación de la muestra">{names.map((name,i)=><button key={name} aria-pressed={i===phase} onClick={()=>setPhase(i as 0|1|2)}><span>{name}</span></button>)}</div></>}
       left={<SmoothieCup player={1} score={2} max={5} active={turn===1} fruitColor={fruitColor("orange")} fruit="orange" name="DJ Orange" compact={compact}/>}
       right={<SmoothieCup player={2} score={1} max={5} active={turn===2} fruitColor={fruitColor("kiwi")} fruit="kiwi" name="CPU Kiwi" compact={compact}/>}

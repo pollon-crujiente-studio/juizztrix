@@ -1,4 +1,7 @@
 import MatchLayout from "./game/MatchLayout";
+import PhasePlaque from "./game/PhasePlaque";
+import PhaseTransition, { PHASE_TRANSITION_MS } from "./game/PhaseTransition";
+import { runCupToast } from "./game/cupToast";
 import { pickArenaLayout } from "./game/arenaLayout";
 import { SceneBackground } from "./SceneBackground";
 import type { SceneDay, SceneVariant } from "@/lib/scenarios";
@@ -37,7 +40,7 @@ import {
   AlertDialogHeader,
   AlertDialogTitle,
 } from "@/components/ui/alert-dialog";
-import { Sun, Sunset, Moon, Settings, LogOut, X } from "lucide-react";
+import { Settings, LogOut, X } from "lucide-react";
 import {
   enterOnlineMatchmaking,
   leaveOnlineMatchmaking,
@@ -133,6 +136,8 @@ export default function OnlineMatch(props: Props) {
   const finishingRef = useRef(false);
   const prevPhaseRef = useRef<string | null>(null);
   const prevWinnerRef = useRef<Player | null>(null);
+  const leftCupRef = useRef<HTMLDivElement | null>(null);
+  const rightCupRef = useRef<HTMLDivElement | null>(null);
   const [phaseFlash, setPhaseFlash] = useState(false);
 
   // Helper: handle a server matchmaking response uniformly.
@@ -446,7 +451,7 @@ export default function OnlineMatch(props: Props) {
     if (prevPhaseRef.current && prevPhaseRef.current !== state.phase) {
       playPhase();
       setPhaseFlash(true);
-      const id = setTimeout(() => setPhaseFlash(false), 1200);
+      const id = setTimeout(() => setPhaseFlash(false), PHASE_TRANSITION_MS);
       prevPhaseRef.current = state.phase;
       return () => clearTimeout(id);
     }
@@ -457,8 +462,17 @@ export default function OnlineMatch(props: Props) {
     if (!state) return;
     if (state.winner && prevWinnerRef.current !== state.winner) {
       prevWinnerRef.current = state.winner;
-      playClink();
-      playApplause(2);
+      const cheer = () => {
+        playClink();
+        playApplause(2);
+      };
+      // A match that ended by disconnect or forfeit shows its own message
+      // straight away, so the glasses only toast after a played-out win.
+      if (state.message === "Rival desconectado" || state.message === "Abandono") {
+        cheer();
+        return;
+      }
+      return runCupToast([leftCupRef.current, rightCupRef.current], cheer);
     }
     if (!state.winner) prevWinnerRef.current = null;
   }, [state?.winner]);
@@ -816,9 +830,13 @@ export default function OnlineMatch(props: Props) {
       )}
 
       <MatchLayout layout={layout} compact={compact} phase={scenePhase}
-        header={<><div className="lounge-phase glass-board text-display"><span className="lounge-phase-icon">{state.winner ? <Moon size={26}/> : state.phase === "twilight" ? <Sun size={26}/> : <Sunset size={26}/>}</span><span><small>FASE {state.winner ? "3" : state.phase === "twilight" ? "1" : "2"}</small>{state.winner ? "Night" : state.phase === "twilight" ? "Sunshine" : "Sunset"}</span></div>
-          <div className="lounge-session glass-board"><span className="lounge-mode-name">ONLINE LOUNGE</span>{buttons}</div></>}
-        left={myPlayer===1 ? myCup : oppCup} right={myPlayer===1 ? oppCup : myCup}
+        header={<>
+          <div className="lounge-header-side">{!compact && <div className="lounge-session glass-board"><span className="lounge-mode-name">ONLINE LOUNGE</span></div>}</div>
+          <PhasePlaque phase={scenePhase} label={state.winner ? "Night" : state.phase === "twilight" ? "Sunshine" : "Golden Hour"} />
+          <div className="lounge-header-side is-end">{buttons}</div>
+        </>}
+        left={<div ref={leftCupRef} className="w-full shrink-0">{myPlayer===1 ? myCup : oppCup}</div>}
+        right={<div ref={rightCupRef} className="w-full shrink-0">{myPlayer===1 ? oppCup : myCup}</div>}
         board={boardCell} footer={recipes}/>
       {state.winner && <div className="lounge-result-status">{statusBox}</div>}
 
@@ -897,15 +915,8 @@ export default function OnlineMatch(props: Props) {
         </div>
       )}
 
-      {/* Phase-change flash (twilight -> night) */}
       {phaseFlash && (
-        <div
-          className="fixed inset-0 z-20 pointer-events-none animate-fade-in"
-          style={{
-            background:
-              "radial-gradient(ellipse at center, oklch(0.85 0.18 60 / 0.55), transparent 70%)",
-          }}
-        />
+        <PhaseTransition title="Golden Hour" hint="Ahora puedes solapar y exprimir las frutas del rival" />
       )}
 
       {/* Auto-victory by disconnect: clear full-screen message */}

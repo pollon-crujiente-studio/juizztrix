@@ -1,4 +1,7 @@
 import MatchLayout from "./MatchLayout";
+import PhasePlaque from "./PhasePlaque";
+import PhaseTransition, { PHASE_TRANSITION_MS } from "./PhaseTransition";
+import { runCupToast, CUP_TOAST_MS } from "./cupToast";
 import { useEffect, useLayoutEffect, useRef, useState } from "react";
 import type { FruitId, GameMode, GameState, SunsetDay, TetroShape } from "@/game/types";
 import { createInitialState, place, SIZE, WIN_SCORE, canPlace } from "@/game/engine";
@@ -15,9 +18,9 @@ import { sunsetThinkDelayMs, type SunsetAILevel } from "@/game/sunsetEnemy";
 import { requestAIMove } from "@/game/aiClient";
 import { applyElapsed, expireClock } from "@/game/sunsetClock";
 import SunsetClock from "@/components/SunsetClock";
-import { playApplause, playBubble, playDrop, playError, playJingle, playRotate, playSplash, playTick, playBlenderSplash, playClink } from "@/lib/sounds";
+import { playApplause, playBubble, playDrop, playError, playJingle, playRotate, playSplash, playTick, playPhase, playClink } from "@/lib/sounds";
 import { setMuted, isMuted, setVolume, getVolume } from "@/lib/sounds";
-import { Sun, Sunset, Moon, Settings, X, RotateCcw, LogOut, Volume2, VolumeX, Smartphone, Monitor, Wand2, Sparkles, TreePine, Square, Waves, Slice, Circle, Music, Shuffle } from "lucide-react";
+import { Settings, X, RotateCcw, LogOut, Volume2, VolumeX, Smartphone, Monitor, Wand2, Sparkles, TreePine, Square, Waves, Slice, Circle, Music, Shuffle } from "lucide-react";
 import { useMobileMode, type MobileOverride } from "@/hooks/use-mobile-mode";
 import { SceneBackground } from "@/components/SceneBackground";
 import { type SceneDay } from "@/lib/scenarios";
@@ -90,7 +93,6 @@ export default function Arena({
   const [showWinOverlay, setShowWinOverlay] = useState(false);
   // Phase 2 transition: triggered when state.phase flips to "night".
   const [phaseFlipping, setPhaseFlipping] = useState<Set<string>>(new Set());
-  const [phase2Splash, setPhase2Splash] = useState(false);
   // Sunset Rush: moment (performance.now) the current player's clock started.
   const [clockStart, setClockStart] = useState<number | null>(null);
   const clockStartRef = useRef<number | null>(null);
@@ -194,59 +196,16 @@ export default function Arena({
       setShowWinOverlay(false);
       return;
     }
-    // Cups-toast animation: cups slide toward the center, growing, then
-    // clink. We delay the winner modal so the celebration plays first.
-    const cups: Array<{ el: HTMLDivElement | null; side: "left" | "right" }> = [
-      { el: cup1Ref.current, side: "left" },
-      { el: cup2Ref.current, side: "right" },
-    ];
-    // Snapshot original inline transforms/transitions so we can restore them
-    // on cleanup (e.g. when the player taps "Play again").
-    const snapshots = cups.map(({ el }) => ({
-      transform: el?.style.transform ?? "",
-      transition: el?.style.transition ?? "",
-      zIndex: el?.style.zIndex ?? "",
-    }));
-    const targets: Array<{ tx: number; ty: number } | null> = cups.map(({ el, side }) => {
-      if (!el) return null;
-      const r = el.getBoundingClientRect();
-      const cx = r.left + r.width / 2;
-      const cy = r.top + r.height / 2;
-      const stopShort = Math.min(window.innerWidth, window.innerHeight) * 0.06;
-      const sign = side === "left" ? 1 : -1;
-      return {
-        tx: window.innerWidth / 2 - cx - sign * stopShort,
-        ty: window.innerHeight / 2 - cy,
-      };
-    });
-    const tApproach = setTimeout(() => {
-      cups.forEach(({ el }, i) => {
-        const t = targets[i];
-        if (!el || !t) return;
-        el.classList.add("cup-celebrating");
-        el.style.transform = `translate(${t.tx}px, ${t.ty}px) scale(2.1)`;
-      });
-    }, 400);
-    const tClink = setTimeout(() => {
-      cups.forEach(({ el, side }) => {
-        if (!el) return;
-        el.classList.add(side === "left" ? "cup-clink-left" : "cup-clink-right");
-      });
+    // Only the two glasses leave their panels to toast; the result card
+    // waits until the toast and the first fireworks have been seen.
+    const stopToast = runCupToast([cup1Ref.current, cup2Ref.current], () => {
       playClink();
       playApplause(2);
-    }, 1250);
-    const tModal = setTimeout(() => setShowWinOverlay(true), 2400);
+    });
+    const tModal = setTimeout(() => setShowWinOverlay(true), CUP_TOAST_MS);
     return () => {
-      clearTimeout(tApproach);
-      clearTimeout(tClink);
       clearTimeout(tModal);
-      cups.forEach(({ el }, i) => {
-        if (!el) return;
-        el.classList.remove("cup-celebrating", "cup-clink-left", "cup-clink-right");
-        el.style.transform = snapshots[i].transform;
-        el.style.transition = snapshots[i].transition;
-        el.style.zIndex = snapshots[i].zIndex;
-      });
+      stopToast();
     };
   }, [state.winner]);
 
@@ -479,9 +438,8 @@ export default function Arena({
       // Cinematic Juice Splash: fullscreen splash + banner + audio swap +
       // 3D flip on every existing fruit so they "confirm" they're now squeezable.
       safeTimeout(() => {
-        setPhase2Splash(true);
         setPhaseFlash(true);
-        playBlenderSplash();
+        playPhase();
         // Music swap is handled by the phase-driven effect once we commit
         // result.state below — we don't start tracks manually here to avoid
         // overlapping playback.
@@ -494,10 +452,9 @@ export default function Arena({
         }
         setPhaseFlipping(flips);
       }, commitDelay);
-      safeTimeout(() => setPhase2Splash(false), commitDelay + 1500);
-      safeTimeout(() => setPhaseFlash(false), commitDelay + 2600);
-      safeTimeout(() => setPhaseFlipping(new Set()), commitDelay + 3000);
-      commitDelay += 2600;
+      safeTimeout(() => setPhaseFlash(false), commitDelay + PHASE_TRANSITION_MS);
+      safeTimeout(() => setPhaseFlipping(new Set()), commitDelay + PHASE_TRANSITION_MS);
+      commitDelay += PHASE_TRANSITION_MS - 500;
     }
 
     // STEP 3 — Commit final state (clears applied, turn changed, hand updated).
@@ -759,15 +716,9 @@ export default function Arena({
     </div>
   );
 
-  const phaseBadge = <div className="lounge-phase glass-board text-display">
-    <span className="lounge-phase-icon">{state.winner ? <Moon size={26}/> : state.phase === "twilight" ? <Sun size={26}/> : <Sunset size={26}/>}</span>
-    <span><small>FASE {state.winner ? "3" : state.phase === "twilight" ? "1" : "2"}</small>
-      {state.winner ? "Night" : gameMode === "sunset" ? `Sunset Rush · Día ${sunsetDay}` : state.phase === "twilight" ? "Sunshine" : gameMode === "rainbow" ? "Rainbow Hour" : "Sunset"}
-    </span>
-  </div>;
   const timersBadge = gameMode === "sunset" && state.timers ? <div className="lounge-timers text-display">
-    <SunsetClock baseMs={state.timers[1]} startedAt={state.current === 1 ? clockStart : null} />
-    <span> / </span><SunsetClock baseMs={state.timers[2]} startedAt={state.current === 2 ? clockStart : null} />
+    <span><SunsetClock baseMs={state.timers[1]} startedAt={state.current === 1 ? clockStart : null} /></span>
+    <span className="lounge-timers-sep"> / </span><span><SunsetClock baseMs={state.timers[2]} startedAt={state.current === 2 ? clockStart : null} /></span>
   </div> : null;
   const otherPlayer: 1 | 2 = state.current === 1 ? 2 : 1;
   const upcomingPlayers: (1 | 2)[] = [state.current, otherPlayer, state.current];
@@ -861,7 +812,17 @@ export default function Arena({
     <div ref={arenaRef} className="arena" data-layout={layout} data-compact={compact}>
       {sceneBg}
       <MatchLayout layout={layout} compact={compact} phase={scenePhase}
-        header={<>{phaseBadge}<div className="lounge-session glass-board"><span className="lounge-mode-name">{cpuPlayer ? "CPU LOUNGE" : "VERSUS LOCAL"}</span>{timersBadge}{settingsMenu}</div></>}
+        header={<>
+          <div className="lounge-header-side">
+            {(!compact || timersBadge) && <div className="lounge-session glass-board">
+              <span className="lounge-mode-name">{cpuPlayer ? "CPU LOUNGE" : "VERSUS LOCAL"}</span>{timersBadge}
+            </div>}
+          </div>
+          <PhasePlaque phase={scenePhase}
+            caption={gameMode === "sunset" && !state.winner ? `DÍA ${sunsetDay}` : undefined}
+            label={state.winner ? "Night" : gameMode === "sunset" ? "Sunset Rush" : state.phase === "twilight" ? "Sunshine" : gameMode === "rainbow" ? "Rainbow Hour" : "Golden Hour"} />
+          <div className="lounge-header-side is-end">{settingsMenu}</div>
+        </>}
         left={cup1(compact)} right={cup2(compact)} board={boardEl} footer={recipes} />
       {error && (
         <div
@@ -902,72 +863,11 @@ export default function Arena({
         </div>
       )}
 
-      {/* Phase flash */}
-      {phase2Splash && (
-        <div className="fixed inset-0 z-40 pointer-events-none overflow-hidden">
-          {/* Big radial juice splash that wipes across the screen */}
-          <div
-            className="absolute left-1/2 top-1/2 animate-juice-splash"
-            style={{
-              width: "60vmax",
-              height: "60vmax",
-              marginLeft: "-30vmax",
-              marginTop: "-30vmax",
-              borderRadius: "50%",
-              background:
-                "radial-gradient(circle at 50% 50%, oklch(0.92 0.2 75) 0%, oklch(0.78 0.22 55) 35%, oklch(0.65 0.24 35) 60%, oklch(0.55 0.22 28 / 0) 80%)",
-              boxShadow:
-                "0 0 120px 40px oklch(0.85 0.22 60 / 0.5)",
-            }}
-          />
-          {/* Bubble pops layered on top */}
-          {Array.from({ length: 18 }).map((_, i) => {
-            const angle = (i / 18) * Math.PI * 2;
-            const dist = 18 + (i % 5) * 6;
-            return (
-              <div
-                key={i}
-                className="absolute rounded-full animate-pop-in"
-                style={{
-                  width: 26 + (i % 4) * 14,
-                  height: 26 + (i % 4) * 14,
-                  left: `calc(50% + ${Math.cos(angle) * dist}vmin)`,
-                  top: `calc(50% + ${Math.sin(angle) * dist}vmin)`,
-                  background:
-                    "radial-gradient(circle at 30% 30%, white 0%, oklch(0.92 0.18 80 / 0.9) 50%, oklch(0.78 0.22 55 / 0.6) 100%)",
-                  animationDelay: `${(i % 6) * 60}ms`,
-                  transform: "translate(-50%, -50%)",
-                  boxShadow: "inset 0 -4px 0 oklch(0 0 0 / 0.08)",
-                }}
-              />
-            );
-          })}
-        </div>
-      )}
       {phaseFlash && (
-        <div className="fixed inset-0 z-40 flex flex-col items-center justify-center gap-4 pointer-events-none px-4">
-          <div
-            className="text-display text-4xl md:text-7xl px-8 md:px-12 py-5 md:py-7 rounded-3xl shadow-2xl animate-pop-in text-center"
-            style={{
-              background: "var(--gradient-juice)",
-              color: "white",
-              textShadow: "0 4px 0 oklch(0 0 0 / 0.3)",
-              border: "4px solid oklch(1 0 0 / 0.7)",
-            }}
-          >
-            🌇 FASE 2: ¡GOLDEN HOUR!
-          </div>
-          <div
-            className="text-display text-base md:text-2xl px-6 py-3 rounded-2xl shadow-xl animate-pop-in text-center max-w-[90vw]"
-            style={{
-              background: "oklch(1 0 0 / 0.92)",
-              color: "var(--primary)",
-              animationDelay: "200ms",
-            }}
-          >
-            ¡Ahora puedes solapar y exprimir las frutas del rival!
-          </div>
-        </div>
+        <PhaseTransition
+          title={gameMode === "rainbow" ? "Rainbow Hour" : "Golden Hour"}
+          hint="Ahora puedes solapar y exprimir las frutas del rival"
+        />
       )}
 
       {/* Multi-line announcement banner */}

@@ -28,11 +28,13 @@ const COLORS = [
 const RISE_MS = 1000;
 const BURST_MS = 1400;
 
+// Shared by every mount so a remount can never reuse a rocket id.
+let id = 0;
+
 export default function Fireworks() {
   const [rockets, setRockets] = useState<Rocket[]>([]);
 
   useEffect(() => {
-    let id = 0;
     let mounted = true;
     const launch = () => {
       if (!mounted) return;
