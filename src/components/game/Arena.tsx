@@ -21,7 +21,8 @@ import { useMobileMode, type MobileOverride } from "@/hooks/use-mobile-mode";
 import { SceneBackground } from "@/components/SceneBackground";
 import { type SceneDay } from "@/lib/scenarios";
 import { type Scenario } from "@/components/game/constants";
-import { MUSIC_PAIRS, randomPairId, pairAudioCache, getPairAudio, stopAllMatchMusic, type MusicPairId, type MusicPairChoice } from "@/components/game/matchMusic";
+import { MUSIC_PAIRS, randomPairId, pairTrack, type MusicPairId, type MusicPairChoice } from "@/components/game/matchMusic";
+import { setMusic } from "@/lib/music";
 
 /** Last pair used (module-level) to avoid immediate repeats on auto. */
 let lastPlayedPair: MusicPairId | null = null;
@@ -106,47 +107,16 @@ export default function Arena({
     if (musicPair !== "auto") setActivePair(musicPair);
   }, [musicPair]);
 
-  // Match music: drive both tracks from the current phase using the active
-  // pair. Pair audio elements live in a module-level cache so StrictMode
-  // cannot stack duplicate tracks.
+  // Match music: tell the music director which track this moment of the
+  // match needs. The director stops whatever else was playing, so a phase
+  // change, a pair change or a restart can never leave two tracks on.
+  const wantNight = state.phase === "night" || !!state.winner;
   useEffect(() => {
-    const pair = getPairAudio(activePair);
-    if (!pair) return;
-    const { day, night } = pair;
-    // Pause every other pair to ensure only the active one can play.
-    for (const [id, entry] of pairAudioCache.entries()) {
-      if (id !== activePair) {
-        entry.day.pause();
-        entry.night.pause();
-      }
-    }
-    const isFinale = !!state.winner;
-    const wantNight = state.phase === "night" || isFinale;
-    const target = wantNight ? night : day;
-    const other = wantNight ? day : night;
-    other.pause();
-    if (!isMuted() && target.paused) {
-      target.play().catch(() => {
-        const resume = () => {
-          target.play().catch(() => {});
-          window.removeEventListener("pointerdown", resume);
-          window.removeEventListener("keydown", resume);
-        };
-        window.addEventListener("pointerdown", resume, { once: true });
-        window.addEventListener("keydown", resume, { once: true });
-      });
-    }
-    return () => {
-      // When Arena unmounts (exit to home), stop everything.
-      // We can't tell from inside the effect if this is unmount vs phase
-      // change, so we only fully stop on unmount via the second effect below.
-    };
-  }, [state.phase, state.winner, activePair]);
+    setMusic("match", pairTrack(activePair, wantNight ? "night" : "day"));
+  }, [wantNight, activePair]);
 
-  // Stop ALL match music when Arena unmounts (returning to home).
-  useEffect(() => {
-    return () => stopAllMatchMusic();
-  }, []);
+  // Release the match music when Arena unmounts (returning to home).
+  useEffect(() => () => setMusic("match", null), []);
 
   // Mobile mode (auto-detected, with manual override stored in localStorage).
   const { mobile, override, setOverride, vw, vh } = useMobileMode();
@@ -559,9 +529,6 @@ export default function Arena({
     if (musicPair === "auto") {
       const next = randomPairId(activePair);
       lastPlayedPair = next;
-      // Stop the current pair before swapping so there's no overlap.
-      const cur = pairAudioCache.get(activePair);
-      if (cur) { cur.day.pause(); cur.day.currentTime = 0; cur.night.pause(); cur.night.currentTime = 0; }
       setActivePair(next);
     }
   };
@@ -996,12 +963,6 @@ export default function Arena({
         onMusicPairChange={(v) => {
           setMusicPair(v);
           if (v !== "auto") {
-            // Stop currently playing tracks for the previous pair.
-            const cur = pairAudioCache.get(activePair);
-            if (cur && v !== activePair) {
-              cur.day.pause(); cur.day.currentTime = 0;
-              cur.night.pause(); cur.night.currentTime = 0;
-            }
             setActivePair(v);
             lastPlayedPair = v;
           }

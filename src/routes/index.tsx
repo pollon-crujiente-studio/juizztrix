@@ -9,8 +9,7 @@ import { type BoardSkin, type PreviewStyle } from "@/components/Board";
 import { DIFFICULTY_LABELS, type Difficulty } from "@/game/enemyEngine";
 import { SUNSET_AI_LABELS, type SunsetAILevel } from "@/game/sunsetEnemy";
 import { playSplash, playTick } from "@/lib/sounds";
-import { isMuted } from "@/lib/sounds";
-import { registerMusic, unregisterMusic } from "@/lib/sounds";
+import { setMusic } from "@/lib/music";
 import { X } from "lucide-react";
 import { Select, SelectTrigger, SelectValue, SelectContent, SelectItem } from "@/components/ui/select";
 import introMusicUrl from "@/assets/Fruitrix_Welcome_Splash.mp3";
@@ -157,47 +156,13 @@ function Index() {
     }
   };
 
-  // Intro music: plays while on the home/rules screens, stops when the game starts.
-  const introAudioRef = useRef<HTMLAudioElement | null>(null);
+  // Menu music: asked for on every menu screen (splash, home, rules, tutorial
+  // and the online lobby) and released during a local match. The online
+  // match takes over by itself through the "match" slot of the director.
   useEffect(() => {
-    if (typeof window === "undefined") return;
-    if (!introAudioRef.current) {
-      const a = new Audio(introMusicUrl);
-      a.loop = true;
-      introAudioRef.current = a;
-      registerMusic(a);
-    }
-    const audio = introAudioRef.current;
-    const onIntro = screen !== "game";
-    if (onIntro && !isMuted()) {
-      audio.play().catch(() => {
-        // Autoplay blocked: resume on first user interaction.
-        const resume = () => {
-          audio.play().catch(() => {});
-          window.removeEventListener("pointerdown", resume);
-          window.removeEventListener("keydown", resume);
-        };
-        window.addEventListener("pointerdown", resume, { once: true });
-        window.addEventListener("keydown", resume, { once: true });
-      });
-    } else {
-      audio.pause();
-      audio.currentTime = 0;
-    }
-    return () => {
-      // On unmount, stop music.
-      if (screen === "game") return;
-    };
+    setMusic("menu", screen === "game" ? null : introMusicUrl);
   }, [screen]);
-  useEffect(() => {
-    return () => {
-      if (introAudioRef.current) {
-        introAudioRef.current.pause();
-        unregisterMusic(introAudioRef.current);
-        introAudioRef.current = null;
-      }
-    };
-  }, []);
+  useEffect(() => () => setMusic("menu", null), []);
 
   return (
     <main className="game-root relative h-[100dvh] w-screen overflow-hidden select-none">

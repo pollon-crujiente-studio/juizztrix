@@ -14,13 +14,12 @@ import { useMobileMode } from "@/hooks/use-mobile-mode";
 import FitToScreen from "@/components/FitToScreen";
 import { toast } from "sonner";
 import {
-  registerMusic,
-  isMuted,
   playDrop,
   playPhase,
   playApplause,
   playClink,
 } from "@/lib/sounds";
+import { setMusic } from "@/lib/music";
 import sunshineUrl from "@/assets/sunshine-preparation.mp3";
 import sunsetUrl from "@/assets/sunset-smoothie-jazz.mp3";
 import {
@@ -40,29 +39,6 @@ import {
   changeOnlineMatchFruit,
   acknowledgeOnlineColorWarning,
 } from "@/lib/onlineMatch.functions";
-
-// Module-level audio cache so StrictMode double-mount cannot stack duplicates.
-let onlineMusic: { day: HTMLAudioElement; night: HTMLAudioElement } | null = null;
-function getOnlineMusic() {
-  if (typeof window === "undefined") return null;
-  if (!onlineMusic) {
-    const day = new Audio(sunshineUrl);
-    day.loop = true;
-    registerMusic(day);
-    const night = new Audio(sunsetUrl);
-    night.loop = true;
-    registerMusic(night);
-    onlineMusic = { day, night };
-  }
-  return onlineMusic;
-}
-function stopOnlineMusic() {
-  if (!onlineMusic) return;
-  onlineMusic.day.pause();
-  onlineMusic.day.currentTime = 0;
-  onlineMusic.night.pause();
-  onlineMusic.night.currentTime = 0;
-}
 
 /** Minimum gap between two "rival shadow" messages (20 per second at most). */
 const HOVER_SEND_MS = 50;
@@ -436,32 +412,16 @@ export default function OnlineMatch(props: Props) {
   };
 
   // ---- MUSIC & BACKGROUND (sunshine / sunset) ----
+  // Only while a match is on screen; in the lobby the slot is released and
+  // the menu music comes back through the music director.
+  const inMatch = phase.kind === "in-game" || phase.kind === "intro";
+  const matchTrack = !inMatch || !state ? null : state.phase === "night" || state.winner ? sunsetUrl : sunshineUrl;
   useEffect(() => {
-    if (phase.kind !== "in-game" && phase.kind !== "intro") {
-      stopOnlineMusic();
-      return;
-    }
-    const pair = getOnlineMusic();
-    if (!pair || !state) return;
-    const wantNight = state.phase === "night" || !!state.winner;
-    const target = wantNight ? pair.night : pair.day;
-    const other = wantNight ? pair.day : pair.night;
-    other.pause();
-    if (!isMuted() && target.paused) {
-      target.play().catch(() => {
-        const resume = () => {
-          target.play().catch(() => {});
-          window.removeEventListener("pointerdown", resume);
-          window.removeEventListener("keydown", resume);
-        };
-        window.addEventListener("pointerdown", resume, { once: true });
-        window.addEventListener("keydown", resume, { once: true });
-      });
-    }
-  }, [phase.kind, state?.phase, state?.winner]);
+    setMusic("match", matchTrack);
+  }, [matchTrack]);
 
-  // Stop all music on unmount.
-  useEffect(() => () => stopOnlineMusic(), []);
+  // Release the match music on unmount.
+  useEffect(() => () => setMusic("match", null), []);
 
   // Sync global background gradient with current phase, like the local game.
   useEffect(() => {

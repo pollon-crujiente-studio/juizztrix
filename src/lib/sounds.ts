@@ -53,9 +53,19 @@ function applyMaster() {
   applyMusic();
 }
 
+// The music director listens here so un-muting brings the music back.
+const muteListeners = new Set<() => void>();
+export function onMuteChange(fn: () => void) {
+  muteListeners.add(fn);
+  return () => {
+    muteListeners.delete(fn);
+  };
+}
+
 export function setMuted(v: boolean) {
   muted = v;
   applyMaster();
+  for (const fn of muteListeners) fn();
 }
 export function isMuted() {
   return muted;
