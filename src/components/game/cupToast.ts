@@ -4,7 +4,9 @@ export const CUP_TOAST_MS = 5200;
 const START_MS = 600;
 const MOVE_MS = 4000;
 const CLINK_AT = 0.6;
-const ORIGIN_Y = 0.88;
+/** Foot and rim of the glass, as fractions of the picture height. */
+const ORIGIN_Y = 0.96;
+const RIM_Y = 0.23;
 
 /**
  * Victory toast. Only the two glasses leave their panels: they glide to the
@@ -55,11 +57,11 @@ export function runCupToast(panels: [HTMLElement | null, HTMLElement | null], on
     const h = r.height * scale;
     const away = i === 0 ? -1 : 1; // left glass sits left of the centre
     // Scaling happens around the foot of the glass, so aim the foot.
-    const footX = vw / 2 + away * w * 0.56;
+    const footX = vw / 2 + away * w * 0.52;
     const footY = vh / 2 + h * (ORIGIN_Y - 0.5);
     const tx = footX - (r.left + r.width / 2);
     const ty = footY - (r.top + r.height * ORIGIN_Y);
-    rimY = vh / 2 - h * 0.21;
+    rimY = vh / 2 - h * (0.5 - RIM_Y) + h * 0.03;
     const at = (lift: number, tilt: number) =>
       `translate3d(${tx}px, ${ty + lift}px, 0) scale(${scale}) rotate(${tilt}deg)`;
     cup.style.transformOrigin = `50% ${ORIGIN_Y * 100}%`;

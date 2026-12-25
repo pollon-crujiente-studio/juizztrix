@@ -1,4 +1,7 @@
-import fruitAtlas from "@/assets/juizztrix-real-fruits.webp.asset.json";
+import fruitAtlas from "@/assets/juizztrix-wet-fruits.webp.asset.json";
+import specialAtlas from "@/assets/juizztrix-special-fruits.webp.asset.json";
+import glassAsset from "@/assets/juizztrix-tumbler.webp.asset.json";
+import strawAsset from "@/assets/juizztrix-paper-straw.webp.asset.json";
 /**
  * Playing without a connection. This is the only place that registers the
  * service worker (`/sw.js`, generated at build time by vite-plugin-pwa).
@@ -75,6 +78,9 @@ async function keepMedia(): Promise<void> {
   if (conn?.saveData) return;
   const urls = [
     fruitAtlas.url,
+    specialAtlas.url,
+    glassAsset.url,
+    strawAsset.url,
     ...allSceneImages(),
     introMusicUrl,
     ...MUSIC_PAIRS.flatMap((pair) => [pair.day, pair.night]),
