@@ -1,6 +1,6 @@
 import MatchLayout from "./game/MatchLayout";
 import PhasePlaque from "./game/PhasePlaque";
-import PhaseTransition, { PHASE_TRANSITION_MS } from "./game/PhaseTransition";
+import PhaseTransition, { PHASE_OVERLAY_MS } from "./game/PhaseTransition";
 import { runCupToast } from "./game/cupToast";
 import { pickArenaLayout } from "./game/arenaLayout";
 import { SceneBackground } from "./SceneBackground";
@@ -451,7 +451,7 @@ export default function OnlineMatch(props: Props) {
     if (prevPhaseRef.current && prevPhaseRef.current !== state.phase) {
       playPhase();
       setPhaseFlash(true);
-      const id = setTimeout(() => setPhaseFlash(false), PHASE_TRANSITION_MS);
+      const id = setTimeout(() => setPhaseFlash(false), PHASE_OVERLAY_MS);
       prevPhaseRef.current = state.phase;
       return () => clearTimeout(id);
     }
@@ -832,7 +832,7 @@ export default function OnlineMatch(props: Props) {
       <MatchLayout layout={layout} compact={compact} phase={scenePhase}
         header={<>
           <div className="lounge-header-side">{!compact && <div className="lounge-session glass-board"><span className="lounge-mode-name">ONLINE LOUNGE</span></div>}</div>
-          <PhasePlaque phase={scenePhase} label={state.winner ? "Night" : state.phase === "twilight" ? "Sunshine" : "Golden Hour"} />
+          <PhasePlaque phase={scenePhase} label={state.winner ? "Night" : state.phase === "twilight" ? "Sunshine" : state.mode === "rainbow" ? "Rainbow Hour" : "Golden Hour"} />
           <div className="lounge-header-side is-end">{buttons}</div>
         </>}
         left={<div ref={leftCupRef} className="w-full shrink-0">{myPlayer===1 ? myCup : oppCup}</div>}
@@ -916,7 +916,7 @@ export default function OnlineMatch(props: Props) {
       )}
 
       {phaseFlash && (
-        <PhaseTransition title="Golden Hour" hint="Ahora puedes solapar y exprimir las frutas del rival" />
+        <PhaseTransition title={state.mode === "rainbow" ? "Rainbow Hour" : "Golden Hour"} hint="Ahora puedes solapar y exprimir las frutas del rival" />
       )}
 
       {/* Auto-victory by disconnect: clear full-screen message */}

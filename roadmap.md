@@ -15,3 +15,10 @@ No comprobado en esta entrega: partida online real entre dos cuentas, mando fís
 - [x] Nueva transición Sunshine → Golden Hour (local y online).
 - [x] Cabecera con la fase grande y centrada.
 No comprobado: brindis y cambio de fase en una partida online real entre dos cuentas.
+
+# Revisión de verano · Frutiger Aero
+- [x] Frutas húmedas, brillantes y veraniegas y las tres especiales realistas.
+- [x] Vaso realista único con pajita de papel a rayas del color de la fruta.
+- [x] Cabecera con nombre flotante y luz natural, sin cápsula ni números.
+- [x] Sol y fondo al mismo tiempo; después nombre y aviso temporal abajo.
+- [ ] Comprobar tamaños, transición, brindis y pruebas existentes.

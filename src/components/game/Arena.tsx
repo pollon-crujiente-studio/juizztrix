@@ -1,6 +1,6 @@
 import MatchLayout from "./MatchLayout";
 import PhasePlaque from "./PhasePlaque";
-import PhaseTransition, { PHASE_TRANSITION_MS } from "./PhaseTransition";
+import PhaseTransition, { PHASE_TRANSITION_MS, PHASE_OVERLAY_MS } from "./PhaseTransition";
 import { runCupToast, CUP_TOAST_MS } from "./cupToast";
 import { useEffect, useLayoutEffect, useRef, useState } from "react";
 import type { FruitId, GameMode, GameState, SunsetDay, TetroShape } from "@/game/types";
@@ -79,6 +79,8 @@ export default function Arena({
   const [clearing, setClearing] = useState<Map<string, FruitId>>(new Map());
   const [flipping, setFlipping] = useState<Set<string>>(new Set());
   const [phaseFlash, setPhaseFlash] = useState(false);
+  // Start the sunset scene with the sun, not with the later gameplay commit.
+  const [visualSunset, setVisualSunset] = useState(false);
   const [error, setError] = useState<string | null>(null);
   // Origin of the current piece (top-left of its bounding box on the board).
   const [origin, setOrigin] = useState<{ x: number; y: number } | null>(null);
@@ -435,9 +437,9 @@ export default function Arena({
     const wasTwilight = state.phase === "twilight";
     const isNight = result.state.phase === "night";
     if (wasTwilight && isNight) {
-      // Cinematic Juice Splash: fullscreen splash + banner + audio swap +
-      // 3D flip on every existing fruit so they "confirm" they're now squeezable.
+      // Drop the sun and cross-fade the scene together; show the name afterwards.
       safeTimeout(() => {
+        setVisualSunset(true);
         setPhaseFlash(true);
         playPhase();
         // Music swap is handled by the phase-driven effect once we commit
@@ -452,9 +454,9 @@ export default function Arena({
         }
         setPhaseFlipping(flips);
       }, commitDelay);
-      safeTimeout(() => setPhaseFlash(false), commitDelay + PHASE_TRANSITION_MS);
+      safeTimeout(() => setPhaseFlash(false), commitDelay + PHASE_OVERLAY_MS);
       safeTimeout(() => setPhaseFlipping(new Set()), commitDelay + PHASE_TRANSITION_MS);
-      commitDelay += PHASE_TRANSITION_MS - 500;
+      commitDelay += PHASE_TRANSITION_MS;
     }
 
     // STEP 3 — Commit final state (clears applied, turn changed, hand updated).
@@ -479,6 +481,8 @@ export default function Arena({
   };
 
   const reset = () => {
+    setVisualSunset(false);
+    setPhaseFlash(false);
     setState(createInitialState(p1Fruit, p2Fruit, undefined, { mode: gameMode, sunsetDay }));
     setShapeOverride({});
     setSelectedIdx(0);
@@ -754,7 +758,7 @@ export default function Arena({
 
   const scenePhase: "sunshine" | "sunset" | "night" = state.winner
     ? "night"
-    : state.phase === "night"
+    : visualSunset || state.phase === "night"
       ? "sunset"
       : "sunshine";
   const sceneBg = (
@@ -820,7 +824,7 @@ export default function Arena({
           </div>
           <PhasePlaque phase={scenePhase}
             caption={gameMode === "sunset" && !state.winner ? `DÍA ${sunsetDay}` : undefined}
-            label={state.winner ? "Night" : gameMode === "sunset" ? "Sunset Rush" : state.phase === "twilight" ? "Sunshine" : gameMode === "rainbow" ? "Rainbow Hour" : "Golden Hour"} />
+            label={state.winner ? "Night" : gameMode === "sunset" ? "Sunset Rush" : !visualSunset && state.phase === "twilight" ? "Sunshine" : gameMode === "rainbow" ? "Rainbow Hour" : "Golden Hour"} />
           <div className="lounge-header-side is-end">{settingsMenu}</div>
         </>}
         left={cup1(compact)} right={cup2(compact)} board={boardEl} footer={recipes} />
