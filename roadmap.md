@@ -21,4 +21,5 @@ No comprobado: brindis y cambio de fase en una partida online real entre dos cue
 - [x] Vaso realista único con pajita de papel a rayas del color de la fruta.
 - [x] Cabecera con nombre flotante y luz natural, sin cápsula ni números.
 - [x] Sol y fondo al mismo tiempo; después nombre y aviso temporal abajo.
-- [ ] Comprobar tamaños, transición, brindis y pruebas existentes.
+- [x] Comprobados tamaños 1280×1800, 1560×1221, 393×852, 320×568 y 667×375 sin scroll; cambio de fase local/Rainbow, secuencia de nombre y aviso, brindis solo vasos y reinicio. Las 11 pruebas pasan.
+No comprobado: partida online real entre dos cuentas ni la copia sin conexión tras publicar.
