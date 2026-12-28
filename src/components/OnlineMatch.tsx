@@ -54,6 +54,7 @@ import {
   changeOnlineMatchFruit,
   acknowledgeOnlineColorWarning,
   getActiveOnlineMatch,
+  forfeitActiveOnlineMatch,
 } from "@/lib/onlineMatch.functions";
 
 /** Minimum gap between two "rival shadow" messages (20 per second at most). */
@@ -120,6 +121,7 @@ function FitScreen({ children }: { children: React.ReactNode }) {
 export default function OnlineMatch(props: Props) {
   const { vw, vh, mobile: isMobile, override, setOverride } = useMobileMode();
   const getActive = useServerFn(getActiveOnlineMatch);
+  const forfeit = useServerFn(forfeitActiveOnlineMatch);
   const [muted, setMutedState] = useState(isMuted);
   const [volume, setVolumeState] = useState(getVolume);
   const [activePair, setActivePair] = useState<MusicPairId>(() => props.musicPair === "auto" ? randomPairId() : props.musicPair);
@@ -400,7 +402,7 @@ export default function OnlineMatch(props: Props) {
   useEffect(() => {
     if (phase.kind !== "in-game") return;
     const h = hoverRef.current;
-    const canPreview = state?.current === (phase.isP1 ? 1 : 2) && !state?.winner && !confirmExitOpen && !effects.animating;
+    const canPreview = state?.current === (phase.isP1 ? 1 : 2) && !state?.winner && !confirmExitOpen && !optionsOpen && !effects.animating;
     h.latest = canPreview ? origin : null;
     h.shape = canPreview ? shape : null;
     const flush = () => {
@@ -416,7 +418,7 @@ export default function OnlineMatch(props: Props) {
     const wait = HOVER_SEND_MS - (performance.now() - h.lastSentAt);
     if (wait <= 0) flush();
     else if (!h.timer) h.timer = setTimeout(flush, wait);
-  }, [origin, shape, phase.kind, props.userId, state?.current, state?.winner, confirmExitOpen, effects.animating]);
+  }, [origin, shape, phase.kind, props.userId, state?.current, state?.winner, confirmExitOpen, optionsOpen, effects.animating]);
   useEffect(() => {
     const h = hoverRef.current;
     return () => {
@@ -557,10 +559,13 @@ export default function OnlineMatch(props: Props) {
     props.onExit();
   };
   const confirmExitAndForfeit = async () => {
-    setConfirmExitOpen(false);
+    if (finishingRef.current) return;
+    finishingRef.current = true;
     if (phase.kind === "in-game" && state && !state.winner && oppPlayerId) {
-      await finishGameAs(oppPlayerId, "Abandono");
+      try { await forfeit({ data: { gameId: game.id } }); }
+      catch { finishingRef.current = false; toast.error("No se pudo salir. Inténtalo otra vez"); return; }
     }
+    setConfirmExitOpen(false);
     props.onExit();
   };
 

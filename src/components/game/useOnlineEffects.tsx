@@ -29,7 +29,6 @@ export function useOnlineEffects(
 
   const apply = (snapshot: OnlineState, replay = true) => {
     const move = snapshot.onlineMove;
-    if (move && seen.current.has(move.id)) return;
     // Abandonment/timeout supersedes a visual sequence immediately.
     if (snapshot.winner && /Abandono|Rival desconectado/.test(snapshot.message)) {
       timers.current.forEach(clearTimeout); timers.current.clear();
@@ -38,6 +37,7 @@ export function useOnlineEffects(
       setState(cleanOnlineState(snapshot));
       return;
     }
+    if (move && seen.current.has(move.id)) return;
     if (busy.current) { pending.current = snapshot; return; }
     if (move) {
       seen.current.add(move.id);

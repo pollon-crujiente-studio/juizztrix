@@ -1,4 +1,5 @@
 import { supabaseAdmin } from "@/integrations/supabase/client.server";
+import { cleanOnlineState } from "@/game/onlineMove";
 import { createInitialState } from "@/game/engine";
 import type { FruitId, GameMode, GameState, SunsetDay } from "@/game/types";
 
@@ -271,11 +272,26 @@ export async function forfeitOnlineGame(userId: string, gameId: string) {
   if (game.p1_id !== userId && game.p2_id !== userId) throw new Error("No formas parte de esta partida");
   if (game.status === "finished" || game.winner) return { ok: true };
   const winner = game.p1_id === userId ? 2 : 1;
-  const state = game.state as unknown as GameState;
-  const { error: writeError } = await supabaseAdmin.from("online_games").update({
+  const state = cleanOnlineState(game.state as unknown as GameState);
+  const { data: finished, error: writeError } = await supabaseAdmin.from("online_games").update({
     state: { ...state, winner, message: "Abandono" } as any,
     winner, status: "finished",
-  }).eq("id", gameId).in("status", ["active", "pending_fruit"]);
+  }).eq("id", gameId).in("status", ["active", "pending_fruit"]).select("id");
   if (writeError) throw new Error("No se pudo finalizar la partida. Inténtalo otra vez");
+  if (finished?.length) {
+    for (const player of [1, 2] as const) {
+      const id = player === 1 ? game.p1_id : game.p2_id;
+      const { data: stats } = await supabaseAdmin.from("player_stats").select("*").eq("user_id", id).maybeSingle();
+      if (stats) {
+        const { error: statsError } = await supabaseAdmin.from("player_stats").update({
+          wins: stats.wins + (winner === player ? 1 : 0),
+          losses: stats.losses + (winner === player ? 0 : 1),
+          games_played: stats.games_played + 1,
+          total_score: stats.total_score + state.players[player].score,
+        }).eq("user_id", id);
+        if (statsError) console.error("Online forfeit statistics could not be updated", statsError.code);
+      }
+    }
+  }
   return { ok: true };
 }
