@@ -1,3 +1,10 @@
+import SettingsMenu from "./game/SettingsMenu";
+import MultiLineBanner from "./game/MultiLineBanner";
+import { useOnlineEffects, OnlineFlyingFruits } from "./game/useOnlineEffects";
+import { withOnlineMove, type OnlineState } from "@/game/onlineMove";
+import { createQueueGate, matchmakingError } from "@/lib/onlineRules";
+import { randomPairId, pairTrack, type MusicPairChoice, type MusicPairId } from "./game/matchMusic";
+import { isMuted, getVolume, setMuted, setVolume } from "@/lib/sounds";
 import MatchLayout from "./game/MatchLayout";
 import PhasePlaque from "./game/PhasePlaque";
 import PhaseTransition, { PHASE_OVERLAY_MS } from "./game/PhaseTransition";
@@ -46,6 +53,7 @@ import {
   leaveOnlineMatchmaking,
   changeOnlineMatchFruit,
   acknowledgeOnlineColorWarning,
+  getActiveOnlineMatch,
 } from "@/lib/onlineMatch.functions";
 
 /** Minimum gap between two "rival shadow" messages (20 per second at most). */
@@ -58,6 +66,11 @@ interface Props {
   gameMode: GameMode;
   boardSkin: BoardSkin;
   previewStyle: PreviewStyle;
+  setBoardSkin: (v: BoardSkin) => void;
+  setPreviewStyle: (v: PreviewStyle) => void;
+  musicPair: MusicPairChoice;
+  setMusicPair: (v: MusicPairChoice) => void;
+  resumeGameId?: string;
   onExit: () => void;
   sceneDay?: SceneDay;
   scenario?: SceneVariant;
@@ -105,8 +118,12 @@ function FitScreen({ children }: { children: React.ReactNode }) {
 }
 
 export default function OnlineMatch(props: Props) {
-  const isMobile = useIsMobile();
-  const { vw, vh } = useMobileMode();
+  const { vw, vh, mobile: isMobile, override, setOverride } = useMobileMode();
+  const getActive = useServerFn(getActiveOnlineMatch);
+  const [muted, setMutedState] = useState(isMuted);
+  const [volume, setVolumeState] = useState(getVolume);
+  const [activePair, setActivePair] = useState<MusicPairId>(() => props.musicPair === "auto" ? randomPairId() : props.musicPair);
+  useEffect(() => { setActivePair(props.musicPair === "auto" ? randomPairId() : props.musicPair); }, [props.musicPair]);
   const enterQueue = useServerFn(enterOnlineMatchmaking);
   const leaveQueue = useServerFn(leaveOnlineMatchmaking);
   const changeFruitFn = useServerFn(changeOnlineMatchFruit);
@@ -120,6 +137,7 @@ export default function OnlineMatch(props: Props) {
   const [shape, setShape] = useState<TetroShape | null>(null);
   const [waitingPlayers, setWaitingPlayers] = useState(1);
   const [matchStatus, setMatchStatus] = useState("Entrando en la cola online…");
+  const [opponentShape, setOpponentShape] = useState<TetroShape | null>(null);
   const [opponentOrigin, setOpponentOrigin] = useState<{ x: number; y: number } | null>(null);
   const elapsedRef = useRef(0);
   const introStartRef = useRef<number | null>(null);
@@ -140,11 +158,16 @@ export default function OnlineMatch(props: Props) {
   const rightCupRef = useRef<HTMLDivElement | null>(null);
   const [phaseFlash, setPhaseFlash] = useState(false);
 
+  const effects = useOnlineEffects(setState, [leftCupRef, rightCupRef]);
+  const effectsRef = useRef(effects);
+  effectsRef.current = effects;
+  const submittingRef = useRef(false);
+
   // Helper: handle a server matchmaking response uniformly.
   const consumeMatchResult = (result: any) => {
     setMatchStatus("Rival encontrado. Preparando partida…");
     setGame(result.game);
-    setState(result.game.state as GameState);
+    effectsRef.current.apply(result.game.state as OnlineState, false);
     const isP1 = result.isP1 as boolean;
     const warning = (result.game.match_warning ?? { kind: "ok" }) as MatchWarning;
     // Resume: if the game already has progress (any score, any placed cell,
@@ -158,7 +181,7 @@ export default function OnlineMatch(props: Props) {
         gs.players?.[2]?.score > 0 ||
         gs.flipsThisTurn > 0 ||
         (Array.isArray(gs.board) && gs.board.some((row) => row.some((c) => c !== null))));
-    if (hasProgress && warning.kind !== "same") {
+    if ((hasProgress || props.resumeGameId) && warning.kind === "ok") {
       setPhase({ kind: "in-game", gameId: result.game.id, isP1 });
       toast.success("Reconectado a la partida");
       return;
@@ -188,8 +211,25 @@ export default function OnlineMatch(props: Props) {
     let channel: ReturnType<typeof supabase.channel> | null = null;
     let timer: ReturnType<typeof setInterval> | null = null;
 
+    const gate = createQueueGate();
+    let matched = false;
+    const accept = (result: any) => {
+      if (cancelled || matched) return;
+      matched = true;
+      consumeMatchResult(result);
+    };
     const tryMatch = async () => {
+      if (cancelled || matched || !gate.enter(Date.now())) return;
       try {
+        if (props.resumeGameId) {
+          const active = await getActive();
+          if (cancelled) return;
+          if (!active || active.id !== props.resumeGameId) {
+            toast.info("La partida ya ha terminado"); props.onExit(); return;
+          }
+          accept({ game: active, isP1: active.p1_id === props.userId });
+          return;
+        }
         const result = await enterQueue({
           data: {
             mode: props.gameMode,
@@ -210,38 +250,44 @@ export default function OnlineMatch(props: Props) {
           );
           return;
         }
-        consumeMatchResult(result);
+        accept(result);
       } catch (error) {
-        console.error(error);
-        setMatchStatus("No se pudo conectar con el emparejador. Reintentando…");
-        if (!cancelled) toast.error("No se pudo buscar rival");
+        if (!cancelled) setMatchStatus(matchmakingError(error, navigator.onLine));
+      } finally {
+        gate.release();
       }
     };
 
     (async () => {
       await tryMatch();
-      if (cancelled) return;
+      if (cancelled || matched) return;
 
       channel = supabase
         .channel(`mm-${props.userId}`)
         .on(
           "postgres_changes",
           { event: "*", schema: "public", table: "matchmaking_queue" },
-          () => tryMatch(),
+          (payload) => {
+            const row = payload.new as { user_id?: string };
+            const old = payload.old as { user_id?: string };
+            if ((row.user_id ?? old.user_id) === props.userId) return;
+            void tryMatch();
+          },
         )
         .on(
           "postgres_changes",
           { event: "INSERT", schema: "public", table: "online_games", filter: `p2_id=eq.${props.userId}` },
-          (payload) => consumeMatchResult({ game: payload.new, isP1: false, status: "matched" }),
+          (payload) => accept({ game: payload.new, isP1: false, status: "matched" }),
         )
         .on(
           "postgres_changes",
           { event: "INSERT", schema: "public", table: "online_games", filter: `p1_id=eq.${props.userId}` },
-          (payload) => consumeMatchResult({ game: payload.new, isP1: true, status: "matched" }),
+          (payload) => accept({ game: payload.new, isP1: true, status: "matched" }),
         )
         .subscribe();
 
       timer = setInterval(() => {
+        if (matched || cancelled) return;
         elapsedRef.current += 2;
         if (elapsedRef.current >= 15 && !allowAnyVariant) {
           if (!cancelled) setPhase({ kind: "offer-any" });
@@ -259,7 +305,7 @@ export default function OnlineMatch(props: Props) {
       if (channel) supabase.removeChannel(channel);
       leaveQueue().catch(() => {});
     };
-  }, [phase.kind, props.userId, props.fruit, props.gameMode, props.displayName, variant, enterQueue, leaveQueue, allowAnyVariant]);
+  }, [phase.kind, props.userId, props.fruit, props.gameMode, props.displayName, variant, enterQueue, leaveQueue, allowAnyVariant, props.resumeGameId, getActive]);
 
   // ---- GAME REALTIME (state + opponent presence) ----
   const gameId =
@@ -295,7 +341,7 @@ export default function OnlineMatch(props: Props) {
         (payload) => {
           const g: any = payload.new;
           setGame(g);
-          setState(g.state as GameState);
+          effectsRef.current.apply(g.state as OnlineState);
           // React to warning resolution
           const warn = (g.match_warning ?? { kind: "ok" }) as MatchWarning;
           setPhase((cur) => {
@@ -318,6 +364,7 @@ export default function OnlineMatch(props: Props) {
         const p: any = payload.payload;
         if (p?.userId && p.userId !== props.userId) {
           setOpponentOrigin(p.origin ?? null);
+          setOpponentShape(Array.isArray(p.shape) && p.shape.length <= 8 && p.shape.every((c: any) => Number.isInteger(c?.x) && Number.isInteger(c?.y)) ? p.shape : null);
         }
       })
       .on("presence", { event: "sync" }, () => evaluatePresence(ch))
@@ -327,6 +374,8 @@ export default function OnlineMatch(props: Props) {
         if (status === "SUBSCRIBED") {
           try {
             await ch.track({ user_id: props.userId, online_at: new Date().toISOString() });
+            const { data: latest } = await supabase.from("online_games").select("*").eq("id", gameId).single();
+            if (latest) { setGame(latest); effectsRef.current.apply(latest.state as unknown as OnlineState); }
           } catch {}
         }
       });
@@ -343,28 +392,31 @@ export default function OnlineMatch(props: Props) {
   // position last, and never repeating a position the rival already has.
   const hoverRef = useRef<{
     latest: { x: number; y: number } | null;
+    shape: TetroShape | null;
     sentKey: string | null;
     lastSentAt: number;
     timer: ReturnType<typeof setTimeout> | null;
-  }>({ latest: null, sentKey: null, lastSentAt: 0, timer: null });
+  }>({ latest: null, shape: null, sentKey: null, lastSentAt: 0, timer: null });
   useEffect(() => {
     if (phase.kind !== "in-game") return;
     const h = hoverRef.current;
-    h.latest = origin;
+    const canPreview = state?.current === (phase.isP1 ? 1 : 2) && !state?.winner && !confirmExitOpen && !effects.animating;
+    h.latest = canPreview ? origin : null;
+    h.shape = canPreview ? shape : null;
     const flush = () => {
       h.timer = null;
       const ch = gameChannelRef.current;
       if (!ch) return;
-      const key = h.latest ? `${h.latest.x},${h.latest.y}` : "none";
+      const key = JSON.stringify([h.latest, h.shape]);
       if (key === h.sentKey) return;
       h.sentKey = key;
       h.lastSentAt = performance.now();
-      ch.send({ type: "broadcast", event: "hover", payload: { userId: props.userId, origin: h.latest } });
+      ch.send({ type: "broadcast", event: "hover", payload: { userId: props.userId, origin: h.latest, shape: h.shape } });
     };
     const wait = HOVER_SEND_MS - (performance.now() - h.lastSentAt);
     if (wait <= 0) flush();
     else if (!h.timer) h.timer = setTimeout(flush, wait);
-  }, [origin, phase.kind, props.userId]);
+  }, [origin, shape, phase.kind, props.userId, state?.current, state?.winner, confirmExitOpen, effects.animating]);
   useEffect(() => {
     const h = hoverRef.current;
     return () => {
@@ -427,7 +479,7 @@ export default function OnlineMatch(props: Props) {
   // Only while a match is on screen; in the lobby the slot is released and
   // the menu music comes back through the music director.
   const inMatch = phase.kind === "in-game" || phase.kind === "intro";
-  const matchTrack = !inMatch || !state ? null : state.phase === "night" || state.winner ? sunsetUrl : sunshineUrl;
+  const matchTrack = !inMatch || !state ? null : pairTrack(activePair, state.phase === "night" || state.winner ? "night" : "day");
   useEffect(() => {
     setMusic("match", matchTrack);
   }, [matchTrack]);
@@ -516,7 +568,7 @@ export default function OnlineMatch(props: Props) {
     if (!state || !shape || !isMyTurn || phase.kind !== "in-game") return;
     // Block all interaction while the exit confirmation is open or while
     // we're in the middle of finalizing the game.
-    if (confirmExitOpen || finishingRef.current) return;
+    if (confirmExitOpen || optionsOpen || finishingRef.current || submittingRef.current || effects.busy.current) return;
     const check = canPlace(state, shape, x, y);
     if (!check.ok) {
       toast.error(check.reason);
@@ -524,25 +576,30 @@ export default function OnlineMatch(props: Props) {
     }
     const result = place(state, shape, x, y, 0);
     if (!result) return;
-    playDrop();
-    setState(result.state);
-    const { error } = await supabase
-      .from("online_games")
-      .update({
-        state: result.state as any,
-        winner: result.state.winner ?? null,
+    submittingRef.current = true;
+    try {
+      const snapshot = withOnlineMove(state, result, crypto.randomUUID());
+      const { data: saved, error } = await supabase.from("online_games").update({
+        state: snapshot as any, winner: result.state.winner ?? null,
         status: result.state.winner ? "finished" : "active",
-      })
-      .eq("id", phase.gameId);
-    if (error) toast.error("No se pudo enviar el movimiento");
-    if (result.state.winner && myPlayer) {
-      const won = result.state.winner === myPlayer;
-      await updateStats(props.userId, won ? "win" : "loss", state.players[myPlayer].score);
-    }
+      }).eq("id", phase.gameId).eq("status", "active").eq("updated_at", game.updated_at).select("*").maybeSingle();
+      if (error) { toast.error("No se pudo enviar el movimiento. Inténtalo otra vez"); return; }
+      if (!saved) { toast.info("La partida ha cambiado. Actualizando el tablero…");
+        const { data: latest } = await supabase.from("online_games").select("*").eq("id", phase.gameId).single();
+        if (latest) { setGame(latest); effectsRef.current.apply(latest.state as unknown as OnlineState); }
+        return;
+      }
+      setGame(saved);
+      effectsRef.current.apply(snapshot);
+      setOrigin(null); setOpponentOrigin(null);
+      if (result.state.winner && myPlayer) {
+        await updateStats(props.userId, result.state.winner === myPlayer ? "win" : "loss", result.state.players[myPlayer].score);
+      }
+    } finally { submittingRef.current = false; }
   };
 
   const handleRotate = () => {
-    if (!shape) return;
+    if (!shape || !isMyTurn || confirmExitOpen || optionsOpen || effects.busy.current || submittingRef.current) return;
     setShape(rotateCW(shape));
   };
 
@@ -724,7 +781,7 @@ export default function OnlineMatch(props: Props) {
   if (!state || !game || (phase.kind !== "in-game" && phase.kind !== "intro")) return null;
 
   const oppPlayer: Player = phase.isP1 ? 2 : 1;
-  const showOpponentGhost = phase.kind === "in-game" && state.current === oppPlayer && opponentOrigin && state.sharedHand[0];
+  const showOpponentGhost = phase.kind === "in-game" && state.current === oppPlayer && opponentOrigin && (opponentShape ?? state.sharedHand[0]);
 
   const myFruitColor = fruitColor(state.players[myPlayer!].fruit);
   const oppFruitColor = fruitColor(state.players[oppPlayer].fruit);
@@ -796,14 +853,20 @@ export default function OnlineMatch(props: Props) {
           )}
         </div>
   );
-  const buttons = <button onClick={()=>setOptionsOpen(true)} aria-label="Opciones" className="lounge-button lounge-options"><Settings size={22}/></button>;
+  const buttons = <SettingsMenu placement="down" open={optionsOpen} onToggle={()=>setOptionsOpen(v=>!v)}
+    muted={muted} volume={volume} gamepadName={null} screenMode={override} onScreenModeChange={setOverride}
+    boardSkin={props.boardSkin} onBoardSkinChange={props.setBoardSkin}
+    previewStyle={props.previewStyle} onPreviewStyleChange={props.setPreviewStyle}
+    musicPair={props.musicPair} activePair={activePair} onMusicPairChange={props.setMusicPair}
+    onMuteToggle={()=>{setMutedState(!muted);setMuted(!muted);}}
+    onVolumeChange={v=>{setVolumeState(v);setVolume(v);}} onExit={requestExit}/>;
   const boardCell = (
     <div className="w-full h-full arena-board">
         <BoardView
           state={state}
-          selectedShape={isMyTurn ? shape : null}
-          clearing={new Map()}
-          flipping={new Set()}
+          selectedShape={isMyTurn && !effects.animating && !confirmExitOpen && !optionsOpen ? shape : null}
+          clearing={effects.clearing}
+          flipping={effects.flipping}
           skin={props.boardSkin}
           previewStyle={props.previewStyle}
           origin={isMyTurn ? origin : null}
@@ -812,8 +875,8 @@ export default function OnlineMatch(props: Props) {
           onRotate={handleRotate}
           touchMode={isMobile}
           boardWidth="fit"
-          opponentShape={showOpponentGhost ? state.sharedHand[0] : null}
-          opponentOrigin={showOpponentGhost ? opponentOrigin : null}
+          opponentShape={showOpponentGhost && !effects.animating ? opponentShape ?? state.sharedHand[0] : null}
+          opponentOrigin={showOpponentGhost && !effects.animating ? opponentOrigin : null}
         />
     </div>
   );
@@ -840,41 +903,8 @@ export default function OnlineMatch(props: Props) {
         board={boardCell} footer={recipes}/>
       {state.winner && <div className="lounge-result-status">{statusBox}</div>}
 
-      {/* Options panel */}
-      {optionsOpen && (
-        <div
-          className="fixed inset-0 z-40 bg-black/50 backdrop-blur-sm flex items-end md:items-center justify-center"
-          onClick={() => setOptionsOpen(false)}
-        >
-          <div
-            className="comic-menu-panel bg-background rounded-t-2xl md:rounded-2xl w-full md:w-[420px] max-w-full p-5 shadow-2xl"
-            onClick={(e) => e.stopPropagation()}
-          >
-            <div className="flex items-center justify-between mb-3">
-              <h3 className="text-display text-lg">Opciones</h3>
-              <button
-                onClick={() => setOptionsOpen(false)}
-                aria-label="Cerrar"
-                className="p-1 rounded-full hover:bg-muted"
-              >
-                <X size={18} />
-              </button>
-            </div>
-            <div className="flex flex-col gap-2">
-              <FullscreenButton variant="row" />
-              <button
-                onClick={() => {
-                  setOptionsOpen(false);
-                  requestExit();
-                }}
-                className="text-display w-full text-left px-4 py-3 rounded-xl bg-destructive/10 hover:bg-destructive/20 text-destructive inline-flex items-center gap-2"
-              >
-                <LogOut size={18} /> Salir de la partida
-              </button>
-            </div>
-          </div>
-        </div>
-      )}
+      {effects.multi !== null && <MultiLineBanner count={effects.multi}/>}
+      <OnlineFlyingFruits fruits={effects.flying}/>
 
       {/* Exit confirmation */}
       <AlertDialog open={confirmExitOpen} onOpenChange={setConfirmExitOpen}>

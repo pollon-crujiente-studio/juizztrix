@@ -250,7 +250,7 @@ async function countWaitingPlayers(variant: string) {
   return count ?? 0;
 }
 
-async function findActiveGame(userId: string): Promise<OnlineGameRow | null> {
+export async function findActiveGame(userId: string): Promise<OnlineGameRow | null> {
   const { data, error } = await supabaseAdmin
     .from("online_games")
     .select("*")
@@ -262,4 +262,20 @@ async function findActiveGame(userId: string): Promise<OnlineGameRow | null> {
 
   if (error) throw new Error(error.message);
   return (data as OnlineGameRow | null) ?? null;
+}
+/** Membership is verified before an idempotent forfeit; no client winner is accepted. */
+export async function forfeitOnlineGame(userId: string, gameId: string) {
+  const { data: game, error } = await supabaseAdmin.from("online_games")
+    .select("*").eq("id", gameId).single();
+  if (error || !game) throw new Error("Partida no encontrada");
+  if (game.p1_id !== userId && game.p2_id !== userId) throw new Error("No formas parte de esta partida");
+  if (game.status === "finished" || game.winner) return { ok: true };
+  const winner = game.p1_id === userId ? 2 : 1;
+  const state = game.state as unknown as GameState;
+  const { error: writeError } = await supabaseAdmin.from("online_games").update({
+    state: { ...state, winner, message: "Abandono" } as any,
+    winner, status: "finished",
+  }).eq("id", gameId).in("status", ["active", "pending_fruit"]);
+  if (writeError) throw new Error("No se pudo finalizar la partida. Inténtalo otra vez");
+  return { ok: true };
 }

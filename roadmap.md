@@ -23,3 +23,11 @@ No comprobado: brindis y cambio de fase en una partida online real entre dos cue
 - [x] Sol y fondo al mismo tiempo; después nombre y aviso temporal abajo.
 - [x] Comprobados tamaños 1280×1800, 1560×1221, 393×852, 320×568 y 667×375 sin scroll; cambio de fase local/Rainbow, secuencia de nombre y aviso, brindis solo vasos y reinicio. Las 11 pruebas pasan.
 No comprobado: partida online real entre dos cuentas ni la copia sin conexión tras publicar.
+
+# Correcciones del online
+- [ ] Emparejador: todas las frutas, peticiones limitadas y errores claros.
+- [ ] Opciones compartidas sin reinicio y preferencias independientes.
+- [ ] Sombra del rival animada y con rotación.
+- [ ] Efectos de línea y multilínea para ambos jugadores; aviso cristal también local.
+- [ ] Continuar con nombre del rival tras splash; Sí reanuda, No abandona.
+- [ ] Pruebas de reglas y comprobación visual.

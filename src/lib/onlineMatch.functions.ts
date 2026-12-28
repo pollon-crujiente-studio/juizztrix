@@ -1,16 +1,19 @@
 import { createServerFn } from "@tanstack/react-start";
 import { z } from "zod";
+import { onlineFruitSchema } from "./onlineRules";
 import { requireSupabaseAuth } from "@/integrations/supabase/auth-middleware";
 import {
   enterOnlineQueue,
   leaveOnlineQueue,
   changeOnlineFruit,
   acknowledgeColorWarning,
+  findActiveGame,
+  forfeitOnlineGame,
 } from "./onlineMatch.server";
 
-const enterQueueSchema = z.object({
+export const enterQueueSchema = z.object({
   mode: z.enum(["classic", "rainbow", "sunset", "coconut"]),
-  fruit: z.enum(["orange", "kiwi", "watermelon", "lemon", "melon", "grapefruit", "dragon", "rainbow", "coconut"]),
+  fruit: onlineFruitSchema,
   displayName: z.string().min(1).max(40),
   allowAnyVariant: z.boolean().optional(),
 });
@@ -34,9 +37,9 @@ export const leaveOnlineMatchmaking = createServerFn({ method: "POST" })
     return leaveOnlineQueue(context.userId);
   });
 
-const changeFruitSchema = z.object({
+export const changeFruitSchema = z.object({
   gameId: z.string().uuid(),
-  fruit: z.enum(["orange", "kiwi", "watermelon", "lemon", "melon", "grapefruit", "dragon", "rainbow", "coconut"]),
+  fruit: onlineFruitSchema,
 });
 
 export const changeOnlineMatchFruit = createServerFn({ method: "POST" })
@@ -54,3 +57,11 @@ export const acknowledgeOnlineColorWarning = createServerFn({ method: "POST" })
   .handler(async ({ data, context }) => {
     return acknowledgeColorWarning({ userId: context.userId, gameId: data.gameId });
   });
+export const getActiveOnlineMatch = createServerFn({ method: "GET" })
+  .middleware([requireSupabaseAuth])
+  .handler(async ({ context }) => findActiveGame(context.userId));
+
+export const forfeitActiveOnlineMatch = createServerFn({ method: "POST" })
+  .middleware([requireSupabaseAuth])
+  .inputValidator((input) => z.object({ gameId: z.string().uuid() }).parse(input))
+  .handler(async ({ data, context }) => forfeitOnlineGame(context.userId, data.gameId));

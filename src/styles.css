@@ -1349,3 +1349,11 @@ body .lounge-match-layout .game-board-frame [data-cell] { border-radius:7px; }
 @keyframes toast-dim { from { opacity:0; } }
 .lounge-timers > span { white-space:nowrap; }
 @media (max-width:359px) { .lounge-match-layout[data-layout="portrait"] .lounge-timers { font-size:10px; } }
+
+/* Shared, phase-lit frosted-glass multi-line celebration. */
+.multiline-overlay { position:fixed; inset:0; z-index:40; pointer-events:none; display:flex; align-items:flex-start; justify-content:center; padding:clamp(70px,20dvh,280px) 16px 0; }
+.multiline-glass { display:flex; align-items:center; justify-content:center; gap:clamp(10px,3vw,24px); max-width:100%; padding:clamp(16px,3vw,28px) clamp(20px,5vw,48px); border-radius:28px; border:1px solid var(--lounge-shine); background:var(--glass); backdrop-filter:blur(16px); box-shadow:var(--shadow-bubble),inset 0 1px 0 var(--lounge-shine),0 0 40px var(--lounge-shine); color:var(--foreground); font-family:var(--font-display); font-size:clamp(24px,5vw,54px); line-height:1.1; text-shadow:0 1px 2px var(--lounge-shine); animation:multiline-arrive 450ms cubic-bezier(.2,.8,.2,1) both; }
+.multiline-glass strong { font-weight:600; color:var(--primary); white-space:nowrap; }
+.multiline-light { color:var(--lounge-shine); filter:drop-shadow(0 0 8px var(--primary)); font-size:.65em; }
+@keyframes multiline-arrive { from { opacity:0; transform:translate3d(0,16px,0) scale(.96); } to { opacity:1; transform:translate3d(0,0,0) scale(1); } }
+@media (prefers-reduced-motion:reduce) { .multiline-glass { animation:none; } }

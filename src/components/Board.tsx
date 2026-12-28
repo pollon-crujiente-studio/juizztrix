@@ -90,6 +90,7 @@ interface CellProps {
   clearingFruit: FruitId | null;
   /** Color of the rival's ghost piece over this cell, else null. */
   opponentColor: string | null;
+  opponentForbidden: boolean;
   fruitSize: number;
 }
 
@@ -111,6 +112,7 @@ const BoardCell = memo(function BoardCell({
   flipColor,
   clearingFruit,
   opponentColor,
+  opponentForbidden,
   fruitSize,
 }: CellProps) {
   const isPreview = previewKind !== null;
@@ -186,12 +188,13 @@ const BoardCell = memo(function BoardCell({
       )}
       {opponentColor && (
         <div
-          className="absolute inset-0 rounded-lg pointer-events-none"
+          data-opponent-shadow="true"
+          className={`absolute inset-0 rounded-lg pointer-events-none ${previewStyle === "wave" ? "preview-wave" : previewStyle === "bubble" ? "preview-bubble" : "preview-stripes preview-stripes-up"} ${opponentForbidden ? "preview-blink" : ""}`}
           style={{
-            background: `repeating-linear-gradient(45deg, ${opponentColor} 0 4px, transparent 4px 8px)`,
-            opacity: 0.45,
-            zIndex: 4,
-          }}
+            "--wave-color": opponentColor, "--wave-bg": "transparent",
+            "--bubble-color": opponentColor, "--stripe-color": opponentColor,
+            "--stripe-angle": stripeAngle, opacity: 0.55, zIndex: 4,
+          } as React.CSSProperties}
         />
       )}
     </div>
@@ -286,6 +289,8 @@ export default function BoardView({
       getPlacementCells(opponentShape, opponentOrigin.x, opponentOrigin.y).map((c) => `${c.x},${c.y}`),
     );
   }, [opponentShape, opponentOrigin]);
+
+  const opponentForbidden = !!opponentShape && !!opponentOrigin && !canPlace(state, opponentShape, opponentOrigin.x, opponentOrigin.y).ok;
 
   // Use the CURRENT player's fruit color for the shadow fill (not the team color).
   const playerFruit = state.players[state.current].fruit;
@@ -512,7 +517,8 @@ export default function BoardView({
                 phaseFlip={phaseFlipping?.has(key) ?? false}
                 flipColor={flipping.has(key) ? playerFruitColor : null}
                 clearingFruit={clearing.get(key) ?? null}
-                opponentColor={!isPreview && opponentKeys?.has(key) ? playerFruitColor : null}
+                opponentColor={!isPreview && opponentKeys?.has(key) ? (opponentForbidden ? errorColor : playerFruitColor) : null}
+                opponentForbidden={opponentForbidden}
                 fruitSize={fruitSize}
               />
             );

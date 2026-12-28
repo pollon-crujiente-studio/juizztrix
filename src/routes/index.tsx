@@ -1,3 +1,7 @@
+import { useServerFn } from "@tanstack/react-start";
+import { useQuery, useMutation } from "@tanstack/react-query";
+import { getActiveOnlineMatch, forfeitActiveOnlineMatch } from "@/lib/onlineMatch.functions";
+import { toast } from "sonner";
 import { SceneBackground } from "@/components/SceneBackground";
 import FitToScreen from "@/components/FitToScreen";
 import { useMobileMode } from "@/hooks/use-mobile-mode";
@@ -89,9 +93,29 @@ function ScenarioThumbnail({ day, variant }: { day: SceneDay; variant: Scenario 
 
 
 function Index() {
-  const [screen, setScreen] = useState<"splash" | "home" | "game" | "rules" | "tutorial" | "online">("splash");
+  const [screen, setScreen] = useState<"splash" | "home" | "game" | "rules" | "tutorial" | "online" | "resume">("splash");
   const auth = useAuth();
   const navigate = useNavigate();
+  const getActive = useServerFn(getActiveOnlineMatch);
+  const forfeit = useServerFn(forfeitActiveOnlineMatch);
+  const [resumeGameId, setResumeGameId] = useState<string | undefined>();
+  const activeMatch = useQuery({
+    queryKey: ["active-online-match", auth.user?.id],
+    queryFn: () => getActive(),
+    enabled: screen === "resume" && !!auth.user && !auth.loading,
+    staleTime: 0, retry: false,
+  });
+  const abandon = useMutation({
+    mutationFn: (gameId: string) => forfeit({ data: { gameId } }),
+    onSuccess: () => { setResumeGameId(undefined); setIsOnline(false); setScreen("home"); },
+    onError: () => toast.error("No se pudo finalizar la partida. Inténtalo otra vez antes de continuar"),
+  });
+  useEffect(() => {
+    if (screen !== "resume" || auth.loading) return;
+    if (!auth.user || activeMatch.isError || (activeMatch.isSuccess && !activeMatch.data)) {
+      setScreen("home");
+    }
+  }, [screen, auth.loading, auth.user, activeMatch.isError, activeMatch.isSuccess, activeMatch.data]);
   const [p1Fruit, setP1Fruit] = useState<FruitId>("watermelon");
   const [p2Fruit, setP2Fruit] = useState<FruitId>("kiwi");
   const [p1Name, setP1Name] = useState("Jugador 1");
@@ -127,7 +151,7 @@ function Index() {
   const [previewStyle, setPreviewStyleState] = useState<PreviewStyle>(() => {
     if (typeof window === "undefined") return "wave";
     const v = window.localStorage.getItem("fruitrix:preview-style");
-    return v === "slice" || v === "wave" ? v : "wave";
+    return v === "slice" || v === "wave" || v === "bubble" ? v : "wave";
   });
   const setPreviewStyle = (s: PreviewStyle) => {
     setPreviewStyleState(s);
@@ -174,7 +198,27 @@ function Index() {
     <main className="game-root relative h-[100dvh] w-screen overflow-hidden select-none">
       {screen !== "game" && screen !== "online" && <SceneBackground day={sceneDay} variant={scenario} phase="sunshine" />}
       {screen === "home" && <FullscreenButton variant="corner" />}
-      {screen === "splash" && <Splash onDone={() => setScreen("home")} />}
+      {screen === "splash" && <Splash onDone={() => setScreen("resume")} />}
+      {screen === "resume" && (
+        <div className="h-full flex flex-col items-center justify-center p-4">
+          <FitToScreen className="max-w-lg">
+            <div className="flex flex-col items-center gap-5 text-center text-display">
+              {activeMatch.data ? <>
+                <div className="glass-board rounded-[50%] px-10 py-12 text-2xl md:text-3xl" role="status">
+                  Continuar partida con <strong>{activeMatch.data.p1_id === auth.user?.id ? activeMatch.data.p2_name : activeMatch.data.p1_name}</strong>
+                </div>
+                <div className="flex gap-5">
+                  <button className="lounge-button rounded-full min-w-20 min-h-20" disabled={abandon.isPending || !auth.profile}
+                    onClick={()=>{setResumeGameId(activeMatch.data!.id);setScreen("online");}}>Sí</button>
+                  <button className="lounge-button rounded-full min-w-20 min-h-20" disabled={abandon.isPending}
+                    onClick={()=>abandon.mutate(activeMatch.data!.id)}>No</button>
+                </div>
+                <p className="text-sm opacity-75">Si eliges No, perderás la partida y ganará tu rival.</p>
+              </> : <p role="status">Comprobando si tienes una partida online…</p>}
+            </div>
+          </FitToScreen>
+        </div>
+      )}
       {screen === "home" && (
         <Home
           p1Fruit={p1Fruit}
@@ -201,7 +245,7 @@ function Index() {
           setMusicPair={setMusicPair}
           isOnline={isOnline}
           onStart={() => {
-            if (isOnline) setScreen("online");
+            if (isOnline) { setResumeGameId(undefined); setScreen("online"); }
             else setScreen("game");
           }}
           previewStyle={previewStyle}
@@ -275,7 +319,13 @@ function Index() {
             gameMode={gameMode}
             boardSkin={boardSkin}
             previewStyle={previewStyle}
+            setBoardSkin={setBoardSkin}
+            setPreviewStyle={setPreviewStyle}
+            musicPair={musicPair}
+            setMusicPair={setMusicPair}
+            {...(resumeGameId ? { resumeGameId } : {})}
             onExit={() => {
+              setResumeGameId(undefined);
               setIsOnline(false);
               setScreen("home");
             }}
