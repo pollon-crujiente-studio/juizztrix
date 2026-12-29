@@ -164,6 +164,7 @@ export default function OnlineMatch(props: Props) {
   const effectsRef = useRef(effects);
   effectsRef.current = effects;
   const submittingRef = useRef(false);
+  const queueCleanupRef = useRef<Promise<unknown>>(Promise.resolve());
 
   // Helper: handle a server matchmaking response uniformly.
   const consumeMatchResult = (result: any) => {
@@ -223,6 +224,8 @@ export default function OnlineMatch(props: Props) {
     const tryMatch = async () => {
       if (cancelled || matched || !gate.enter(Date.now())) return;
       try {
+        await queueCleanupRef.current;
+        if (cancelled) return;
         if (props.resumeGameId) {
           const active = await getActive();
           if (cancelled) return;
@@ -290,6 +293,7 @@ export default function OnlineMatch(props: Props) {
 
       timer = setInterval(() => {
         if (matched || cancelled) return;
+        if (props.resumeGameId) { void tryMatch(); return; }
         elapsedRef.current += 2;
         if (elapsedRef.current >= 15 && !allowAnyVariant) {
           if (!cancelled) setPhase({ kind: "offer-any" });
@@ -305,7 +309,7 @@ export default function OnlineMatch(props: Props) {
       cancelled = true;
       if (timer) clearInterval(timer);
       if (channel) supabase.removeChannel(channel);
-      leaveQueue().catch(() => {});
+      queueCleanupRef.current = leaveQueue().catch(() => {});
     };
   }, [phase.kind, props.userId, props.fruit, props.gameMode, props.displayName, variant, enterQueue, leaveQueue, allowAnyVariant, props.resumeGameId, getActive]);
 
@@ -615,7 +619,7 @@ export default function OnlineMatch(props: Props) {
       <FitScreen>
         <div className="text-7xl animate-bounce">🥤</div>
         <h2 className="text-display text-3xl text-center" style={{ color: "var(--primary)" }}>
-          Buscando rival...
+          {props.resumeGameId ? "Reconectando a tu partida…" : "Buscando rival..."}
         </h2>
         <p className="text-display text-foreground/70 text-center">
           Modo: <b>{allowAnyVariant ? "Cualquier variante" : props.gameMode}</b>
