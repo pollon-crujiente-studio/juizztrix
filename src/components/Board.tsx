@@ -121,6 +121,7 @@ const BoardCell = memo(function BoardCell({
   return (
     <div
       data-cell={`${x},${y}`}
+      data-testid={`board-cell-${x}-${y}`}
       className={`aspect-square rounded-lg relative flex items-center justify-center ${
         !isPreview && skin !== "glass" ? "cell-base" : ""
       }`}
@@ -189,6 +190,7 @@ const BoardCell = memo(function BoardCell({
       {opponentColor && (
         <div
           data-opponent-shadow="true"
+          data-testid={`opponent-shadow-${x}-${y}`}
           className={`absolute inset-0 rounded-lg pointer-events-none ${previewStyle === "wave" ? "preview-wave" : previewStyle === "bubble" ? "preview-bubble" : "preview-stripes preview-stripes-up"} ${opponentForbidden ? "preview-blink" : ""}`}
           style={{
             "--wave-color": opponentColor, "--wave-bg": "transparent",

@@ -98,6 +98,7 @@ function Index() {
   const navigate = useNavigate();
   const getActive = useServerFn(getActiveOnlineMatch);
   const forfeit = useServerFn(forfeitActiveOnlineMatch);
+  const [homeInitialStage, setHomeInitialStage] = useState<HomeStage>("welcome");
   const [resumeGameId, setResumeGameId] = useState<string | undefined>();
   const activeMatch = useQuery({
     queryKey: ["active-online-match", auth.user?.id],
@@ -107,12 +108,13 @@ function Index() {
   });
   const abandon = useMutation({
     mutationFn: (gameId: string) => forfeit({ data: { gameId } }),
-    onSuccess: () => { setResumeGameId(undefined); setIsOnline(false); setScreen("home"); },
+    onSuccess: () => { setResumeGameId(undefined); setIsOnline(false); setHomeInitialStage("mode"); setScreen("home"); },
     onError: () => toast.error("No se pudo finalizar la partida. Inténtalo otra vez antes de continuar"),
   });
   useEffect(() => {
     if (screen !== "resume" || auth.loading) return;
     if (!auth.user || activeMatch.isError || (activeMatch.isSuccess && !activeMatch.data)) {
+      setHomeInitialStage("mode");
       setScreen("home");
     }
   }, [screen, auth.loading, auth.user, activeMatch.isError, activeMatch.isSuccess, activeMatch.data]);
@@ -198,7 +200,7 @@ function Index() {
     <main className="game-root relative h-[100dvh] w-screen overflow-hidden select-none">
       {screen !== "game" && screen !== "online" && <SceneBackground day={sceneDay} variant={scenario} phase="sunshine" />}
       {screen === "home" && <FullscreenButton variant="corner" />}
-      {screen === "splash" && <Splash onDone={() => setScreen("resume")} />}
+      {screen === "splash" && <Splash onDone={() => setScreen("home")} />}
       {screen === "resume" && (
         <div className="h-full flex flex-col items-center justify-center p-4">
           <FitToScreen className="max-w-lg">
@@ -221,6 +223,8 @@ function Index() {
       )}
       {screen === "home" && (
         <Home
+          initialStage={homeInitialStage}
+          onContinue={() => setScreen("resume")}
           p1Fruit={p1Fruit}
           p2Fruit={p2Fruit}
           setP1Fruit={setP1Fruit}
@@ -436,6 +440,8 @@ type HomeStage = "welcome" | "mode" | "variant" | "options" | "ready";
 
 
 function Home(props: {
+  initialStage: HomeStage;
+  onContinue: () => void;
   p1Fruit: FruitId;
   p2Fruit: FruitId;
   setP1Fruit: (f: FruitId) => void;
@@ -471,7 +477,7 @@ function Home(props: {
   isOnline: boolean;
   onResetOnline: () => void;
 }) {
-  const [stage, setStage] = useState<HomeStage>("welcome");
+  const [stage, setStage] = useState<HomeStage>(props.initialStage);
   const [exiting, setExiting] = useState(false);
   const [licuando, setLicuando] = useState(false);
   const [fruitEditor, setFruitEditor] = useState<1 | 2>(1);
@@ -538,7 +544,7 @@ function Home(props: {
         {stage === "welcome" && (
           <div key="welcome" className={`${stageClass} comic-welcome flex flex-col items-center gap-3 md:gap-6`}>
             <button
-              onClick={() => goTo("mode")}
+              onClick={props.onContinue}
               className="text-display text-xl md:text-3xl px-6 py-3 md:px-10 md:py-5 rounded-full text-primary-foreground shadow-xl hover:scale-105 active:scale-95 transition-transform anim-pulse-call"
               style={{ background: "var(--gradient-juice)" }}
             >
