@@ -206,13 +206,13 @@ function Index() {
           <FitToScreen className="max-w-lg">
             <div className="flex flex-col items-center gap-5 text-center text-display">
               {activeMatch.data ? <>
-                <div className="glass-board rounded-[50%] px-10 py-12 text-2xl md:text-3xl" role="status">
+                <div className="resume-match-bubble glass-board" role="status">
                   Continuar partida con <strong>{activeMatch.data.p1_id === auth.user?.id ? activeMatch.data.p2_name : activeMatch.data.p1_name}</strong>
                 </div>
                 <div className="flex gap-5">
-                  <button className="lounge-button rounded-full min-w-20 min-h-20" disabled={abandon.isPending || !auth.profile}
+                  <button className="resume-answer-bubble lounge-button" disabled={abandon.isPending || !auth.profile}
                     onClick={()=>{setResumeGameId(activeMatch.data!.id);setScreen("online");}}>Sí</button>
-                  <button className="lounge-button rounded-full min-w-20 min-h-20" disabled={abandon.isPending}
+                  <button className="resume-answer-bubble lounge-button" disabled={abandon.isPending}
                     onClick={()=>abandon.mutate(activeMatch.data!.id)}>No</button>
                 </div>
                 <p className="text-sm opacity-75">Si eliges No, perderás la partida y ganará tu rival.</p>
