@@ -25,16 +25,33 @@ export function useAuth() {
 
   useEffect(() => {
     if (typeof window === "undefined") return;
+    let settled = false;
+    const finishLoading = () => {
+      if (settled) return;
+      settled = true;
+      setLoading(false);
+    };
+    const fallback = window.setTimeout(finishLoading, 4000);
     const { data: sub } = supabase.auth.onAuthStateChange((_e, s) => {
       setSession(s);
       setUser(s?.user ?? null);
+      finishLoading();
     });
-    supabase.auth.getSession().then(({ data }) => {
-      setSession(data.session);
-      setUser(data.session?.user ?? null);
-      setLoading(false);
-    });
-    return () => sub.subscription.unsubscribe();
+    supabase.auth
+      .getSession()
+      .then(({ data }) => {
+        setSession(data.session);
+        setUser(data.session?.user ?? null);
+      })
+      .catch(() => {})
+      .finally(() => {
+        window.clearTimeout(fallback);
+        finishLoading();
+      });
+    return () => {
+      window.clearTimeout(fallback);
+      sub.subscription.unsubscribe();
+    };
   }, []);
 
   useEffect(() => {

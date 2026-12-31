@@ -8,6 +8,7 @@ import {
   changeOnlineFruit,
   acknowledgeColorWarning,
   findActiveGame,
+  findActiveGameSummary,
   forfeitOnlineGame,
 } from "./onlineMatch.server";
 
@@ -60,6 +61,10 @@ export const acknowledgeOnlineColorWarning = createServerFn({ method: "POST" })
 export const getActiveOnlineMatch = createServerFn({ method: "GET" })
   .middleware([requireSupabaseAuth])
   .handler(async ({ context }) => findActiveGame(context.userId));
+
+export const getActiveOnlineMatchSummary = createServerFn({ method: "GET" })
+  .middleware([requireSupabaseAuth])
+  .handler(async ({ context }) => findActiveGameSummary(context.userId));
 
 export const forfeitActiveOnlineMatch = createServerFn({ method: "POST" })
   .middleware([requireSupabaseAuth])

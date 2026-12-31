@@ -1,6 +1,6 @@
 import { useServerFn } from "@tanstack/react-start";
-import { useQuery, useMutation } from "@tanstack/react-query";
-import { getActiveOnlineMatch, forfeitActiveOnlineMatch } from "@/lib/onlineMatch.functions";
+import { useQuery, useMutation, useQueryClient } from "@tanstack/react-query";
+import { getActiveOnlineMatchSummary, forfeitActiveOnlineMatch } from "@/lib/onlineMatch.functions";
 import { toast } from "sonner";
 import { SceneBackground } from "@/components/SceneBackground";
 import FitToScreen from "@/components/FitToScreen";
@@ -96,27 +96,48 @@ function Index() {
   const [screen, setScreen] = useState<"splash" | "home" | "game" | "rules" | "tutorial" | "online" | "resume">("splash");
   const auth = useAuth();
   const navigate = useNavigate();
-  const getActive = useServerFn(getActiveOnlineMatch);
+  const queryClient = useQueryClient();
+  const getActiveSummary = useServerFn(getActiveOnlineMatchSummary);
   const forfeit = useServerFn(forfeitActiveOnlineMatch);
   const [homeInitialStage, setHomeInitialStage] = useState<HomeStage>("welcome");
   const [resumeGameId, setResumeGameId] = useState<string | undefined>();
+  const onlineCheckEnabled =
+    (screen === "splash" || screen === "home" || screen === "resume") &&
+    !!auth.user &&
+    !auth.loading &&
+    (typeof navigator === "undefined" || navigator.onLine);
   const activeMatch = useQuery({
     queryKey: ["active-online-match", auth.user?.id],
-    queryFn: () => getActive(),
-    enabled: screen === "resume" && !!auth.user && !auth.loading,
-    staleTime: 0, retry: false,
+    queryFn: () => getActiveSummary(),
+    enabled: onlineCheckEnabled,
+    staleTime: 15_000,
+    retry: false,
+    refetchOnWindowFocus: false,
   });
   const abandon = useMutation({
     mutationFn: (gameId: string) => forfeit({ data: { gameId } }),
-    onSuccess: () => { setResumeGameId(undefined); setIsOnline(false); setHomeInitialStage("mode"); setScreen("home"); },
-    onError: () => toast.error("No se pudo finalizar la partida. Inténtalo otra vez antes de continuar"),
-  });
-  useEffect(() => {
-    if (screen !== "resume" || auth.loading) return;
-    if (!auth.user || !navigator.onLine || activeMatch.isError || (activeMatch.isSuccess && !activeMatch.data)) {
+    onSuccess: () => {
+      queryClient.setQueryData(["active-online-match", auth.user?.id], null);
+      setResumeGameId(undefined);
+      setIsOnline(false);
       setHomeInitialStage("mode");
       setScreen("home");
+    },
+    onError: () => toast.error("No se pudo finalizar la partida. Inténtalo otra vez antes de continuar"),
+  });
+  const goToModeMenu = () => {
+    setHomeInitialStage("mode");
+    setScreen("home");
+  };
+  useEffect(() => {
+    if (screen !== "resume") return;
+    if (!auth.loading && (!auth.user || !navigator.onLine || activeMatch.isError || (activeMatch.isSuccess && !activeMatch.data))) {
+      goToModeMenu();
+      return;
     }
+    if (activeMatch.data) return;
+    const timeout = window.setTimeout(goToModeMenu, 3500);
+    return () => window.clearTimeout(timeout);
   }, [screen, auth.loading, auth.user, activeMatch.isError, activeMatch.isSuccess, activeMatch.data]);
   const [p1Fruit, setP1Fruit] = useState<FruitId>("watermelon");
   const [p2Fruit, setP2Fruit] = useState<FruitId>("kiwi");
@@ -216,7 +237,18 @@ function Index() {
                     onClick={()=>abandon.mutate(activeMatch.data!.id)}>No</button>
                 </div>
                 <p className="text-sm opacity-75">Si eliges No, perderás la partida y ganará tu rival.</p>
-              </> : <p role="status">Comprobando si tienes una partida online…</p>}
+              </> : (
+                <>
+                  <p role="status">Comprobando si tienes una partida online…</p>
+                  <button
+                    type="button"
+                    onClick={goToModeMenu}
+                    className="text-display text-sm px-5 py-2 rounded-full bg-white/80 hover:bg-white text-foreground shadow"
+                  >
+                    Ir al menú
+                  </button>
+                </>
+              )}
             </div>
           </FitToScreen>
         </div>
@@ -329,6 +361,7 @@ function Index() {
             setMusicPair={setMusicPair}
             {...(resumeGameId ? { resumeGameId } : {})}
             onExit={() => {
+              queryClient.invalidateQueries({ queryKey: ["active-online-match", auth.user?.id] });
               setResumeGameId(undefined);
               setIsOnline(false);
               setScreen("home");

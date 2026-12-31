@@ -251,6 +251,13 @@ async function countWaitingPlayers(variant: string) {
   return count ?? 0;
 }
 
+export interface ActiveGameSummary {
+  id: string;
+  p1_id: string;
+  p1_name: string;
+  p2_name: string;
+}
+
 export async function findActiveGame(userId: string): Promise<OnlineGameRow | null> {
   const { data, error } = await supabaseAdmin
     .from("online_games")
@@ -263,6 +270,20 @@ export async function findActiveGame(userId: string): Promise<OnlineGameRow | nu
 
   if (error) throw new Error(error.message);
   return (data as OnlineGameRow | null) ?? null;
+}
+
+export async function findActiveGameSummary(userId: string): Promise<ActiveGameSummary | null> {
+  const { data, error } = await supabaseAdmin
+    .from("online_games")
+    .select("id, p1_id, p1_name, p2_name")
+    .in("status", ["active", "pending_fruit"])
+    .or(`p1_id.eq.${userId},p2_id.eq.${userId}`)
+    .order("created_at", { ascending: false })
+    .limit(1)
+    .maybeSingle();
+
+  if (error) throw new Error(error.message);
+  return (data as ActiveGameSummary | null) ?? null;
 }
 /** Membership is verified before an idempotent forfeit; no client winner is accepted. */
 export async function forfeitOnlineGame(userId: string, gameId: string) {
