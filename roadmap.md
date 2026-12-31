@@ -25,9 +25,12 @@ No comprobado: brindis y cambio de fase en una partida online real entre dos cue
 No comprobado: partida online real entre dos cuentas ni la copia sin conexión tras publicar.
 
 # Correcciones del online
-- [ ] Emparejador: todas las frutas, peticiones limitadas y errores claros.
-- [ ] Opciones compartidas sin reinicio y preferencias independientes.
-- [ ] Sombra del rival animada y con rotación.
-- [ ] Efectos de línea y multilínea para ambos jugadores; aviso cristal también local.
-- [ ] Continuar con nombre del rival tras splash; Sí reanuda, No abandona.
-- [ ] Pruebas de reglas y comprobación visual.
+- [x] Emparejador: todas las frutas, peticiones limitadas y errores claros.
+- [x] Opciones compartidas sin reinicio y preferencias independientes.
+- [x] Sombra del rival animada y con rotación.
+- [x] Efectos de línea y multilínea para ambos jugadores; aviso cristal también local.
+- [x] Continuar con nombre del rival tras «Pulsa para continuar»; Sí reanuda, No abandona.
+- [x] Pruebas de reglas y comprobación visual.
+
+Comprobado: recorrido online con respuestas y socket simulados, reconexión personalizada sin presentación, multilínea propia y del rival, sombra Bubble/rotación/posición inválida, opciones y confirmación en 1280×1800, 393×852 y 667×375 sin scroll. Multilínea local comprobada con estado de prueba preparado en el navegador. Reglas cubiertas por pruebas de frutas, cola, snapshots y abandono autorizado/idempotente.
+No comprobado: partida online real entre dos cuentas (no se autorizó crear el segundo jugador temporal), conexión de red real entre dispositivos ni copia publicada/offline actualizada.

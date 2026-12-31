@@ -25,6 +25,19 @@ describe("online matchmaking", () => {
 });
 
 describe("online visual move snapshots", () => {
+  it("animates a single line without announcing a multiline", () => {
+    const before = createInitialState("orange", "kiwi");
+    before.current = 1;
+    const square = [{x:0,y:0},{x:1,y:0},{x:0,y:1},{x:1,y:1}];
+    before.sharedHand = [square, square, square];
+    before.board[0] = Array.from({length:7}, (_, x) => x < 5 ? {owner:1 as const,fruit:"orange" as const} : null);
+    const result = place(before,square,5,0,0)!;
+    const snapshot = withOnlineMove(before,result,"single");
+    expect(snapshot.onlineMove?.linesCleared).toBe(1);
+    expect(snapshot.onlineMove?.clearedCells).toHaveLength(7);
+    expect(onlineMoveDuration(snapshot.onlineMove!)).toBe(2300);
+    expect(cleanOnlineState(snapshot)).toEqual(result.state);
+  });
   it("keeps both rows visible before a multiline clear and preserves the final state", () => {
     const before = createInitialState("orange", "kiwi");
     before.current = 1;

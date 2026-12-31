@@ -113,7 +113,7 @@ function Index() {
   });
   useEffect(() => {
     if (screen !== "resume" || auth.loading) return;
-    if (!auth.user || activeMatch.isError || (activeMatch.isSuccess && !activeMatch.data)) {
+    if (!auth.user || !navigator.onLine || activeMatch.isError || (activeMatch.isSuccess && !activeMatch.data)) {
       setHomeInitialStage("mode");
       setScreen("home");
     }
