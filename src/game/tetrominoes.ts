@@ -30,6 +30,17 @@ export function rotateCW(shape: TetroShape): TetroShape {
   return normalize(shape.map((c) => ({ x: -c.y, y: c.x })));
 }
 
+/** Clockwise turns (0-3) that take `base` to `shape`. */
+export function rotationBetween(base: TetroShape, shape: TetroShape): number {
+  const target = JSON.stringify(normalize(shape));
+  let turned = normalize(base);
+  for (let r = 0; r < 4; r++) {
+    if (JSON.stringify(turned) === target) return r;
+    turned = rotateCW(turned);
+  }
+  return 0;
+}
+
 export function shapeBounds(shape: TetroShape) {
   const w = Math.max(...shape.map((c) => c.x)) + 1;
   const h = Math.max(...shape.map((c) => c.y)) + 1;

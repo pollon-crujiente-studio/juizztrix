@@ -6,6 +6,23 @@ export const onlineFruitSchema = z.enum([
   "dragon", "rainbow", "coconut",
 ]);
 
+/** A player only states what they want to do. Only the first recipe is playable,
+ *  and strict() refuses a client-made board, clock or result. */
+export const submitMoveSchema = z.object({
+  gameId: z.string().uuid(),
+  moveId: z.string().uuid(),
+  rotation: z.number().int().min(0).max(3),
+  x: z.number().int().min(0).max(6),
+  y: z.number().int().min(0).max(6),
+  expectedVersion: z.number().int().min(0),
+  pieceIndex: z.literal(0).optional(),
+}).strict();
+
+/** A match row can be used only once the server has prepared its board. */
+export function isPlayableGame(game: { status?: string; state?: unknown } | null | undefined): boolean {
+  return !!game?.state && (game.status === "active" || game.status === "pending_fruit");
+}
+
 /** One request at a time, and never faster than the regular queue poll. */
 export function createQueueGate(interval = 2000) {
   let busy = false;
