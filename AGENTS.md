@@ -17,3 +17,6 @@
 - The victory toast is `runCupToast` (`src/components/game/cupToast.ts`) and moves only the `.smoothie-glass` elements; the phase change is `PhaseTransition`, the header centre is `PhasePlaque`, shared by local and online. Why: moving whole player panels made the ending chaotic, and both modes must match.
 - Local/CPU and online share `SettingsMenu` and `MultiLineBanner`; online omits the reset action. Why: options and glass celebrations must remain visually consistent without resetting a shared match.
 - Online moves store only one bounded `onlineMove` visual snapshot inside the saved state; `useOnlineEffects` deduplicates its ID and replays the sequence on both clients, while resume skips old effects. Why: separate broadcasts can race the persisted result, and nested snapshots grow indefinitely.
+
+- Online clients only send intentions to authenticated `onlineMatch.functions.ts` calls; `onlineMatch.server.ts` recalculates moves, while service-only SQL RPCs in `db/online_security.sql` serialize matchmaking, versioned changes, clocks, disconnect claims and atomic close/statistics. Why: browser writes let players forge results and race queue or statistics.
+- Online concurrency uses `state_version`; heartbeats live in `online_game_presence`, outside Realtime. Why: presence must neither invalidate moves nor retransmit boards.

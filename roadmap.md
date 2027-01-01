@@ -34,3 +34,11 @@ No comprobado: partida online real entre dos cuentas ni la copia sin conexión t
 
 Comprobado: recorrido online con respuestas y socket simulados, reconexión personalizada sin presentación, multilínea propia y del rival, sombra Bubble/rotación/posición inválida, opciones y confirmación en 1280×1800, 393×852 y 667×375 sin scroll. Multilínea local comprobada con estado de prueba preparado en el navegador. Reglas cubiertas por pruebas de frutas, cola, snapshots y abandono autorizado/idempotente.
 No comprobado: partida online real entre dos cuentas (no se autorizó crear el segundo jugador temporal), conexión de red real entre dispositivos ni copia publicada/offline actualizada.
+
+# Seguridad online · GDD v3 y ajustes finales
+- [ ] Aplicar la migración de solo lectura, cola atómica, versión separada, presencia y cierres únicos (espera créditos de Cloud para reactivar).
+- [ ] Servidor: validación de intenciones, fruta/aceptación con versión, reloj SQL, cierre y desconexión.
+- [ ] Cliente: eliminar escritura de partidas/estadísticas y usar las funciones autenticadas; ignorar initializing y respetar cancelación en carrera.
+- [ ] Pruebas unitarias y SQL de permisos, concurrencia, presencia y estadísticas en base local.
+- [ ] Verificación mínima del recorrido online en el navegador y compilación.
+- [ ] Verificar en Lovable Cloud y entre dos jugadores reales (espera reactivar y aplicar la migración).

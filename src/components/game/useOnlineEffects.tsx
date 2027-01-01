@@ -30,7 +30,7 @@ export function useOnlineEffects(
   const apply = (snapshot: OnlineState, replay = true) => {
     const move = snapshot.onlineMove;
     // Abandonment/timeout supersedes a visual sequence immediately.
-    if (snapshot.winner && /Abandono|Rival desconectado/.test(snapshot.message)) {
+    if (snapshot.winner && /Abandono|Rival desconectado|Tiempo de J/.test(snapshot.message)) {
       timers.current.forEach(clearTimeout); timers.current.clear();
       busy.current = false; pending.current = null;
       setAnimating(false); setClearing(new Map()); setFlipping(new Set()); setMulti(null); setFlying([]);

@@ -1,8 +1,8 @@
 import SettingsMenu from "./game/SettingsMenu";
 import MultiLineBanner from "./game/MultiLineBanner";
 import { useOnlineEffects, OnlineFlyingFruits } from "./game/useOnlineEffects";
-import { withOnlineMove, type OnlineState } from "@/game/onlineMove";
-import { createQueueGate, matchmakingError } from "@/lib/onlineRules";
+import { type OnlineState } from "@/game/onlineMove";
+import { createQueueGate, matchmakingError, isPlayableGame } from "@/lib/onlineRules";
 import { randomPairId, pairTrack, type MusicPairChoice, type MusicPairId } from "./game/matchMusic";
 import { isMuted, getVolume, setMuted, setVolume } from "@/lib/sounds";
 import MatchLayout from "./game/MatchLayout";
@@ -16,8 +16,8 @@ import { useEffect, useRef, useState } from "react";
 import { useServerFn } from "@tanstack/react-start";
 import { supabase } from "@/integrations/supabase/client";
 import type { GameMode, FruitId, GameState, Player, TetroShape } from "@/game/types";
-import { place, canPlace, WIN_SCORE } from "@/game/engine";
-import { rotateCW } from "@/game/tetrominoes";
+import { canPlace, WIN_SCORE } from "@/game/engine";
+import { rotateCW, rotationBetween } from "@/game/tetrominoes";
 import BoardView, { type BoardSkin, type PreviewStyle } from "@/components/Board";
 import RecipeCard from "@/components/RecipeCard";
 import FruitSlice, { fruitColor, fruitLabel } from "@/components/FruitSlice";
@@ -55,6 +55,10 @@ import {
   acknowledgeOnlineColorWarning,
   getActiveOnlineMatch,
   forfeitActiveOnlineMatch,
+  submitOnlineMatchMove,
+  heartbeatOnlineMatch,
+  claimOnlineDisconnect,
+  expireOnlineMatchTurn,
 } from "@/lib/onlineMatch.functions";
 
 /** Minimum gap between two "rival shadow" messages (20 per second at most). */
@@ -130,11 +134,19 @@ export default function OnlineMatch(props: Props) {
   const leaveQueue = useServerFn(leaveOnlineMatchmaking);
   const changeFruitFn = useServerFn(changeOnlineMatchFruit);
   const ackColorFn = useServerFn(acknowledgeOnlineColorWarning);
+  const submitMove = useServerFn(submitOnlineMatchMove);
+  const heartbeat = useServerFn(heartbeatOnlineMatch);
+  const claimDisconnect = useServerFn(claimOnlineDisconnect);
+  const expireTurn = useServerFn(expireOnlineMatchTurn);
 
   const [phase, setPhase] = useState<Phase>({ kind: "searching" });
   const [allowAnyVariant, setAllowAnyVariant] = useState(false);
   const [game, setGame] = useState<any | null>(null);
   const [state, setState] = useState<GameState | null>(null);
+  const gameRef = useRef(game);
+  gameRef.current = game;
+  // A failed request retains its intent ID, so the same tap can be retried safely.
+  const moveIntentRef = useRef<{ key: string; id: string } | null>(null);
   const [origin, setOrigin] = useState<{ x: number; y: number } | null>(null);
   const [shape, setShape] = useState<TetroShape | null>(null);
   const [waitingPlayers, setWaitingPlayers] = useState(1);
@@ -165,9 +177,11 @@ export default function OnlineMatch(props: Props) {
   effectsRef.current = effects;
   const submittingRef = useRef(false);
   const queueCleanupRef = useRef<Promise<unknown>>(Promise.resolve());
+  const cancellingQueueRef = useRef(false);
 
   // Helper: handle a server matchmaking response uniformly.
   const consumeMatchResult = (result: any) => {
+    if (!isPlayableGame(result.game)) return;
     setMatchStatus("Rival encontrado. Preparando partida…");
     setGame(result.game);
     effectsRef.current.apply(result.game.state as OnlineState, false);
@@ -217,12 +231,12 @@ export default function OnlineMatch(props: Props) {
     const gate = createQueueGate();
     let matched = false;
     const accept = (result: any) => {
-      if (cancelled || matched) return;
+      if (cancelled || matched || cancellingQueueRef.current || !isPlayableGame(result.game)) return;
       matched = true;
       consumeMatchResult(result);
     };
     const tryMatch = async () => {
-      if (cancelled || matched || !gate.enter(Date.now())) return;
+      if (cancelled || matched || cancellingQueueRef.current || !gate.enter(Date.now())) return;
       try {
         await queueCleanupRef.current;
         if (cancelled) return;
@@ -281,12 +295,12 @@ export default function OnlineMatch(props: Props) {
         )
         .on(
           "postgres_changes",
-          { event: "INSERT", schema: "public", table: "online_games", filter: `p2_id=eq.${props.userId}` },
+          { event: "*", schema: "public", table: "online_games", filter: `p2_id=eq.${props.userId}` },
           (payload) => accept({ game: payload.new, isP1: false, status: "matched" }),
         )
         .on(
           "postgres_changes",
-          { event: "INSERT", schema: "public", table: "online_games", filter: `p1_id=eq.${props.userId}` },
+          { event: "*", schema: "public", table: "online_games", filter: `p1_id=eq.${props.userId}` },
           (payload) => accept({ game: payload.new, isP1: true, status: "matched" }),
         )
         .subscribe();
@@ -346,6 +360,7 @@ export default function OnlineMatch(props: Props) {
         { event: "UPDATE", schema: "public", table: "online_games", filter: `id=eq.${gameId}` },
         (payload) => {
           const g: any = payload.new;
+          if (!g.state || g.status === "initializing" || g.state_version < gameRef.current?.state_version) return;
           setGame(g);
           effectsRef.current.apply(g.state as OnlineState);
           // React to warning resolution
@@ -381,7 +396,7 @@ export default function OnlineMatch(props: Props) {
           try {
             await ch.track({ user_id: props.userId, online_at: new Date().toISOString() });
             const { data: latest } = await supabase.from("online_games").select("*").eq("id", gameId).single();
-            if (latest) { setGame(latest); effectsRef.current.apply(latest.state as unknown as OnlineState); }
+            if (latest?.state && latest.status !== "initializing") { setGame(latest); effectsRef.current.apply(latest.state as unknown as OnlineState); }
           } catch {}
         }
       });
@@ -459,27 +474,70 @@ export default function OnlineMatch(props: Props) {
 
   const oppPlayerId: Player | null = myPlayer === 1 ? 2 : myPlayer === 2 ? 1 : null;
 
-  // Finish the online game declaring `winnerPlayer` the winner. Idempotent.
-  const finishGameAs = async (winnerPlayer: Player, reason?: string) => {
-    if (finishingRef.current) return;
-    if (!game || !state || state.winner) return;
+  // Heartbeats are small server writes to the separate presence table, not the
+  // board. No more than one request is in flight, including after reconnecting.
+  useEffect(() => {
+    if (!gameId || state?.winner) return;
+    let cancelled = false;
+    let busy = false;
+    const beat = async () => {
+      if (busy || !navigator.onLine || document.visibilityState === "hidden") return;
+      busy = true;
+      try { await heartbeat({ data: { gameId } }); } catch { /* next heartbeat retries */ }
+      finally { busy = false; }
+    };
+    const refresh = () => { if (!cancelled) void beat(); };
+    refresh();
+    const interval = setInterval(refresh, 10000);
+    window.addEventListener("online", refresh);
+    document.addEventListener("visibilitychange", refresh);
+    return () => {
+      cancelled = true; clearInterval(interval);
+      window.removeEventListener("online", refresh);
+      document.removeEventListener("visibilitychange", refresh);
+    };
+  }, [gameId, state?.winner, heartbeat]);
+
+  // The countdown can request a check, never decide who wins. SQL checks the
+  // real last heartbeat under lock; an alive rival gets a new remaining time.
+  const claimDisconnection = async () => {
+    const latest = gameRef.current;
+    if (finishingRef.current || !latest || latest.status === "finished" || !navigator.onLine) return;
     finishingRef.current = true;
-    const newState: GameState = { ...state, winner: winnerPlayer, message: reason ?? state.message };
-    setState(newState);
-    const { error } = await supabase
-      .from("online_games")
-      .update({ state: newState as any, winner: winnerPlayer, status: "finished" })
-      .eq("id", game.id);
-    if (error) {
-      finishingRef.current = false;
-      toast.error("No se pudo finalizar la partida");
-      return;
-    }
-    if (myPlayer) {
-      const won = winnerPlayer === myPlayer;
-      await updateStats(props.userId, won ? "win" : "loss", state.players[myPlayer].score);
-    }
+    try {
+      const result = await claimDisconnect({ data: { gameId: latest.id, expectedVersion: latest.state_version } });
+      setGame(result.game);
+      if (result.game.state) effectsRef.current.apply(result.game.state as OnlineState);
+      if (result.remainingMs !== null) {
+        setOppDisconnectedAt(Date.now() - DISCONNECT_GRACE_MS + result.remainingMs);
+      } else if (!result.applied) {
+        setOppDisconnectedAt(Date.now());
+      }
+    } catch { setOppDisconnectedAt(Date.now() - DISCONNECT_GRACE_MS + 10000); }
+    finally { finishingRef.current = false; }
   };
+
+  // A sunset timer never writes a ticking GameState. When its time is due,
+  // ask the server; only the database clock is used to decide the timeout.
+  useEffect(() => {
+    if (!gameId || game?.status !== "active" || game?.state?.mode !== "sunset" || game.state.winner) return;
+    let cancelled = false;
+    let timer: ReturnType<typeof setTimeout>;
+    const check = async () => {
+      try {
+        const result = await expireTurn({ data: { gameId } });
+        if (cancelled) return;
+        setGame(result.game);
+        if (result.game.state) effectsRef.current.apply(result.game.state as OnlineState);
+        if (result.remainingMs !== null && result.game.status === "active") {
+          timer = setTimeout(check, Math.max(250, result.remainingMs));
+        }
+      } catch { if (!cancelled) timer = setTimeout(check, 10000); }
+    };
+    const delay = Math.max(0, game.state.timers[game.state.current] - Math.max(0, Date.now() - Date.parse(game.turn_started_at)));
+    timer = setTimeout(check, delay);
+    return () => { cancelled = true; clearTimeout(timer); };
+  }, [gameId, game?.state_version, game?.status, expireTurn]);
 
   // ---- MUSIC & BACKGROUND (sunshine / sunset) ----
   // Only while a match is on screen; in the lobby the slot is released and
@@ -545,7 +603,7 @@ export default function OnlineMatch(props: Props) {
       const remaining = Math.max(0, DISCONNECT_GRACE_MS - (Date.now() - oppDisconnectedAt));
       setDisconnectRemaining(remaining);
       if (remaining <= 0 && myPlayer && !state?.winner) {
-        finishGameAs(myPlayer, "Rival desconectado");
+        void claimDisconnection();
       }
     };
     tick();
@@ -583,33 +641,52 @@ export default function OnlineMatch(props: Props) {
       toast.error(check.reason);
       return;
     }
-    const result = place(state, shape, x, y, 0);
-    if (!result) return;
+    const rotation = rotationBetween(state.sharedHand[0], shape);
+    const key = JSON.stringify([game.id, game.state_version, rotation, x, y]);
+    const moveId = moveIntentRef.current?.key === key ? moveIntentRef.current.id : crypto.randomUUID();
+    moveIntentRef.current = { key, id: moveId };
     submittingRef.current = true;
     try {
-      const snapshot = withOnlineMove(state, result, crypto.randomUUID());
-      const { data: saved, error } = await supabase.from("online_games").update({
-        state: snapshot as any, winner: result.state.winner ?? null,
-        status: result.state.winner ? "finished" : "active",
-      }).eq("id", phase.gameId).eq("status", "active").eq("updated_at", game.updated_at).select("*").maybeSingle();
-      if (error) { toast.error("No se pudo enviar el movimiento. Inténtalo otra vez"); return; }
-      if (!saved) { toast.info("La partida ha cambiado. Actualizando el tablero…");
-        const { data: latest } = await supabase.from("online_games").select("*").eq("id", phase.gameId).single();
-        if (latest) { setGame(latest); effectsRef.current.apply(latest.state as unknown as OnlineState); }
-        return;
-      }
-      setGame(saved);
-      effectsRef.current.apply(snapshot);
+      const result = await submitMove({ data: {
+        gameId: phase.gameId, moveId, rotation, x, y, expectedVersion: game.state_version,
+      } });
+      setGame(result.game);
+      if (result.game.state) effectsRef.current.apply(result.game.state as OnlineState);
+      if (result.kind === "stale") toast.info("La partida ha cambiado. Actualizando el tablero…");
       setOrigin(null); setOpponentOrigin(null);
-      if (result.state.winner && myPlayer) {
-        await updateStats(props.userId, result.state.winner === myPlayer ? "win" : "loss", result.state.players[myPlayer].score);
-      }
-    } finally { submittingRef.current = false; }
+      moveIntentRef.current = null;
+    } catch { toast.error("No se pudo enviar el movimiento. Inténtalo otra vez"); }
+    finally { submittingRef.current = false; }
+
   };
 
   const handleRotate = () => {
     if (!shape || !isMyTurn || confirmExitOpen || optionsOpen || effects.busy.current || submittingRef.current) return;
     setShape(rotateCW(shape));
+  };
+
+  const cancelSearch = async () => {
+    if (cancellingQueueRef.current) return;
+    cancellingQueueRef.current = true;
+    try {
+      const result = await leaveQueue();
+      if (result.game) {
+        if (isPlayableGame(result.game)) consumeMatchResult({ game: result.game, isP1: result.game.p1_id === props.userId });
+        else {
+          toast.info("Rival encontrado justo antes de cancelar. Preparando la partida…");
+          setPhase({ kind: "searching" });
+        }
+      } else props.onExit();
+    } catch { toast.error("No se pudo cancelar la búsqueda. Inténtalo otra vez"); }
+    finally { cancellingQueueRef.current = false; }
+  };
+
+  const leavePendingMatch = async () => {
+    if (finishingRef.current || !game) return;
+    finishingRef.current = true;
+    try { await forfeit({ data: { gameId: game.id } }); props.onExit(); }
+    catch { toast.error("No se pudo salir. Inténtalo otra vez"); }
+    finally { finishingRef.current = false; }
   };
 
   // ---- RENDER ----
@@ -628,7 +705,7 @@ export default function OnlineMatch(props: Props) {
           <div>{matchStatus}</div>
           <div className="mt-1 text-xs opacity-60">Jugadores en cola para este modo: {waitingPlayers}</div>
         </div>
-        <button onClick={props.onExit} className="text-display px-6 py-3 rounded-full bg-white/80 hover:bg-white shadow">
+        <button onClick={cancelSearch} className="text-display px-6 py-3 rounded-full bg-white/80 hover:bg-white shadow">
           Cancelar
         </button>
       </FitScreen>
@@ -665,7 +742,7 @@ export default function OnlineMatch(props: Props) {
           >
             Seguir esperando
           </button>
-          <button onClick={props.onExit} className="text-display px-6 py-3 rounded-full bg-white/80 hover:bg-white shadow">
+          <button onClick={cancelSearch} className="text-display px-6 py-3 rounded-full bg-white/80 hover:bg-white shadow">
             Volver al menú
           </button>
         </div>
@@ -690,7 +767,7 @@ export default function OnlineMatch(props: Props) {
             Seguir esperando
           </button>
           <button
-            onClick={props.onExit}
+            onClick={cancelSearch}
             className="text-display px-6 py-3 rounded-full text-primary-foreground shadow-lg"
             style={{ background: "var(--gradient-juice)" }}
           >
@@ -742,7 +819,9 @@ export default function OnlineMatch(props: Props) {
                   disabled={blocked}
                   onClick={async () => {
                     try {
-                      await changeFruitFn({ data: { gameId: phase.gameId, fruit: f } });
+                      const result = await changeFruitFn({ data: { gameId: phase.gameId, fruit: f, expectedVersion: game.state_version } });
+                      if (result.kind === "stale") toast.info("La partida ha cambiado. Actualizando…");
+                      consumeMatchResult({ game: result.game, isP1: phase.isP1 });
                     } catch (e: any) {
                       toast.error(e?.message ?? "No se pudo cambiar la fruta");
                     }
@@ -767,7 +846,9 @@ export default function OnlineMatch(props: Props) {
             <button
               onClick={async () => {
                 try {
-                  await ackColorFn({ data: { gameId: phase.gameId } });
+                  const result = await ackColorFn({ data: { gameId: phase.gameId, expectedVersion: game.state_version } });
+                  if (result.kind === "stale") toast.info("La partida ha cambiado. Actualizando…");
+                  consumeMatchResult({ game: result.game, isP1: phase.isP1 });
                 } catch (e: any) {
                   toast.error(e?.message ?? "Error");
                 }
@@ -779,7 +860,7 @@ export default function OnlineMatch(props: Props) {
             </button>
           </div>
         )}
-        <button onClick={props.onExit} className="text-display px-6 py-2 rounded-full bg-white/80 hover:bg-white shadow">
+        <button onClick={leavePendingMatch} className="text-display px-6 py-2 rounded-full bg-white/80 hover:bg-white shadow">
           Salir
         </button>
       </FitScreen>
@@ -1013,19 +1094,3 @@ function IntroOverlay({ starterName, starterIsMe, countdown }: { starterName: st
   );
 }
 
-async function updateStats(userId: string, kind: "win" | "loss" | "draw", score: number) {
-  const { data: cur } = await supabase
-    .from("player_stats")
-    .select("*")
-    .eq("user_id", userId)
-    .maybeSingle();
-  if (!cur) return;
-  const next = {
-    wins: cur.wins + (kind === "win" ? 1 : 0),
-    losses: cur.losses + (kind === "loss" ? 1 : 0),
-    draws: cur.draws + (kind === "draw" ? 1 : 0),
-    games_played: cur.games_played + 1,
-    total_score: cur.total_score + score,
-  };
-  await supabase.from("player_stats").update(next).eq("user_id", userId);
-}
